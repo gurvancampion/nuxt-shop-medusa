@@ -6,8 +6,6 @@ const products = await useFetch('/api/products', {
         first: 10,
     },
 })
-
-console.log(products)
 </script>
 
 <template>
