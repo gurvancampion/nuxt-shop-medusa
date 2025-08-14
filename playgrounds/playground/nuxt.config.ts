@@ -10,10 +10,6 @@ export default defineNuxtConfig({
     shopify: {
         name: process.env.NUXT_SHOPIFY_NAME as string,
 
-        logger: {
-            level: 3,
-        },
-
         clients: {
             storefront: {
                 apiVersion: process.env.NUXT_SHOPIFY_API_VERSION as string,
