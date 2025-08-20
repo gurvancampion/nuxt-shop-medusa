@@ -7,7 +7,7 @@ import { join } from 'node:path'
 const playgroundDir = fileURLToPath(new URL('../playgrounds/playground', import.meta.url))
 const playgroundStorefrontTypesDir = fileURLToPath(new URL('../playgrounds/playground/.nuxt/types/storefront', import.meta.url))
 
-describe('test storefront api', async () => {
+describe('storefront api integration', async () => {
     await setup({
         server: true,
         rootDir: playgroundDir,
@@ -25,10 +25,10 @@ describe('test storefront api', async () => {
 
         expect(await access(path).then(() => true).catch(() => false)).toBe(true)
 
-        // Read the operations file content
+        // Read the types file content
         const typesContent = await readFile(path, 'utf-8')
 
-        // Check that the types exist
+        // Check that the types file exists and is not empty
         expect(typesContent).toBeDefined()
         expect(typesContent.length).toBeGreaterThan(0)
     })
@@ -45,6 +45,8 @@ describe('test storefront api', async () => {
         expect(operationsContent).toContain('FetchAsyncProductsQuery')
         expect(operationsContent).toContain('FetchProductsQuery')
         expect(operationsContent).toContain('FetchFirstThreeProductsQuery')
+
+        // Check that it contains expected GraphQL fragments
         expect(operationsContent).toContain('ProductFieldsFragment')
 
         // Check that it performs the necessary module type augmentation
