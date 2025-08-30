@@ -2,356 +2,118 @@
   <img height="107" src="https://raw.githubusercontent.com/konkonam/nuxt-shopify/refs/heads/main/docs/public/logo-readme.png">
 </p>
 
-# Nuxt Shopify
+# Nuxt Shopify Template (WIP)
 
 [![Github Actions][github-actions-src]][github-actions-href]
-[![NPM version][npm-version-src]][npm-version-href]
-[![NPM downloads][npm-downloads-src]][npm-downloads-href]
-[![NPM last update][npm-last-update-src]][npm-last-update-href]
 [![License][license-src]][license-href]
+[![Nuxt][nuxt-src]][nuxt-href]
 
-Magic Shopify GraphQL API-Connector for Nuxt 3 & 4.
+> [!WARNING]
+> 🚧 This template is a work in progress and is not yet ready for production use. Please check back later for updates. 🚧
 
-- 🛍️ [Store Template (Coming soon)](https://github.com/konkonam/nuxt-shopify/tree/main/template)
-- 🏀 [Online Demo (Coming soon)](https://nuxt-shopify.vercel.app)
-- 📚 [Documentation](https://konkonam.github.io/nuxt-shopify)
-- ✨ [Release Notes](https://github.com/konkonam/nuxt-shopify/tree/main/CHANGELOG.md)
+- 🏀 [Online demo](https://nuxt-shopify.vercel.app/)
+- 📚 [Nuxt Shopify documentation](https://konkonam.github.io/nuxt-shopify)
 
 ## ⚡️ Features
 
-- 🔗 Fully typed fetch client from GraphQL schemas
-- 🔥 Hot-reloads types automatically when your GraphQL changes
-- 🔐 Secure access token handling
-- 🛒 Storefront and Admin API support
-- 🌐 Server & client side support
-- 🛠️ Automatic mock.shop integration
-- 🚩 Error handling optimized for Nuxt
-- 🧩 GraphQL fragments support
-- ⚙️ Customizable GraphQL code generation
-- 📦 Auto-imports for GraphQL queries and generated types
-- 🏖️ Sandbox integrated with GraphiQL Explorer
-- 🔄 Hooks for customizing the module behavior
-- 🧪 Tested with Nuxt 3 & 4
+- 🛍️ **Shopify Integration**: Sell your products directly from your Nuxt app with [Nuxt Shopify](https://github.com/konkonam/nuxt-shopify)
+- 📝 **Content Management**: Change the template content to your needs with Nuxt Content
+- 🌐 **Internationalization**: Built-in page localizations with Nuxt i18n
+- 🔒 **Authentication**: Built-in authentication and customer management with Nuxt Auth Utils
+- 👤 **Order and Account Management**: View and manage order status and customer accounts
+- 🧩 **UI Components**: Built with Nuxt UI components and Tailwind 4 for a consistent look and feel
+- 🖼️ **Image Optimization**: Automatically optimized images with Nuxt Image
+- 🔗 **Type Safety**: Fully type-safe and checked with Vue-Tsc
+- 🧹 **Code Quality**: Minimally configured ESLint for code quality
 
-### Roadmap
+### 🛒 E-Commerce Features (WIP 🚧)
 
-Upcoming features and developments for the 1.0.0 release:
+- **Product Listing & Filters**: Display products with images, titles, and prices
+- **Product Details**: Show detailed information about each product, including variants and options
+- **Cart Management**: Add, remove, and update items in the cart
+- **Checkout Process**: Seamlessly integrate with Shopify's Storefront API for a smooth checkout experience
+- **Order Management**: View and manage customer orders
+- **Customer Accounts**: Allow customers to create accounts, view order history, and manage their profiles
 
-- 📡 Proxy support for client-side requests
-- 🏎️ Automatic sub-request caching
-- 👤 Customer Account API support
-- 🔍 Shopify Analytics support
-- 🛍️ Store template with Nuxt UI & Nuxt Content
+## 🚀 Quick Start
 
-## 📦 Setup
+Deploy to vercel:
 
-Run the following command to install the module in your project:
+[![Deploy to Vercel][vercel-src]][vercel-href]
 
-```bash
-npx nuxt@latest module add nuxt-shopify
+Deploy to Cloudflare:
+
+[![Deploy to Cloudflare][cloudflare-src]][cloudflare-href]
+
+### Setup
+
+Run the following command to clone the shop template:
+
+```sh
+npx @konkonam/nuxt-shopify my-shop
 ```
 
-<details>
-<summary>Or use the manual installation</summary>
+Now you can navigate to the `my-shop` directory:
 
-1. Install the module via npm:
-
-   ```bash
-   npm install @konkonam/nuxt-shopify
-   ```
-
-2. Add the module to your `nuxt.config.ts`:
-
-   ```ts
-   export default defineNuxtConfig({
-       modules: [
-           '@konkonam/nuxt-shopify',
-       ],
-   })
-   ```
-</details>
-
-Add your Shopify configuration to the `nuxt.config.ts`:
-
-```ts
-export default defineNuxtConfig({
-    shopify: {
-        name: 'quickstart-abcd1234',
-        clients: {
-            storefront: {
-                apiVersion: '2025-07',
-                publicAccessToken: 'YOUR_ACCESS_TOKEN',
-            },
-
-            admin: {
-                apiVersion: '2025-07',
-                accessToken: 'YOUR_ACCESS_TOKEN',
-            },
-        },
-    },
-})
+```sh
+cd my-shop
 ```
+
+Install the dependencies:
+
+```sh
+npm install
+```
+
+(you can also use `yarn`, `pnpm` or `bun` if you prefer)
+
+Create a `.env` file in the root of the project and add your Shopify credentials:
+
+```sh
+NUXT_SHOPIFY_NAME="YOUR_SHOP_NAME"
+NUXT_SHOPIFY_CLIENTS_STOREFRONT_API_VERSION="2025-07"
+NUXT_SHOPIFY_CLIENTS_STOREFRONT_PUBLIC_ACCESS_TOKEN="YOUR_PUBLIC_ACCESS_TOKEN"
+```
+
+And that's it! Now your template is ready to use.
 
 ## 🛠️ Usage
 
-### Access Storefront API on the client side
+### Development
 
-There are multiple ways of communicating with the Shopify APIs.
-The easiest way is with the `useStorefront` composable, directly inside of your vue component or page.
+To start the development server run the `dev` command:
 
-> To access the `useStorefront` composable on the client side, make sure you have added a public access token.
-> You can add it in the module config: `clients > storefront > publicAccessToken`
-
-```html
-<!-- ~/pages/your-page.vue -->
-
-<script setup lang="ts">
-const storefront = useStorefront()
-
-const { data } = await storefront.request(`#graphql
-    query FetchProducts($first: Int) {
-        products(first: $first) {
-            nodes {
-                id
-                title
-                description
-            }
-        }
-    }
-`, {
-    variables: {
-        first: 3,
-    },
-})
-</script>
-
-<template>
-    <pre>{{ data?.products }}</pre>
-</template>
+```sh
+npm run dev
 ```
 
-This will fetch the first three products from your Shopify store and display them in a `<pre>` tag.
+The server will be available at: http://localhost:3000/.
 
-The `data` variable will be typed as `FetchProductsQuery`, which is auto-generated by the module to enable autocompletion and full type checking.
+To use the GraphQL playground for the Storefront API navigate to: http://localhost:3000/_sandbox/storefront.
 
-You can use this generated `FetchProductsQuery` type anywhere in your code to ensure type safety when working with the query response within components.
+### Build
 
-### Use the Storefront API with useAsyncData
+To build the application use the `build` command:
 
-You can also use the `useAsyncStorefront` composable to fetch data from the Storefront API while leveraging Nuxt's built-in async data fetching under the hood.
-
-```html
-<!-- ~/pages/your-page.vue -->
-
-<script setup lang="ts">
-const { data: products } = await useAsyncStorefront('products', `#graphql
-    query FetchProducts($first: Int) {
-        products(first: $first) {
-            nodes {
-                id
-                title
-                description
-            }
-        }
-    }
-`, {
-    variables: {
-        first: 3,
-    },
-})
-</script>
-
-<template>
-    <pre>{{ products }}</pre>
-</template>
+```sh
+npm run build
 ```
 
-Note that `useAsyncStorefront` automatically extracts the `data` property from the response in order to be able to reliably
-stringify.
-When using it together with the setting `errors: { throw: false }` you will need to check for errors manually within the response instead of using the `error` object returned by the `useAsyncStorefront` composable.
+### Lint
 
-### Access APIs via Nitro endpoints
+The template has an `eslint` configuration file, you can run it with the `lint` command:
 
-The module exposes utilities to access each API via Nitro endpoints.
-
-#### Storefront API example
-
-You can use the `useStorefront` utility to access the storefront API:
-
-```ts
-// ~/server/api/products.ts
-
-export default defineEventHandler(async () => {
-    const storefront = useStorefront()
-
-    return await storefront.request(`#graphql
-        query FetchProducts($first: Int) {
-            products(first: $first) {
-                nodes {
-                    id
-                    title
-                    description
-                }
-            }
-        }
-    `, {
-        variables: {
-            first: 3,
-        },
-    })
-})
+```sh
+npm run lint
 ```
 
-Notice how we can use the `graphql` directive inside the event handler, this is possible because in
-the standard module configuration all `.ts` and `.gql` files are automatically processed for the
-storefront API, as long as the don't end with `.admin.ts` or `.admin.gql`.
-Read more about the [codegen configuration](https://konkonam.github.io/nuxt-shopify/configuration/codegen).
+### Typecheck
 
-Now we can call the API at `/api/products` to obtain the first three products:
+The template uses `vue-tsc` to make sure all types are correct, you can run it with the `typecheck` command:
 
-```html
-<!-- ~/pages/your-page.vue -->
-
-<script setup lang="ts">
-const { data } = await useFetch('/api/products')
-</script>
-
-<template>
-    <pre>{{ data }}</pre>
-</template>
+```sh
+npm run typecheck
 ```
-
-The `data` variable will be typed as `Ref<ClientResponse<FetchProductsQuery>>`, which enables autocompletion and full
-type checking.
-
-#### Admin API example
-
-Files ending with `.admin.ts` or `.admin.gql` will automatically be processed for the admin API.
-We can use the `useAdmin` utility to access the admin API in a nitro event handler:
-
-```ts
-// ~/server/api/your-admin-api-handler.ts
-
-export default defineEventHandler(async () => {
-    const admin = useAdmin()
-
-    return await admin.request(...)
-})
-```
-
-For a full example, see [Admin API examples](https://konkonam.github.io/nuxt-shopify/examples/admin).
-
-### Mock the Storefront API
-
-To mock the Storefront API, you can use the `mock` option in the module config:
-
-```ts
-export default defineNuxtConfig({
-    shopify: {
-        name: 'my-mocked-shopify-store',
-
-        clients: {
-            storefront: {
-                mock: true,
-
-                apiVersion: '2025-07',
-            },
-        },
-    },
-})
-```
-
-All requests to the Storefront API will now return data from [mock.shop](https://mock.shop) instead of hitting the actual Shopify API.
-
-### Type generation
-
-Once installed, the module automatically generates your GraphQL types and saves them in:
-- .nuxt/types — Type definitions
-- .nuxt/schema — GraphQL schema files
-
-To enable IDE support, you can add a GraphQL configuration file:
-
-```yaml
-# ~/graphql.config.yml
-
-schema:
-  - ./.nuxt/schema/storefront.schema.json
-  - ./.nuxt/schema/admin.schema.json
-```
-
-### Handling GraphQL fragments
-
-You can define reusable fragments in your GraphQL queries to avoid duplication and make your queries more maintainable. The module supports fragment usage out of the box.
-
-Here's an example of how to define and use a fragment:
-
-```graphql
-#graphql
-fragment ProductFields on Product {
-    id
-    title
-    description
-}
-
-query FetchProducts($first: Int) {
-    products(first: $first) {
-        nodes {
-            ...ProductFields
-        }
-    }
-}
-```
-
-You can place this query in a `.gql`, `.ts` or `.vue` file and use it in your requests. The module will be able to import the fragment and allow you to use it directly within your GraphQL operation.
-
-Files placed in the `~/graphql` directory will be automatically imported by the module, so it is recommended to organize your fragments there.
-
-### Handling errors
-
-By default, the module will throw an error if the storefront or admin client encounters an error instead of returning the errors object in the response.
-This is done so that Nuxt can take over the error handling.
-
-You can customize this behavior by setting the `errors.throw` option in the module config.
-
-```ts
-export default defineNuxtConfig({
-    shopify: {
-        errors: {
-            throw: false,
-        },
-    },
-})
-```
-
-This will prevent the module from throwing an error and instead return the error response.
-
-The module also provides hooks to handle errors.
-
-```ts
-// ~/server/plugins/your-plugin.ts
-export default defineNitroPlugin((nitroApp) => {
-    nitroApp.hooks.hook('storefront:client:errors', ({ errors }) => {
-        // Do something with the errors
-        console.log('Storefront client errors:', errors)
-    })
-})
-```
-
-Read more about all available hooks in our [hooks documentation](https://konkonam.github.io/nuxt-shopify/configuration/hooks).
-
-## 🤝 Contributing
-
-1. Clone this repository
-2. Create a `.env` file (see [`.env.example`](https://github.com/konkonam/nuxt-shopify/tree/main/.env.example))
-3. Install dependencies using:
-    ```bash
-    bun install
-    ```
-4. Run `bun run prepare:dev` to generate type stubs.
-5. Start the default [playground](https://github.com/konkonam/nuxt-shopify/tree/main/playgrounds/playground) with:
-    ```bash
-    bun run dev
-    ```
 
 ## 📜 License
 
@@ -360,14 +122,14 @@ Published under the [MIT License](https://github.com/konkonam/nuxt-shopify/tree/
 [github-actions-src]: https://github.com/konkonam/nuxt-shopify/actions/workflows/test.yml/badge.svg
 [github-actions-href]: https://github.com/konkonam/nuxt-shopify/actions
 
-[npm-version-src]: https://img.shields.io/npm/v/@konkonam/nuxt-shopify/latest.svg?style=flat&colorA=18181B&colorB=31C553
-[npm-version-href]: https://npmjs.com/package/@konkonam/nuxt-shopify
-
-[npm-downloads-src]: https://img.shields.io/npm/dm/@konkonam/nuxt-shopify.svg?style=flat&colorA=18181B&colorB=31C553
-[npm-downloads-href]: https://npmjs.com/package/@konkonam/nuxt-shopify
-
-[npm-last-update-src]: https://img.shields.io/npm/last-update/%40konkonam%2Fnuxt-shopify.svg?style=flat&colorA=18181B&colorB=31C553
-[npm-last-update-href]: https://npmjs.com/package/@konkonam/nuxt-shopify
-
 [license-src]: https://img.shields.io/github/license/konkonam/nuxt-shopify.svg?style=flat&colorA=18181B&colorB=31C553
 [license-href]: https://github.com/konkonam/nuxt-shopify/tree/main/LICENSE
+
+[nuxt-src]: https://img.shields.io/badge/Nuxt-18181B?logo=nuxt
+[nuxt-href]: https://nuxt.com
+
+[vercel-src]: https://vercel.com/button
+[vercel-href]: https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkonkonam%2Fnuxt-shopify%2Ftree%2Fmain%2Ftemplate
+
+[cloudflare-src]: https://deploy.workers.cloudflare.com/button
+[cloudflare-href]: https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fkonkonam%2Fnuxt-shopify%2Ftemplate
