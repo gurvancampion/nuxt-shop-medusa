@@ -98,9 +98,8 @@ const items = computed<NavigationMenuItem[]>(() => [
     <template #bottom>
       <div class="flex justify-center px-12">
         <UNavigationMenu
-          v-if="policies?.length"
           variant="pill"
-          :items="[...policies, {
+          :items="[...policies ?? [], {
             onSelect: showCookiePreferences,
             label: $t('footer.cookies')
           }]"

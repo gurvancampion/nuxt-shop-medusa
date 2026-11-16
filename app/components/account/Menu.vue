@@ -11,7 +11,7 @@ const toast = useToast()
 const { t } = useI18n()
 
 const schema = z.object({
-  email: z.email().optional()
+  email: z.email().or(z.literal('')).optional()
 })
 
 type Schema = z.output<typeof schema>
@@ -26,7 +26,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
   const returnToOrders = event.submitter?.hasAttribute('data-return-to-orders') ?? false
 
   await login({
-    loginHint: event.data.email,
+    loginHint: event.data.email || undefined,
     locale: language.value,
     returnTo: localePath(returnToOrders ? '/account/orders' : '/account')
   })
@@ -97,16 +97,19 @@ onMounted(() => {
             class="flex flex-col space-y-2"
             @submit="onSubmit"
           >
-            <UInput
-              v-model="state.email"
-              size="xl"
-              trailing-icon="i-lucide-arrow-right"
-              :placeholder="$t('account.profile.email')"
-              :aria-label="$t('account.profile.email')"
-              :ui="{
-                trailingIcon: 'size-4'
-              }"
-            />
+            <UFormField name="email">
+              <UInput
+                v-model="state.email"
+                size="xl"
+                trailing-icon="i-lucide-arrow-right"
+                :placeholder="$t('account.profile.email')"
+                :aria-label="$t('account.profile.email')"
+                :ui="{
+                  trailingIcon: 'size-4'
+                }"
+                class="w-full"
+              />
+            </UFormField>
 
             <div class="mt-4 flex justify-between gap-6">
               <UButton

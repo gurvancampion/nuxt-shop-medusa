@@ -37,6 +37,10 @@ const maxQuantity = computed(() => {
   return quantity && quantity > 0 ? Math.min(quantity, 10) : 10
 })
 
+watch(maxQuantity, (max) => {
+  if (quantity.value > max) quantity.value = max
+})
+
 const label = computed(() => {
   if (addable.value) return $t('product.add')
   if (!form.selectedVariant) return $t('product.selectOptions')

@@ -28,24 +28,23 @@ useHead({
 <template>
   <UApp :locale="uiLocale">
     <CartProvider>
-      <Suspense>
-        <NuxtLayout>
-          <UError
-            :error="props.error"
-            :clear="false"
-          >
-            <template #links>
-              <UButton
-                @click="clearError({
-                  redirect: localePath('/')
-                })"
-              >
-                {{ $t('error.home') }}
-              </UButton>
-            </template>
-          </UError>
-        </NuxtLayout>
-      </Suspense>
+      <NuxtLayout>
+        <UError
+          as="div"
+          :error="props.error"
+          :clear="false"
+        >
+          <template #links>
+            <UButton
+              @click="clearError({
+                redirect: localePath('/')
+              })"
+            >
+              {{ $t('error.home') }}
+            </UButton>
+          </template>
+        </UError>
+      </NuxtLayout>
     </CartProvider>
   </UApp>
 </template>

@@ -4,7 +4,7 @@ const { login } = useCustomerAccountSession()
 const route = useRoute()
 const { t } = useI18n()
 
-const { data: customer, error, refresh } = await useCustomerAccountData('account-profile', `#graphql
+const { data: customer, error } = await useCustomerAccountData('account-profile', `#graphql
   query FetchAccountProfile {
     customer {
       ...CustomerFields
@@ -40,7 +40,7 @@ useSeoMeta({
     <AccountProfile
       v-if="customer"
       :customer="customer"
-      @updated="refresh()"
+      @updated="refreshNuxtData(['account-profile', 'account-customer'])"
     />
   </section>
 </template>

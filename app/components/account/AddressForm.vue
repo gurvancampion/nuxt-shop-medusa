@@ -170,6 +170,7 @@ watch(open, value => value && reset(), { immediate: true })
               value-key="value"
               autocomplete="country"
               class="w-full"
+              @update:model-value="state.zoneCode = undefined"
             />
           </UFormField>
 

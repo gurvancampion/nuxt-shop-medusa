@@ -92,17 +92,12 @@ const { data, error, status } = await useAsyncData(localizedKey('search'), async
   watch: [search]
 })
 
-if (error.value) {
-  const graphQLErrors = (error.value.cause as { graphQLErrors?: { extensions?: { code?: string } }[] } | undefined)?.graphQLErrors
-  const rejected = !!graphQLErrors?.length && graphQLErrors.every(({ extensions }) => !extensions?.code)
+if (error.value) throw toQueryError(error.value)
 
-  throw createError({
-    status: rejected ? 400 : error.value.status,
-    statusText: rejected ? undefined : error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+// Filter, sort and pagination refetch on the client after setup, so their errors need to reach the error page too
+watch(error, (value) => {
+  if (value) showError(toQueryError(value))
+})
 
 const term = computed(() => data.value?.term ?? '')
 const results = computed(() => data.value?.results)

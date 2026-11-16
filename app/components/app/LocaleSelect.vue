@@ -17,7 +17,6 @@ const change = async (locale: Locale) => {
     v-model:open="open"
     :title="$t('localization.title')"
     :description="$t('localization.description')"
-    should-scale-background
     :ui="{
       header: 'w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8',
       container: 'pb-8 pt-6 lg:pb-20 lg:pt-12'

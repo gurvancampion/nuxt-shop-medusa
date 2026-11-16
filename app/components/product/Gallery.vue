@@ -45,7 +45,7 @@ watch(() => selection.selectedVariant?.id, () => carousel.value?.emblaApi?.scrol
     >
       <ProductMedia
         :media="item"
-        loading="eager"
+        :loading="index === 0 ? 'eager' : 'lazy'"
         :fetchpriority="index === 0 ? 'high' : 'low'"
         :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
       />

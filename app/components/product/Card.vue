@@ -67,8 +67,8 @@ const formProduct = computed(() => ({
         v-slot="{ item, index }"
         :items="images"
         :ui="{
-          prev: 'left-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100',
-          next: 'right-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100'
+          prev: 'left-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100',
+          next: 'right-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100'
         }"
         arrows
         loop

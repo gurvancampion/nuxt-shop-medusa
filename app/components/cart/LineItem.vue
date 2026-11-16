@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { CartLine } from '~/utils/cart'
 
+import { attachQuantityInput } from '@shopify/hydrogen'
+
 const props = defineProps<{
   line: CartLine
 }>()
@@ -19,10 +21,24 @@ const pending = computed(() => pendingLines.value.has(props.line.id))
 const errors = computed(() => lineErrors.value.get(props.line.id)?.userErrors ?? [])
 
 const errorId = useId()
+
+const formRef = useTemplateRef('form')
+const quantityRef = useTemplateRef('quantity')
+
+let detachQuantityInput: (() => void) | undefined
+
+onMounted(() => {
+  if (formRef.value && quantityRef.value) detachQuantityInput = attachQuantityInput(quantityRef.value, formRef.value)
+})
+
+onBeforeUnmount(() => detachQuantityInput?.())
 </script>
 
 <template>
-  <form v-bind="formProps()">
+  <form
+    ref="form"
+    v-bind="formProps()"
+  >
     <button v-bind="register('set')" />
 
     <input
@@ -72,6 +88,7 @@ const errorId = useId()
             />
 
             <input
+              ref="quantity"
               v-bind="register('quantity', { value: line.quantity, interactive: true })"
               class="w-10 text-center bg-transparent"
               :aria-label="$t('product.quantity')"
