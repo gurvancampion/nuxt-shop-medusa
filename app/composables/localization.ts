@@ -20,7 +20,7 @@ export const useLocalization = () => {
 
   const params = computed(() => localizationParamsSchema.parse({
     language: language.value,
-    country: country.value,
+    country: country.value
   }))
 
   return {
@@ -29,7 +29,7 @@ export const useLocalization = () => {
     params,
 
     getLanguage,
-    getCountry,
+    getCountry
   }
 }
 
@@ -54,7 +54,7 @@ const useLocalizations = async () => {
   `, {
     variables: params,
     transform: data => data?.localization,
-    cache: 'long',
+    cache: 'long'
   })
 
   return localization
@@ -87,7 +87,7 @@ export const useLocaleSelect = async () => {
       flag: toFlag(String(c.isoCode)),
       currency: `${c.currency.isoCode} ${c.currency.symbol}`,
       active: String(c.isoCode) === currentCountry.value,
-      locale: toLocale(currentLanguage.value, String(c.isoCode)),
+      locale: toLocale(currentLanguage.value, String(c.isoCode))
     }))
     .sort((a, b) => a.label.localeCompare(b.label)))
 
@@ -102,7 +102,7 @@ export const useLocaleSelect = async () => {
           code,
           label: l.name ?? code.toUpperCase(),
           active: code === currentLanguage.value,
-          locale: toLocale(code, currentCountry.value),
+          locale: toLocale(code, currentCountry.value)
         })
       }
     }
@@ -125,8 +125,8 @@ export const useLocaleSelect = async () => {
       `, {
         variables: {
           cartId: cartId.value,
-          countryCode: localizationParamsSchema.shape.country.parse(getCountry(locale)),
-        },
+          countryCode: localizationParamsSchema.shape.country.parse(getCountry(locale))
+        }
       }).catch(() => undefined)
     }
 
@@ -143,7 +143,7 @@ export const useLocaleSelect = async () => {
   return {
     countries,
     languages,
-    select,
+    select
   }
 }
 

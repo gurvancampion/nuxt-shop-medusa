@@ -10,24 +10,24 @@ const showCookiePreferences = () => window.privacyBanner?.showPreferences()
 const items = computed<NavigationMenuItem[]>(() => [
   {
     to: 'https://github.com/nuxt-modules/shopify',
-    label: t('footer.links.github'),
+    label: t('footer.links.github')
   },
   {
     to: 'https://nuxt.com/modules/shopify',
-    label: t('footer.links.module'),
+    label: t('footer.links.module')
   },
   {
     to: 'https://shopify.nuxtjs.org',
-    label: t('footer.links.documentation'),
+    label: t('footer.links.documentation')
   },
   {
     to: 'https://npmx.dev/package/@nuxtjs/shopify',
-    label: t('footer.links.npm'),
-  },
+    label: t('footer.links.npm')
+  }
 ].map(item => ({
   ...item,
   target: '_blank',
-  icon: 'i-lucide-minus',
+  icon: 'i-lucide-minus'
 })))
 </script>
 
@@ -37,7 +37,7 @@ const items = computed<NavigationMenuItem[]>(() => [
       root: 'border-t border-neutral-200',
       top: 'pb-0 lg:pb-0',
       bottom: 'border-t border-neutral-200',
-      container: 'pb-6 lg:pb-10',
+      container: 'pb-6 lg:pb-10'
     }"
   >
     <template #top>
@@ -53,7 +53,7 @@ const items = computed<NavigationMenuItem[]>(() => [
             list: 'flex items-start flex-col sm:flex-row',
             item: 'py-1 sm:py-2',
             linkLeadingIcon: 'sm:hidden',
-            linkLabelExternalIcon: 'hidden',
+            linkLabelExternalIcon: 'hidden'
           }"
         />
       </UContainer>
@@ -73,11 +73,11 @@ const items = computed<NavigationMenuItem[]>(() => [
             icon: 'i-lucide-github',
             to: 'https://github.com/nuxt-modules/shopify/tree/main/template',
             label: $t('footer.github'),
-            target: '_blank',
-          },
+            target: '_blank'
+          }
         ]"
         :ui="{
-          linkLabelExternalIcon: 'hidden',
+          linkLabelExternalIcon: 'hidden'
         }"
       />
 
@@ -89,7 +89,7 @@ const items = computed<NavigationMenuItem[]>(() => [
           :label="$t('localization.title')"
           :ui="{
             base: 'hover:bg-elevated/50',
-            leadingIcon: 'text-dimmed',
+            leadingIcon: 'text-dimmed'
           }"
         />
       </AppLocaleSelect>
@@ -102,11 +102,11 @@ const items = computed<NavigationMenuItem[]>(() => [
           variant="pill"
           :items="[...policies, {
             onSelect: showCookiePreferences,
-            label: $t('footer.cookies'),
+            label: $t('footer.cookies')
           }]"
           :ui="{
             list: 'flex-wrap justify-center lg:justify-end',
-            link: 'text-dimmed text-xs',
+            link: 'text-dimmed text-xs'
           }"
         />
       </div>

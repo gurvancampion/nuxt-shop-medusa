@@ -20,7 +20,7 @@ const change = async (locale: Locale) => {
     should-scale-background
     :ui="{
       header: 'w-full max-w-(--ui-container) mx-auto px-4 sm:px-6 lg:px-8',
-      container: 'pb-8 pt-6 lg:pb-20 lg:pt-12',
+      container: 'pb-8 pt-6 lg:pb-20 lg:pt-12'
     }"
   >
     <slot />
@@ -43,7 +43,7 @@ const change = async (locale: Locale) => {
                 :aria-pressed="item.active"
                 class="justify-between"
                 :ui="{
-                  trailingIcon: 'ms-auto',
+                  trailingIcon: 'ms-auto'
                 }"
                 @click="change(item.locale)"
               >
@@ -72,7 +72,7 @@ const change = async (locale: Locale) => {
                 :aria-pressed="item.active"
                 :label="item.label"
                 :ui="{
-                  trailingIcon: 'ms-auto',
+                  trailingIcon: 'ms-auto'
                 }"
                 @click="change(item.locale)"
               />

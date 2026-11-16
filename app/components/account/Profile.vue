@@ -22,7 +22,7 @@ const editing = ref(false)
 
 const state = reactive<Partial<Schema>>({
   firstName: undefined,
-  lastName: undefined,
+  lastName: undefined
 })
 
 const reset = () => {
@@ -40,23 +40,23 @@ const fields = computed(() => [
   {
     icon: 'i-lucide-user-round',
     label: $t('account.profile.name'),
-    value: [props.customer.firstName, props.customer.lastName].filter(Boolean).join(' '),
+    value: [props.customer.firstName, props.customer.lastName].filter(Boolean).join(' ')
   },
   {
     icon: 'i-lucide-mail',
     label: $t('account.profile.email'),
-    value: props.customer.emailAddress?.emailAddress,
+    value: props.customer.emailAddress?.emailAddress
   },
   {
     icon: 'i-lucide-phone',
     label: $t('account.profile.phone'),
-    value: props.customer.phoneNumber?.phoneNumber,
+    value: props.customer.phoneNumber?.phoneNumber
   },
   {
     icon: 'i-lucide-map-pin',
     label: $t('account.profile.address'),
-    value: props.customer.defaultAddress?.formatted.join(', '),
-  },
+    value: props.customer.defaultAddress?.formatted.join(', ')
+  }
 ])
 
 const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
@@ -138,7 +138,7 @@ watch(() => props.customer, reset, { immediate: true })
         icon="i-lucide-pencil"
         :label="$t('account.profile.edit')"
         :ui="{
-          label: 'sr-only',
+          label: 'sr-only'
         }"
         class="absolute top-4 right-4 sm:top-6 sm:right-6"
         @click="edit"
@@ -162,7 +162,7 @@ watch(() => props.customer, reset, { immediate: true })
           <p
             class="font-medium wrap-break-word"
             :class="{
-              'pe-14 sm:pe-0': index === 0,
+              'pe-14 sm:pe-0': index === 0
             }"
           >
             {{ field.value || $t('account.profile.empty') }}

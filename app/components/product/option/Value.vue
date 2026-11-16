@@ -15,7 +15,7 @@ const form = useProductForm()
 const shape = computed(() => ({
   color: 'rounded-full p-0.5',
   image: 'rounded-lg overflow-hidden',
-  text: 'rounded-lg p-3.5 text-sm font-medium',
+  text: 'rounded-lg p-3.5 text-sm font-medium'
 })[props.kind])
 
 const label = computed(() => {
@@ -88,7 +88,7 @@ const select = (event: MouseEvent) => {
       :class="[shape, {
         'border-primary/50 bg-primary/10': props.value.selected,
         'border-default hover:bg-elevated/50 hover:border-accented': !props.value.selected,
-        'opacity-50 line-through': !props.value.available,
+        'opacity-50 line-through': !props.value.available
       }]"
       :aria-label="label"
       :aria-current="props.value.selected ? 'true' : undefined"

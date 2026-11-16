@@ -48,7 +48,7 @@ const chips = computed(() => state.value.filters.map((filter) => {
   return {
     key: JSON.stringify(filter),
     label: label(filter),
-    to: removal === '?' ? route.path : `${route.path}${removal}`,
+    to: removal === '?' ? route.path : `${route.path}${removal}`
   }
 }))
 

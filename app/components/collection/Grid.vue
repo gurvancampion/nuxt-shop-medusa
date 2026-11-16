@@ -21,10 +21,10 @@ const { data: collections } = await useStorefrontData(localizedKey('collections'
 `, {
   variables: computed(() => connectionParamsSchema.extend(localizationParamsSchema.shape).parse({
     first: first.value,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => flattenConnection(data?.collections),
-  cache: 'long',
+  cache: 'long'
 })
 </script>
 

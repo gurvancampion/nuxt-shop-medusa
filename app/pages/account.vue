@@ -2,7 +2,7 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 definePageMeta({
-  middleware: 'shopify:customer-account',
+  middleware: 'shopify:customer-account'
 })
 
 const { login } = useCustomerAccountSession()
@@ -18,18 +18,17 @@ const { data: customer, error } = await useCustomerAccountData('account-customer
     }
   }
 `, {
-  transform: data => data?.customer,
+  transform: data => data?.customer
 })
 
 if (error.value?.status === 401) {
   await login({ returnTo: route.fullPath })
-}
-else if (error.value) {
+} else if (error.value) {
   throw createError({
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message || t('account.toast.error.get'),
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -38,11 +37,11 @@ const name = computed(() => [customer.value?.firstName, customer.value?.lastName
 const links = computed<NavigationMenuItem[]>(() => [
   { label: t('account.orders.title'), to: localePath('/account/orders'), icon: 'i-lucide-package' },
   { label: t('account.profile.title'), to: localePath('/account/profile'), icon: 'i-lucide-user-round' },
-  { label: t('account.addresses.title'), to: localePath('/account/addresses'), icon: 'i-lucide-map-pin-house' },
+  { label: t('account.addresses.title'), to: localePath('/account/addresses'), icon: 'i-lucide-map-pin-house' }
 ])
 
 useSeoMeta({
-  robots: 'noindex, nofollow',
+  robots: 'noindex, nofollow'
 })
 </script>
 

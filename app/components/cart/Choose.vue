@@ -23,12 +23,12 @@ const { data, status, execute } = await useStorefrontData(localizedKey('product-
   variables: computed(() => productInputSchema.parse({
     handle: props.product.handle,
     selectedOptions: selectedOptions.value,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => data?.product,
   watch: [selectedOptions],
   cache: 'long',
-  immediate: false,
+  immediate: false
 })
 
 const select = (result: ValidProductSelectionResult) => selectedOptions.value = result.selectedOptions
@@ -44,7 +44,7 @@ watch(open, () => {
     :title="$t('product.options.title')"
     :description="$t('product.options.description')"
     :ui="{
-      content: 'max-w-4xl!',
+      content: 'max-w-4xl!'
     }"
   >
     <UButton
@@ -65,11 +65,10 @@ watch(open, () => {
           'group-hover:max-w-full',
           'transition-all',
           'duration-300',
-          'truncate-0',
           'ps-1.5',
-          'pe-1',
+          'pe-1'
         ],
-        base: 'absolute bottom-0 group rounded-full p-2.5',
+        base: 'absolute bottom-0 group rounded-full p-2.5'
       }"
     />
 

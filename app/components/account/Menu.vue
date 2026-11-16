@@ -11,13 +11,13 @@ const toast = useToast()
 const { t } = useI18n()
 
 const schema = z.object({
-  email: z.email().optional(),
+  email: z.email().optional()
 })
 
 type Schema = z.output<typeof schema>
 
 const state = reactive<Partial<Schema>>({
-  email: undefined,
+  email: undefined
 })
 
 const open = ref(false)
@@ -28,7 +28,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
   await login({
     loginHint: event.data.email,
     locale: language.value,
-    returnTo: localePath(returnToOrders ? '/account/orders' : '/account'),
+    returnTo: localePath(returnToOrders ? '/account/orders' : '/account')
   })
 }
 
@@ -40,7 +40,7 @@ onMounted(() => {
   toast.add({
     title: t('account.toast.error.login'),
     description: t('account.toast.error.tryAgain'),
-    color: 'error',
+    color: 'error'
   })
 })
 </script>
@@ -49,7 +49,7 @@ onMounted(() => {
   <UPopover
     v-model:open="open"
     :ui="{
-      content: 'mt-1 mr-2 lg:mr-4 max-w-[calc(100vw-1rem)]',
+      content: 'mt-1 mr-2 lg:mr-4 max-w-[calc(100vw-1rem)]'
     }"
   >
     <UButton
@@ -59,7 +59,7 @@ onMounted(() => {
       :label="$t('account.label')"
       :ui="{
         label: 'sr-only',
-        base: 'px-1.5 lg:px-2',
+        base: 'px-1.5 lg:px-2'
       }"
     />
 
@@ -83,7 +83,7 @@ onMounted(() => {
             :icon="'i-lucide-x'"
             :ui="{
               base: 'p-1.5 size-7',
-              label: 'sr-only',
+              label: 'sr-only'
             }"
             :label="$t('account.menu.close')"
             @click="open = false"
@@ -104,7 +104,7 @@ onMounted(() => {
               :placeholder="$t('account.profile.email')"
               :aria-label="$t('account.profile.email')"
               :ui="{
-                trailingIcon: 'size-4',
+                trailingIcon: 'size-4'
               }"
             />
 
@@ -115,7 +115,7 @@ onMounted(() => {
                 size="xl"
                 trailing-icon="i-lucide-log-in"
                 :ui="{
-                  trailingIcon: 'size-4',
+                  trailingIcon: 'size-4'
                 }"
                 class="order-2 grow justify-center"
               >
@@ -129,7 +129,7 @@ onMounted(() => {
                 :label="$t('account.menu.orders')"
                 trailing-icon="i-lucide-map-pin-house"
                 :ui="{
-                  trailingIcon: 'size-4',
+                  trailingIcon: 'size-4'
                 }"
                 class="order-1 grow justify-center"
                 data-return-to-orders

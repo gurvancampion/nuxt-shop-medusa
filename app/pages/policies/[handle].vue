@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  validate: route => typeof route.params.handle === 'string',
+  validate: route => typeof route.params.handle === 'string'
 })
 
 const { shopify: { shopName } } = useAppConfig()
@@ -18,7 +18,7 @@ if (error.value) {
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -27,13 +27,13 @@ if (!policy.value) {
     status: 404,
     statusText: `${$t('error.notFound')}: ${route.fullPath}`,
     message: $t('error.policy'),
-    fatal: true,
+    fatal: true
   })
 }
 
 useSeoMeta({
   title: `${policy.value?.title} | ${shopName}`,
-  description: $t('policies.description'),
+  description: $t('policies.description')
 })
 </script>
 
@@ -42,7 +42,7 @@ useSeoMeta({
     <UBreadcrumb
       :items="[
         { label: $t('policies.title'), to: localePath('/policies') },
-        { label: policy?.title, to: localePath(`/policies/${handle}`) },
+        { label: policy?.title, to: localePath(`/policies/${handle}`) }
       ]"
       class="mb-6 lg:mb-8"
     />

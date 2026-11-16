@@ -25,7 +25,7 @@ const discount = computed(() => discountPercentage(price.value, compareAtPrice.v
 const formProduct = computed(() => ({
   ...props.product,
   selectedOrFirstAvailableVariant: props.product.selectedOrFirstAvailableVariant ?? null,
-  adjacentVariants: [],
+  adjacentVariants: []
 }))
 </script>
 
@@ -35,7 +35,7 @@ const formProduct = computed(() => ({
     variant="soft"
     :ui="{
       body: 'h-full !p-0',
-      root: 'rounded-none !bg-transparent',
+      root: 'rounded-none !bg-transparent'
     }"
   >
     <div class="group relative rounded-md overflow-hidden mb-4">
@@ -68,7 +68,7 @@ const formProduct = computed(() => ({
         :items="images"
         :ui="{
           prev: 'left-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100',
-          next: 'right-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100',
+          next: 'right-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100'
         }"
         arrows
         loop

@@ -16,7 +16,7 @@ const setLanguageOptions = (nuxt: Nuxt, language?: string, country?: string, loc
       code: 'en-us',
       language: 'en-US',
       name: 'English',
-      file: 'en.json',
+      file: 'en.json'
     }]
   }
 
@@ -28,7 +28,7 @@ const setLanguageOptions = (nuxt: Nuxt, language?: string, country?: string, loc
 
 export default defineNuxtModule({
   meta: {
-    name: 'shopify-markets',
+    name: 'shopify-markets'
   },
 
   setup(_options, nuxt) {
@@ -38,7 +38,7 @@ export default defineNuxtModule({
 
     nuxt.hook('i18n:registerModule', register => register({
       langDir: resolve(nuxt.options.rootDir, 'i18n/locales'),
-      locales: nuxt.options.i18n.locales as LocaleObject[],
+      locales: nuxt.options.i18n.locales as LocaleObject[]
     }))
 
     nuxt.hook('shopify:config', async ({ config }) => {
@@ -77,7 +77,7 @@ export default defineNuxtModule({
         country.availableLanguages.filter(language => !regionLanguages.has(language.isoCode)).map(language => ({
           locale: { language: language.isoCode, country: country.isoCode } as ShopifyLocale,
           name: language.endonymName,
-          file: `${language.isoCode.toLowerCase()}.json`,
+          file: `${language.isoCode.toLowerCase()}.json`
         })))
         .filter(market => existsSync(resolve(nuxt.options.rootDir, 'i18n/locales', market.file)))
 
@@ -85,7 +85,7 @@ export default defineNuxtModule({
         code: toLocale(locale.language, locale.country),
         language: `${locale.language.toLowerCase()}-${locale.country}`,
         name,
-        file,
+        file
       })))
 
       const defaultMarket = markets.find(({ locale }) => toLocale(locale.language, locale.country) === nuxt.options.i18n.defaultLocale)
@@ -96,8 +96,8 @@ export default defineNuxtModule({
 
       config.i18n = defineShopifyI18n({
         defaultLocale: defaultMarket.locale,
-        ...(locales.length ? { routing: { type: 'pathname', locales } } : {}),
+        ...(locales.length ? { routing: { type: 'pathname', locales } } : {})
       })
     })
-  },
+  }
 })

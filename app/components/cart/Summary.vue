@@ -41,7 +41,7 @@ const pending = useCart(state => state.pending.cost === true || state.revalidati
       class="justify-center"
       trailing-icon="i-lucide-arrow-right"
       :ui="{
-        trailingIcon: 'size-4',
+        trailingIcon: 'size-4'
       }"
       :disabled="pending || !checkoutUrl"
     />

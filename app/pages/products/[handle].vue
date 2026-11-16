@@ -6,7 +6,7 @@ import { getSelectedProductOptions } from '@shopify/hydrogen'
 import { ProductProvider } from '~/utils/product-form'
 
 definePageMeta({
-  validate: route => typeof route.params.handle === 'string',
+  validate: route => typeof route.params.handle === 'string'
 })
 
 const { shopify: { shopName } } = useAppConfig()
@@ -36,11 +36,11 @@ const { data: product, error, status } = await useStorefrontData(localizedKey('p
   variables: computed(() => productInputSchema.parse({
     handle: handle.value,
     selectedOptions: selectedOptions.value,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => data?.product,
   watch: [selectedOptions],
-  cache: 'long',
+  cache: 'long'
 })
 
 if (error.value) {
@@ -48,7 +48,7 @@ if (error.value) {
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -57,7 +57,7 @@ if (!product.value) {
     status: 404,
     statusText: `${$t('error.notFound')}: ${route.fullPath}`,
     message: $t('error.product'),
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -71,10 +71,10 @@ const { data: recommendations } = await useStorefrontData(localizedKey('product-
 `, {
   variables: computed(() => productInputSchema.parse({
     handle: handle.value,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => data?.productRecommendations,
-  cache: 'long',
+  cache: 'long'
 })
 
 const variant = computed(() => product.value?.selectedOrFirstAvailableVariant)
@@ -82,14 +82,14 @@ const variant = computed(() => product.value?.selectedOrFirstAvailableVariant)
 useSeoMeta({
   title: `${product.value?.seo.title ?? product.value?.title} | ${shopName}`,
   ogTitle: product.value?.seo.title ?? product.value?.title,
-  description: product.value?.seo.description ?? product.value?.description ?? $t('seo.description'),
+  description: product.value?.seo.description ?? product.value?.description ?? $t('seo.description')
 })
 
 const select = (result: ValidProductSelectionResult) => router.replace(productSelectionPath(
   localePath(`/products/${result.selectedVariant?.product?.handle ?? handle.value}`),
   result.selectedOptions,
   product.value?.options.map(option => option.name) ?? [],
-  route.query,
+  route.query
 ))
 </script>
 
@@ -98,7 +98,7 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
     <UBreadcrumb
       :items="[
         { label: $t('breadcrumb.products'), to: localePath('/collections/all') },
-        { label: product?.title, to: localePath(`/products/${handle}`) },
+        { label: product?.title, to: localePath(`/products/${handle}`) }
       ]"
       class="mb-6 lg:mb-8"
     />
@@ -163,8 +163,8 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
           price: variant.price,
           variantId: variant.id,
           variantTitle: variant.title,
-          quantity: 1,
-        }],
+          quantity: 1
+        }]
       }"
     />
   </UContainer>

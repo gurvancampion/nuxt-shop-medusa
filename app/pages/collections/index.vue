@@ -3,7 +3,7 @@ const { shopify: { shopName } } = useAppConfig()
 
 useSeoMeta({
   title: `${$t('collection.all')} | ${shopName}`,
-  description: $t('collection.description'),
+  description: $t('collection.description')
 })
 </script>
 

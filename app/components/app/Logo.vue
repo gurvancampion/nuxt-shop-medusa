@@ -14,7 +14,7 @@ const { data: logo } = await useStorefrontData('logo', `#graphql
     }
   }
 `, {
-  transform: data => data?.shop?.brand?.logo?.image,
+  transform: data => data?.shop?.brand?.logo?.image
 })
 </script>
 

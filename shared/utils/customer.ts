@@ -9,20 +9,20 @@ const optionalText = (max: number) => z
   .optional()
 
 export const customerOrdersInputSchema = z.object({
-  first: z.number().min(1).max(50).default(10),
+  first: z.number().min(1).max(50).default(10)
 })
 
 export const customerOrderInputSchema = z.object({
-  id: z.string().min(1).transform(value => `gid://shopify/Order/${value}`),
+  id: z.string().min(1).transform(value => `gid://shopify/Order/${value}`)
 })
 
 export const customerAddressesInputSchema = z.object({
-  first: z.number().min(1).max(50).default(20),
+  first: z.number().min(1).max(50).default(20)
 })
 
 export const customerUpdateInputSchema = z.object({
   firstName: optionalText(255).transform(value => value || undefined),
-  lastName: optionalText(255).transform(value => value || undefined),
+  lastName: optionalText(255).transform(value => value || undefined)
 })
 
 export const customerAddressInputSchema = z.object({
@@ -35,20 +35,20 @@ export const customerAddressInputSchema = z.object({
   zip: z.string().trim().min(1).max(32),
   countryCode: z.string().trim().length(2).toUpperCase().transform(code => code as CountryCode),
   zoneCode: optionalText(32),
-  phoneNumber: optionalText(32),
+  phoneNumber: optionalText(32)
 })
 
 export const customerAddressCreateInputSchema = z.object({
   address: customerAddressInputSchema,
-  defaultAddress: z.boolean().optional(),
+  defaultAddress: z.boolean().optional()
 })
 
 export const customerAddressUpdateInputSchema = z.object({
   addressId: z.string().min(1),
   address: customerAddressInputSchema.optional(),
-  defaultAddress: z.boolean().optional(),
+  defaultAddress: z.boolean().optional()
 })
 
 export const customerAddressDeleteInputSchema = z.object({
-  addressId: z.string().min(1),
+  addressId: z.string().min(1)
 })

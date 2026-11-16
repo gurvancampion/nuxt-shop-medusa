@@ -12,7 +12,7 @@ const route = useRoute()
 
 const { data: cart } = await useFetch<CartGetData<CartDataFromHandlers<CartServerHandlers>>>('/api/cart', {
   key: 'cart',
-  immediate: !!route.meta.cart,
+  immediate: !!route.meta.cart
 })
 
 if (import.meta.server && route.meta.cart) useResponseHeader('cache-control').value = 'private, no-store'
@@ -22,7 +22,7 @@ const uiLocale = computed(() => Object.values(locales).find(locale => locale.cod
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
-    dir: () => uiLocale.value.dir,
+    dir: () => uiLocale.value.dir
   },
 
   title: shopName,
@@ -36,8 +36,8 @@ useHead({
     { property: 'og:image:width', content: '1200' },
     { name: 'twitter:image:width', content: '1200' },
     { property: 'og:image:height', content: '600' },
-    { name: 'twitter:image:height', content: '600' },
-  ],
+    { name: 'twitter:image:height', content: '600' }
+  ]
 })
 </script>
 

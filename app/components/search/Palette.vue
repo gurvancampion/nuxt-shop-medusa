@@ -39,9 +39,9 @@ const suggestionGroups = computed(() => {
           suffix: variant ? formatMoney(variant.price, { locale: locale.value }).toString() : undefined,
           to: localePath(`/products/${product.handle}`),
           avatar: variant?.image ? { src: variant.image.url, alt: variant.image.altText ?? undefined } : undefined,
-          onSelect: () => emit('close'),
+          onSelect: () => emit('close')
         }
-      }),
+      })
     },
     {
       id: 'collections',
@@ -50,8 +50,8 @@ const suggestionGroups = computed(() => {
         label: collection.title,
         to: localePath(`/collections/${collection.handle}`),
         avatar: collection.image ? { src: collection.image.url, alt: collection.image.altText ?? undefined } : undefined,
-        onSelect: () => emit('close'),
-      })),
+        onSelect: () => emit('close')
+      }))
     },
     {
       id: 'articles',
@@ -60,9 +60,9 @@ const suggestionGroups = computed(() => {
         label: article.title,
         to: localePath(`/blogs/${article.blog.handle}/${article.handle}`),
         avatar: article.image ? { src: article.image.url, alt: article.image.altText ?? undefined } : undefined,
-        onSelect: () => emit('close'),
-      })),
-    },
+        onSelect: () => emit('close')
+      }))
+    }
   ]
 })
 
@@ -82,8 +82,8 @@ const groups = computed<CommandPaletteGroup[]>(() => {
         label: $t('search.all', { term }),
         icon: 'i-lucide-search',
         to: getSearchResultUrl({ baseUrl: localePath('/search'), term }),
-        onSelect: () => emit('close'),
-      }],
+        onSelect: () => emit('close')
+      }]
     },
     {
       id: 'queries',
@@ -92,8 +92,8 @@ const groups = computed<CommandPaletteGroup[]>(() => {
       items: queries.map(query => ({
         label: query.text,
         to: getPredictiveSearchItemUrl(query, { routes: routeTemplates, pathPrefix: localePath('/') }),
-        onSelect: () => emit('close'),
-      })),
+        onSelect: () => emit('close')
+      }))
     },
     {
       id: 'products',
@@ -107,9 +107,9 @@ const groups = computed<CommandPaletteGroup[]>(() => {
           suffix: variant ? formatMoney(variant.price, { locale: locale.value }).toString() : undefined,
           to: getPredictiveSearchItemUrl(product, link),
           avatar: variant?.image ? { src: variant.image.url, alt: variant.image.altText ?? undefined } : undefined,
-          onSelect: () => emit('close'),
+          onSelect: () => emit('close')
         }
-      }),
+      })
     },
     {
       id: 'collections',
@@ -119,8 +119,8 @@ const groups = computed<CommandPaletteGroup[]>(() => {
         label: collection.title,
         to: getPredictiveSearchItemUrl(collection, link),
         avatar: collection.image ? { src: collection.image.url, alt: collection.image.altText ?? undefined } : undefined,
-        onSelect: () => emit('close'),
-      })),
+        onSelect: () => emit('close')
+      }))
     },
     {
       id: 'articles',
@@ -130,9 +130,9 @@ const groups = computed<CommandPaletteGroup[]>(() => {
         label: article.title,
         to: getPredictiveSearchItemUrl(article, link),
         avatar: article.image ? { src: article.image.url, alt: article.image.altText ?? undefined } : undefined,
-        onSelect: () => emit('close'),
-      })),
-    },
+        onSelect: () => emit('close')
+      }))
+    }
   ]
 })
 
@@ -155,7 +155,7 @@ watch(searchTerm, search)
       itemLabelBase: 'py-1',
       itemLabelSuffix: 'line-clamp-3',
       itemWrapper: '[[data-slot=itemLeadingAvatar]+&]:py-0.5',
-      itemTrailingIcon: 'hidden',
+      itemTrailingIcon: 'hidden'
     }"
     @update:open="emit('close')"
   >

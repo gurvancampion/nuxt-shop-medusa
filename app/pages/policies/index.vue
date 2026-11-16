@@ -9,13 +9,13 @@ if (error.value) {
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
 useSeoMeta({
   title: `${$t('policies.title')} | ${shopName}`,
-  description: $t('policies.description'),
+  description: $t('policies.description')
 })
 </script>
 

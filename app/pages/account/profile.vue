@@ -11,24 +11,23 @@ const { data: customer, error, refresh } = await useCustomerAccountData('account
     }
   }
 `, {
-  transform: data => data?.customer,
+  transform: data => data?.customer
 })
 
 if (error.value?.status === 401) {
   await login({ returnTo: route.fullPath })
-}
-else if (error.value) {
+} else if (error.value) {
   throw createError({
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message || t('account.toast.error.get'),
-    fatal: true,
+    fatal: true
   })
 }
 
 useSeoMeta({
   title: `${t('account.profile.title')} | ${shopName}`,
-  description: t('account.description'),
+  description: t('account.description')
 })
 </script>
 

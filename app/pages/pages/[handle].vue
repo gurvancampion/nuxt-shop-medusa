@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  validate: route => typeof route.params.handle === 'string',
+  validate: route => typeof route.params.handle === 'string'
 })
 
 const { shopify: { shopName } } = useAppConfig()
@@ -21,10 +21,10 @@ const { data: page, error } = await useStorefrontData(localizedKey('page', handl
 `, {
   variables: computed(() => pageInputSchema.parse({
     handle: handle.value,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => data?.page,
-  cache: 'long',
+  cache: 'long'
 })
 
 if (error.value) {
@@ -32,7 +32,7 @@ if (error.value) {
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -41,13 +41,13 @@ if (!page.value) {
     status: 404,
     statusText: `${$t('error.notFound')}: ${route.fullPath}`,
     message: $t('error.page'),
-    fatal: true,
+    fatal: true
   })
 }
 
 useSeoMeta({
   title: `${page.value?.seo?.title ?? page.value?.title} | ${shopName}`,
-  description: page.value?.seo?.description ?? page.value?.bodySummary ?? $t('seo.description'),
+  description: page.value?.seo?.description ?? page.value?.bodySummary ?? $t('seo.description')
 })
 </script>
 
@@ -55,7 +55,7 @@ useSeoMeta({
   <UContainer class="py-6 lg:py-8">
     <UBreadcrumb
       :items="[
-        { label: page?.title, to: localePath(`/pages/${handle}`) },
+        { label: page?.title, to: localePath(`/pages/${handle}`) }
       ]"
       class="mb-6 lg:mb-8"
     />

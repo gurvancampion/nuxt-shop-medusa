@@ -48,11 +48,10 @@ const label = computed(() => {
           'group-hover:max-w-full',
           'transition-all',
           'duration-300',
-          'truncate-0',
           'ps-1.5',
-          'pe-1',
+          'pe-1'
         ],
-        base: 'absolute bottom-0 group rounded-full p-2.5',
+        base: 'absolute bottom-0 group rounded-full p-2.5'
       }"
     />
   </form>

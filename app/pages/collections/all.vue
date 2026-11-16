@@ -43,17 +43,17 @@ const { data, error, status } = await useAsyncData(localizedKey('collection', 'a
       ...(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined }),
       sortKey: sortable ? sortKey : 'BEST_SELLING',
       reverse: sortable && reverse,
-      ...localization.value,
+      ...localization.value
     },
-    cache: 'long',
+    cache: 'long'
   })
 
   return {
     dataSearch,
-    products: data?.products,
+    products: data?.products
   }
 }, {
-  watch: [search],
+  watch: [search]
 })
 
 if (error.value) {
@@ -64,7 +64,7 @@ if (error.value) {
     status: rejected ? 400 : error.value.status,
     statusText: rejected ? undefined : error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -77,12 +77,12 @@ const sortOptions = computed(() => [
   { label: t('sort.titleAscending'), value: getSortByValue('TITLE', false) },
   { label: t('sort.titleDescending'), value: getSortByValue('TITLE', true) },
   { label: t('sort.priceAscending'), value: getSortByValue('PRICE', false) },
-  { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) },
+  { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) }
 ])
 
 useSeoMeta({
   title: `${t('collection.allProducts.title')} | ${shopName}`,
-  description: t('collection.allProducts.description'),
+  description: t('collection.allProducts.description')
 })
 </script>
 
@@ -91,7 +91,7 @@ useSeoMeta({
     <UBreadcrumb
       :items="[
         { label: $t('breadcrumb.collections'), to: localePath('/collections') },
-        { label: $t('collection.allProducts.title') },
+        { label: $t('collection.allProducts.title') }
       ]"
       class="mb-6 lg:mb-8"
     />

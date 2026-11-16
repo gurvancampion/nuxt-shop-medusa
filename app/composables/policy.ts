@@ -11,6 +11,6 @@ export const usePolicies = () => {
   `, {
     variables: localization,
     transform: data => flattenPolicies(data?.shop),
-    cache: 'long',
+    cache: 'long'
   })
 }

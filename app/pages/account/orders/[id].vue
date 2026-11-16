@@ -5,7 +5,7 @@ import type { MoneyV2 } from '#shopify/customer-account'
 import { formatMoney } from '@shopify/hydrogen'
 
 definePageMeta({
-  validate: route => typeof route.params.id === 'string' && /^\d+$/.test(route.params.id),
+  validate: route => typeof route.params.id === 'string' && /^\d+$/.test(route.params.id)
 })
 
 const { shopify: { shopName } } = useAppConfig()
@@ -26,28 +26,26 @@ const { data: order, error } = await useCustomerAccountData(key, `#graphql
   }
 `, {
   variables: computed(() => customerOrderInputSchema.parse({
-    id: id.value,
+    id: id.value
   })),
-  transform: data => data?.order,
+  transform: data => data?.order
 })
 
 if (error.value?.status === 401) {
   await login({ returnTo: route.fullPath })
-}
-else if (error.value) {
+} else if (error.value) {
   throw createError({
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message || $t('account.toast.error.get'),
-    fatal: true,
+    fatal: true
   })
-}
-else if (!order.value) {
+} else if (!order.value) {
   throw createError({
     status: 404,
     statusText: `${$t('error.notFound')}: ${route.fullPath}`,
     message: $t('account.orders.notFound'),
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -62,12 +60,12 @@ const money = (value?: MoneyV2 | null) => value ? formatMoney(value, { locale: l
 const totals = computed(() => [
   { label: $t('account.orders.detail.subtotal'), value: money(order.value?.subtotal) },
   { label: $t('account.orders.detail.shipping'), value: money(order.value?.totalShipping) },
-  { label: $t('account.orders.detail.tax'), value: money(order.value?.totalTax) },
+  { label: $t('account.orders.detail.tax'), value: money(order.value?.totalTax) }
 ].filter(row => row.value))
 
 const addresses = computed(() => [
   { label: $t('account.orders.detail.shippingAddress'), value: order.value?.shippingAddress?.formatted },
-  { label: $t('account.orders.detail.billingAddress'), value: order.value?.billingAddress?.formatted },
+  { label: $t('account.orders.detail.billingAddress'), value: order.value?.billingAddress?.formatted }
 ].filter(entry => entry.value?.length))
 
 const financialColors: Record<string, BadgeProps['color']> = {
@@ -78,7 +76,7 @@ const financialColors: Record<string, BadgeProps['color']> = {
   PARTIALLY_REFUNDED: 'neutral',
   REFUNDED: 'neutral',
   VOIDED: 'error',
-  EXPIRED: 'error',
+  EXPIRED: 'error'
 }
 
 const fulfillmentColors: Record<string, BadgeProps['color']> = {
@@ -92,12 +90,12 @@ const fulfillmentColors: Record<string, BadgeProps['color']> = {
   ON_HOLD: 'warning',
   OPEN: 'neutral',
   UNFULFILLED: 'neutral',
-  RESTOCKED: 'neutral',
+  RESTOCKED: 'neutral'
 }
 
 useSeoMeta({
   title: `${order.value?.name} | ${shopName}`,
-  description: $t('account.description'),
+  description: $t('account.description')
 })
 </script>
 

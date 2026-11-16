@@ -42,16 +42,16 @@ export const useMenu = async (handle: string) => {
   `, {
     variables: computed(() => menuGetInputSchema.parse({
       handle,
-      ...localization.value,
+      ...localization.value
     })),
     transform: data => data.menu?.items?.map((item) => {
       const path = item.resource && resourcePath(item.resource)
 
       return {
         label: item.title,
-        to: path ? localePath(path) : localizedPath(item.url ?? '', data.shop.primaryDomain.host),
+        to: path ? localePath(path) : localizedPath(item.url ?? '', data.shop.primaryDomain.host)
       }
     }) ?? [],
-    cache: 'long',
+    cache: 'long'
   })
 }

@@ -54,10 +54,10 @@ const { data: products } = await useStorefrontData(key, `#graphql
     before: before.value,
     sortKey: sortKey.value,
     reverse: reverse.value,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => flattenConnection(data?.products),
-  cache: 'long',
+  cache: 'long'
 })
 </script>
 

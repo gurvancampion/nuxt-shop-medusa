@@ -3,13 +3,13 @@ export default defineAppConfig({
     shopName: 'Nuxt Shopify Demo Store',
 
     collection: {
-      perPage: 12,
-    },
+      perPage: 12
+    }
   },
 
   ui: {
     colors: {
-      primary: 'green',
-    },
-  },
+      primary: 'green'
+    }
+  }
 })

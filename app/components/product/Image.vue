@@ -20,7 +20,7 @@ const handleImageLoad = () => requestAnimationFrame(() => {
 <template>
   <div
     :class="{
-      'animate-pulse': imgLoading,
+      'animate-pulse': imgLoading
     }"
     class="max-w-full rounded-md overflow-hidden"
   >

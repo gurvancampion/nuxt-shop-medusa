@@ -4,7 +4,7 @@ import type { ProductFilter } from '#shopify/storefront'
 import { getSortByValue, parseCollectionParams } from '@shopify/hydrogen'
 
 definePageMeta({
-  validate: route => typeof route.params.handle === 'string',
+  validate: route => typeof route.params.handle === 'string'
 })
 
 const { shopify: { shopName, collection: { perPage } } } = useAppConfig()
@@ -69,18 +69,18 @@ const { data, error, status } = await useAsyncData(localizedKey('collection', ha
       sortKey,
       reverse,
       filters: filters as ProductFilter[],
-      ...localization.value,
+      ...localization.value
     },
-    cache: 'long',
+    cache: 'long'
   })
 
   return {
     dataSearch,
     currencyCode: data?.localization.country.currency.isoCode,
-    collection: data?.collection,
+    collection: data?.collection
   }
 }, {
-  watch: [search],
+  watch: [search]
 })
 
 if (error.value) {
@@ -91,7 +91,7 @@ if (error.value) {
     status: rejected ? 400 : error.value.status,
     statusText: rejected ? undefined : error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -100,7 +100,7 @@ if (!data.value?.collection) {
     status: 404,
     statusText: `${t('error.notFound')}: ${route.fullPath}`,
     message: t('error.collection'),
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -117,12 +117,12 @@ const sortOptions = computed(() => [
   { label: t('sort.priceAscending'), value: getSortByValue('PRICE', false) },
   { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) },
   { label: t('sort.createdAscending'), value: getSortByValue('CREATED', false) },
-  { label: t('sort.createdDescending'), value: getSortByValue('CREATED', true) },
+  { label: t('sort.createdDescending'), value: getSortByValue('CREATED', true) }
 ])
 
 useSeoMeta({
   title: () => `${collection.value?.seo?.title ?? collection.value?.title} | ${shopName}`,
-  description: () => collection.value?.seo?.description ?? collection.value?.description ?? t('seo.description'),
+  description: () => collection.value?.seo?.description ?? collection.value?.description ?? t('seo.description')
 })
 </script>
 
@@ -131,7 +131,7 @@ useSeoMeta({
     <UBreadcrumb
       :items="[
         { label: $t('breadcrumb.collections'), to: localePath('/collections') },
-        { label: collection?.title, to: localePath(`/collections/${handle}`) },
+        { label: collection?.title, to: localePath(`/collections/${handle}`) }
       ]"
       class="mb-6 lg:mb-8"
     />

@@ -21,7 +21,7 @@ const { country } = useLocalization()
 const countries = await useCountries()
 
 const schema = customerAddressInputSchema.extend({
-  defaultAddress: z.boolean().optional(),
+  defaultAddress: z.boolean().optional()
 })
 
 type Schema = z.output<typeof schema>

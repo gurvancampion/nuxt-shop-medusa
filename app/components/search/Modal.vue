@@ -48,7 +48,7 @@ const { data: suggestions } = useStorefrontData(localizedKey('search-suggestions
   }
 `, {
   variables: localization,
-  cache: 'long',
+  cache: 'long'
 })
 
 const openSearch = (event: MouseEvent) => {
@@ -69,7 +69,7 @@ watch(() => route.fullPath, () => open.value = false)
     :label="$t('search.label')"
     aria-haspopup="dialog"
     :ui="{
-      label: 'sr-only min-[420px]:not-sr-only',
+      label: 'sr-only min-[420px]:not-sr-only'
     }"
     @click="openSearch"
   />
@@ -79,7 +79,7 @@ watch(() => route.fullPath, () => open.value = false)
     :title="$t('search.label')"
     :description="$t('search.description')"
     :ui="{
-      content: 'max-w-2xl',
+      content: 'max-w-2xl'
     }"
   >
     <template #content>

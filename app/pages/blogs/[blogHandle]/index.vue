@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  validate: route => typeof route.params.blogHandle === 'string',
+  validate: route => typeof route.params.blogHandle === 'string'
 })
 
 const { shopify: { shopName } } = useAppConfig()
@@ -21,10 +21,10 @@ const { data: blog, error } = await useStorefrontData(localizedKey('blog', handl
 `, {
   variables: computed(() => ({
     handle: handle.value,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => data?.blog,
-  cache: 'long',
+  cache: 'long'
 })
 
 if (error.value) {
@@ -32,7 +32,7 @@ if (error.value) {
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -41,13 +41,13 @@ if (!blog.value) {
     status: 404,
     statusText: `${$t('error.notFound')}: ${route.fullPath}`,
     message: $t('error.blog'),
-    fatal: true,
+    fatal: true
   })
 }
 
 useSeoMeta({
   title: `${blog.value?.seo?.title ?? blog.value?.title} | ${shopName}`,
-  description: blog.value?.seo?.description ?? $t('seo.description'),
+  description: blog.value?.seo?.description ?? $t('seo.description')
 })
 </script>
 
@@ -56,7 +56,7 @@ useSeoMeta({
     <UBreadcrumb
       :items="[
         { label: $t('breadcrumb.blogs'), to: localePath('/blogs') },
-        { label: blog?.title, to: localePath(`/blogs/${handle}`) },
+        { label: blog?.title, to: localePath(`/blogs/${handle}`) }
       ]"
       class="mb-6 lg:mb-8"
     />

@@ -9,18 +9,18 @@ const productSortKeysSchema = z.enum([
   'RELEVANCE',
   'TITLE',
   'UPDATED_AT',
-  'VENDOR',
+  'VENDOR'
 ])
 
 export const productConnectionParamsSchema = connectionParamsSchema.extend({
   sortKey: productSortKeysSchema.optional(),
-  reverse: z.boolean().optional(),
+  reverse: z.boolean().optional()
 })
 
 export const productInputSchema = z.object({
   handle: z.string(),
   selectedOptions: z.array(z.object({
     name: z.string(),
-    value: z.string(),
-  })).optional(),
+    value: z.string()
+  })).optional()
 }).extend(localizationParamsSchema.shape)

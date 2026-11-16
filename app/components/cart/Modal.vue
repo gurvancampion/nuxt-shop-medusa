@@ -17,7 +17,7 @@ const openDrawer = (event: MouseEvent) => {
 onMounted(() => window.Shopify?.actions?.openCart?.configure({
   handler: async () => {
     open.value = true
-  },
+  }
 }))
 
 watch(() => route.path, () => open.value = false)
@@ -34,7 +34,7 @@ watch(() => route.path, () => open.value = false)
       aria-haspopup="dialog"
       :ui="{
         label: 'sr-only',
-        base: 'px-1.5 lg:px-2',
+        base: 'px-1.5 lg:px-2'
       }"
       @click="openDrawer"
     />

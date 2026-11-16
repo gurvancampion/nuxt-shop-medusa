@@ -2,7 +2,7 @@ export const SITEMAP_TYPES = {
   products: 'PRODUCT',
   collections: 'COLLECTION',
   pages: 'PAGE',
-  blogs: 'BLOG',
+  blogs: 'BLOG'
 } as const
 
 const escapeXml = (value: string) => value
@@ -19,6 +19,6 @@ export const toXml = (tag: 'sitemapindex' | 'urlset', entries: Array<{ loc: stri
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<${tag} xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
     ...entries.map(({ loc, lastmod }) => `  <${item}><loc>${escapeXml(loc)}</loc>${lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : ''}</${item}>`),
-    `</${tag}>`,
+    `</${tag}>`
   ].join('\n')
 }

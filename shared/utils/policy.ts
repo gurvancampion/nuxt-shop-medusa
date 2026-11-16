@@ -3,6 +3,6 @@ export function flattenPolicies(shop?: ShopPoliciesFieldsFragment | null) {
     shop?.privacyPolicy,
     shop?.refundPolicy,
     shop?.shippingPolicy,
-    shop?.termsOfService,
+    shop?.termsOfService
   ].filter(policy => !!policy)
 }

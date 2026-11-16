@@ -37,7 +37,7 @@ watch(() => selection.selectedVariant?.id, () => carousel.value?.emblaApi?.scrol
       :items="sliderMedia"
       :ui="{
         prev: 'left-3!',
-        next: 'right-3!',
+        next: 'right-3!'
       }"
       class="mb-6 lg:mb-8"
       arrows

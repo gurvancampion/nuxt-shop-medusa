@@ -1,10 +1,19 @@
-import { createConfigForNuxt } from '@nuxt/eslint-config/flat'
+// @ts-check
+import withNuxt from './.nuxt/eslint.config.mjs'
+import betterTailwindcss from 'eslint-plugin-better-tailwindcss'
+import { getDefaultAttributes } from 'eslint-plugin-better-tailwindcss/api/defaults'
 
-export default createConfigForNuxt({
-  features: {
-    typescript: {
-      strict: true,
-    },
-    stylistic: true,
-  },
-})
+export default withNuxt(
+  betterTailwindcss.configs['correctness-error'],
+  {
+    settings: {
+      'better-tailwindcss': {
+        entryPoint: 'app/assets/main.css',
+        attributes: [
+          ...getDefaultAttributes(),
+          ['^v-bind:ui$', [{ match: 'objectValues' }]]
+        ]
+      }
+    }
+  }
+)

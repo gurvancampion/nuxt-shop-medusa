@@ -21,18 +21,17 @@ const { data: customer, error, refresh } = await useCustomerAccountData('account
   }
 `, {
   variables: customerAddressesInputSchema.parse({}),
-  transform: data => data?.customer,
+  transform: data => data?.customer
 })
 
 if (error.value?.status === 401) {
   await login({ returnTo: route.fullPath })
-}
-else if (error.value) {
+} else if (error.value) {
   throw createError({
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message || t('account.toast.error.get'),
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -40,7 +39,7 @@ const addresses = computed(() => flattenConnection(customer.value?.addresses))
 
 useSeoMeta({
   title: `${t('account.addresses.title')} | ${shopName}`,
-  description: t('account.addresses.description'),
+  description: t('account.addresses.description')
 })
 </script>
 

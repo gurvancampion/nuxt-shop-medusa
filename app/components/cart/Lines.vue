@@ -13,7 +13,7 @@ const orphanedLineErrors = computed(() => [...errors.value.lines]
 const messages = computed(() => [
   ...errors.value.network,
   ...errors.value.cart.userErrors,
-  ...orphanedLineErrors.value,
+  ...orphanedLineErrors.value
 ].map(error => error.message))
 
 const dismissedAt = ref(0)

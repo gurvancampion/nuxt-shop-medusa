@@ -26,8 +26,7 @@ const toParam = (input: string) => {
     const [entry] = serializeCollectionParams({ filters: [JSON.parse(input) as ProductFilter], sortKey: undefined, reverse: false })
 
     return entry && { name: entry[0], value: entry[1] }
-  }
-  catch {
+  } catch {
     return undefined
   }
 }
@@ -36,7 +35,7 @@ const groups = computed(() => props.filters.map(filter => ({
   ...filter,
   values: filter.values
     .map(value => ({ ...value, param: toParam(value.input), active: isFilterInputActive(state.value.filters, value.input) }))
-    .filter(value => value.param && (value.count > 0 || value.active)),
+    .filter(value => value.param && (value.count > 0 || value.active))
 })).filter(filter => filter.type === 'PRICE_RANGE' || filter.values.length > 0))
 
 const isExclusive = (filter: FilterFieldsFragment, name?: string) => filter.type === 'BOOLEAN' || name === 'filter.v.availability'
@@ -61,7 +60,7 @@ const activePrice = computed(() => state.value.filters.find(filter => filter.pri
 
 const price = reactive<{ min?: number | string, max?: number | string }>({
   min: activePrice.value?.min ?? undefined,
-  max: activePrice.value?.max ?? undefined,
+  max: activePrice.value?.max ?? undefined
 })
 
 const expanded = new Set(groups.value

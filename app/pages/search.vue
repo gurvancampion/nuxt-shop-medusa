@@ -77,19 +77,19 @@ const { data, error, status } = await useAsyncData(localizedKey('search'), async
       sortKey: sortKey === 'PRICE' ? 'PRICE' : 'RELEVANCE',
       reverse: sortKey === 'PRICE' && reverse,
       filters: filters as ProductFilter[],
-      ...localization.value,
+      ...localization.value
     },
-    cache: 'short',
+    cache: 'short'
   })
 
   return {
     dataSearch,
     term,
     currencyCode: data?.localization.country.currency.isoCode,
-    results: data?.search,
+    results: data?.search
   }
 }, {
-  watch: [search],
+  watch: [search]
 })
 
 if (error.value) {
@@ -100,7 +100,7 @@ if (error.value) {
     status: rejected ? 400 : error.value.status,
     statusText: rejected ? undefined : error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
@@ -113,13 +113,13 @@ const defaultSort = getSortByValue('RELEVANCE', false)
 const sortOptions = computed(() => [
   { label: t('sort.relevance'), value: defaultSort },
   { label: t('sort.priceAscending'), value: getSortByValue('PRICE', false) },
-  { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) },
+  { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) }
 ])
 
 useSeoMeta({
   title: () => `${term.value ? t('search.results', { term: term.value }) : t('search.label')} | ${shopName}`,
   description: () => t('search.description'),
-  robots: 'noindex, follow',
+  robots: 'noindex, follow'
 })
 </script>
 

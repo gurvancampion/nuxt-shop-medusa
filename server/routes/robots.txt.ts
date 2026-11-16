@@ -7,7 +7,7 @@ const DISALLOWED = [
   '/*/collections/*sort_by*',
   '/collections/*filter*&*filter*',
   '/*/collections/*filter*&*filter*',
-  '/search',
+  '/search'
 ]
 
 export default defineEventHandler((event) => {
@@ -15,7 +15,7 @@ export default defineEventHandler((event) => {
 
   setResponseHeaders(event, {
     'content-type': 'text/plain; charset=utf-8',
-    'cache-control': `public, max-age=${60 * 60 * 24}`,
+    'cache-control': `public, max-age=${60 * 60 * 24}`
   })
 
   return [
@@ -27,6 +27,6 @@ export default defineEventHandler((event) => {
     'Disallow: /account',
     'Disallow: /search',
     '',
-    `Sitemap: ${origin}/sitemap.xml`,
+    `Sitemap: ${origin}/sitemap.xml`
   ].join('\n')
 })

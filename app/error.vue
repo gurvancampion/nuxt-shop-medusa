@@ -19,9 +19,9 @@ const uiLocale = computed(() => Object.values(locales).find(locale => locale.cod
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
-    dir: () => uiLocale.value.dir,
+    dir: () => uiLocale.value.dir
   },
-  title: shopName,
+  title: shopName
 })
 </script>
 
@@ -37,7 +37,7 @@ useHead({
             <template #links>
               <UButton
                 @click="clearError({
-                  redirect: localePath('/'),
+                  redirect: localePath('/')
                 })"
               >
                 {{ $t('error.home') }}

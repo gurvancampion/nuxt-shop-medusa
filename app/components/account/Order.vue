@@ -17,7 +17,7 @@ const items = computed(() => flattenConnection(props.order.lineItems))
 
 const date = computed(() => new Intl.DateTimeFormat(locale.value, {
   dateStyle: 'medium',
-  timeZone: 'UTC',
+  timeZone: 'UTC'
 }).format(new Date(props.order.processedAt)))
 
 const total = computed(() => formatMoney(props.order.totalPrice, { locale: locale.value }).toString())
@@ -32,7 +32,7 @@ const colors: Record<string, BadgeProps['color']> = {
   PARTIALLY_REFUNDED: 'neutral',
   REFUNDED: 'neutral',
   VOIDED: 'error',
-  EXPIRED: 'error',
+  EXPIRED: 'error'
 }
 </script>
 

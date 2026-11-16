@@ -21,10 +21,10 @@ const { data: blogs, error } = await useStorefrontData(localizedKey('blogs'), `#
 `, {
   variables: computed(() => connectionParamsSchema.extend(localizationParamsSchema.shape).parse({
     first: 50,
-    ...localization.value,
+    ...localization.value
   })),
   transform: data => data?.blogs.nodes,
-  cache: 'long',
+  cache: 'long'
 })
 
 if (error.value) {
@@ -32,13 +32,13 @@ if (error.value) {
     status: error.value.status,
     statusText: error.value.statusText,
     message: error.value.message,
-    fatal: true,
+    fatal: true
   })
 }
 
 useSeoMeta({
   title: `${$t('blogs.title')} | ${shopName}`,
-  description: $t('blogs.description'),
+  description: $t('blogs.description')
 })
 </script>
 

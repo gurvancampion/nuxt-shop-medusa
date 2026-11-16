@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
           }
         }
       `, {
-        variables: { cartId, discountCodes: [code] },
+        variables: { cartId, discountCodes: [code] }
       })).data?.cartDiscountCodesUpdate?.cart
     : (await storefront.request(`#graphql
         mutation CreateDiscountedCart($discountCodes: [String!]!, $country: CountryCode, $language: LanguageCode)
@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
           }
         }
       `, {
-        variables: { discountCodes: [code], country, language },
+        variables: { discountCodes: [code], country, language }
       })).data?.cartCreate?.cart
 
   if (cart && !cartId) appendResponseHeader(event, 'set-cookie', createCartCookie(cart.id))

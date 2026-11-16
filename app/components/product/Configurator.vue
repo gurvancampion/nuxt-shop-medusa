@@ -28,7 +28,7 @@ const subscription = computed(() => hasSellingPlans(props.product))
 const errors = computed(() => [
   ...form.errors.userErrors,
   ...form.errors.warnings,
-  ...form.errors.networkErrors,
+  ...form.errors.networkErrors
 ])
 
 const maxQuantity = computed(() => {

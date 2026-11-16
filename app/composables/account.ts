@@ -20,12 +20,12 @@ export const useAccount = () => {
   const notify = (title: string, color: 'success' | 'error') => toast.add({
     title,
     ...(color === 'error' ? { description: t('account.toast.error.tryAgain') } : {}),
-    color,
+    color
   })
 
   const mutate = async <T>(
     run: () => Promise<{ result?: T | null, userErrors?: UserError[] | null } | undefined>,
-    messages: { success: string, error: string },
+    messages: { success: string, error: string }
   ): Promise<MutationResult<T>> => {
     loading.value = true
 
@@ -49,13 +49,11 @@ export const useAccount = () => {
       notify(t(messages.success), 'success')
 
       return { data: payload.result, userErrors: [] }
-    }
-    catch {
+    } catch {
       notify(t(messages.error), 'error')
 
       return { userErrors: [] }
-    }
-    finally {
+    } finally {
       loading.value = false
     }
   }
@@ -73,16 +71,16 @@ export const useAccount = () => {
         }
       }
     `, {
-      variables: { input: customerUpdateInputSchema.parse(input) },
+      variables: { input: customerUpdateInputSchema.parse(input) }
     })
 
     return {
       result: data?.customerUpdate?.customer,
-      userErrors: data?.customerUpdate?.userErrors,
+      userErrors: data?.customerUpdate?.userErrors
     }
   }, {
     success: 'account.profile.toast.updated',
-    error: 'account.profile.toast.error',
+    error: 'account.profile.toast.error'
   })
 
   const createAddress = (input: unknown) => mutate<AddressFieldsFragment>(async () => {
@@ -100,16 +98,16 @@ export const useAccount = () => {
         }
       }
     `, {
-      variables: { address, defaultAddress },
+      variables: { address, defaultAddress }
     })
 
     return {
       result: data?.customerAddressCreate?.customerAddress,
-      userErrors: data?.customerAddressCreate?.userErrors,
+      userErrors: data?.customerAddressCreate?.userErrors
     }
   }, {
     success: 'account.addresses.toast.created',
-    error: 'account.addresses.toast.error',
+    error: 'account.addresses.toast.error'
   })
 
   const updateAddress = (input: unknown) => mutate<AddressFieldsFragment>(async () => {
@@ -127,16 +125,16 @@ export const useAccount = () => {
         }
       }
     `, {
-      variables: { addressId, address, defaultAddress },
+      variables: { addressId, address, defaultAddress }
     })
 
     return {
       result: data?.customerAddressUpdate?.customerAddress,
-      userErrors: data?.customerAddressUpdate?.userErrors,
+      userErrors: data?.customerAddressUpdate?.userErrors
     }
   }, {
     success: 'account.addresses.toast.updated',
-    error: 'account.addresses.toast.error',
+    error: 'account.addresses.toast.error'
   })
 
   const setDefaultAddress = (addressId: string) => updateAddress({ addressId, defaultAddress: true })
@@ -154,16 +152,16 @@ export const useAccount = () => {
         }
       }
     `, {
-      variables: { addressId },
+      variables: { addressId }
     })
 
     return {
       result: data?.customerAddressDelete?.deletedAddressId,
-      userErrors: data?.customerAddressDelete?.userErrors,
+      userErrors: data?.customerAddressDelete?.userErrors
     }
   }, {
     success: 'account.addresses.toast.deleted',
-    error: 'account.addresses.toast.error',
+    error: 'account.addresses.toast.error'
   })
 
   return {
@@ -173,6 +171,6 @@ export const useAccount = () => {
     createAddress,
     updateAddress,
     setDefaultAddress,
-    deleteAddress,
+    deleteAddress
   }
 }
