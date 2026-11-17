@@ -19,7 +19,7 @@
     "@nuxt/ui": "^4.12.0",
     "@nuxtjs/critters": "^0.10.1",
     "@nuxtjs/i18n": "^10.6.0",
-    "@nuxtjs/shopify": "https://pkg.pr.new/@nuxtjs/shopify@c656e1d",
+    "@nuxtjs/shopify": "^2.1.0",
     "@shopify/hydrogen": "^2026.10.3",
     "node-html-markdown": "^2.0.0",
     "nuxt": "^4.6.4",
@@ -30,6 +30,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@nuxt/devtools": "^4.2.0",
     "@nuxt/eslint": "^1.17.0",
     "eslint": "^10.14.0",
     "eslint-plugin-better-tailwindcss": "^4.11.0",
