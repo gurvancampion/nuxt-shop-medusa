@@ -71,15 +71,13 @@ useSeoMeta({
       class="mb-8"
     />
 
-    <div
-      class="prose lg:prose-lg max-w-none"
-    >
-      <h1>
-        {{ articleData?.title }}
-      </h1>
+    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
+      {{ articleData?.title }}
+    </h1>
 
-      <!-- eslint-disable-next-line -->
-      <div v-html="articleData?.contentHtml" />
-    </div>
+    <ShopifyHtml
+      v-if="articleData?.contentHtml"
+      :value="articleData.contentHtml"
+    />
   </UContainer>
 </template>

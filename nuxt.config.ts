@@ -37,6 +37,7 @@ export default defineNuxtConfig({
     '@nuxtjs/i18n',
     '@nuxt/image',
     '@nuxt/ui',
+    '@comark/vue',
     'nuxt-llms',
     'nuxt-agent-discovery'
   ],

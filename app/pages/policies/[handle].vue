@@ -47,13 +47,13 @@ useSeoMeta({
       class="mb-6 lg:mb-8"
     />
 
-    <div class="prose lg:prose-lg max-w-none">
-      <h1>
-        {{ policy?.title }}
-      </h1>
+    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
+      {{ policy?.title }}
+    </h1>
 
-      <!-- eslint-disable-next-line -->
-      <div v-html="policy?.body" />
-    </div>
+    <ShopifyHtml
+      v-if="policy?.body"
+      :value="policy.body"
+    />
   </UContainer>
 </template>

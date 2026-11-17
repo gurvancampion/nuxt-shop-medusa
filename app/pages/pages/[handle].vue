@@ -60,13 +60,13 @@ useSeoMeta({
       class="mb-6 lg:mb-8"
     />
 
-    <div class="prose lg:prose-lg max-w-none">
-      <h1>
-        {{ page?.title }}
-      </h1>
+    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
+      {{ page?.title }}
+    </h1>
 
-      <!-- eslint-disable-next-line -->
-      <div v-html="page?.body" />
-    </div>
+    <ShopifyHtml
+      v-if="page?.body"
+      :value="page.body"
+    />
   </UContainer>
 </template>
