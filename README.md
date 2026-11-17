@@ -11,8 +11,9 @@ Shopify storefront with products, collections, search with filters, cart, custom
 
 ## Features
 
+- **Runs without a store**: Starts on the sample catalog of [mock.shop](https://mock.shop), so it works right after cloning
 - **Shopify's standard paths**: Products, collections, search with filters, cart, blogs, pages and policies at the paths Shopify links to, plus a sitemap, `robots.txt` and `/discount/<code>` links
-- **Customer accounts**: Log in with the Customer Account API to view your profile, addresses and order history
+- **Customer accounts**: Log in with the Customer Account API to view your profile, addresses and order history, once your own store is connected
 - **Markets and i18n**: Languages and countries come from your store's markets, with page localizations through Nuxt i18n
 - **Analytics and consent**: Shopify analytics and cookie consent through the Customer Privacy API
 - **Image optimization**: Product images served through the Shopify provider of Nuxt Image
@@ -26,7 +27,7 @@ npm create nuxt@latest -- -t ui/shop
 
 ## Deploy your own
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=shop&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fshop&env=NUXT_SHOPIFY_CLIENTS_CUSTOMER_ACCOUNT_SESSION_PASSWORD&envDescription=A%20random%20secret%20of%20at%20least%2032%20characters%20for%20the%20customer%20account%20session&demo-url=https%3A%2F%2Fnuxt-shopify.vercel.app%2F&demo-title=Nuxt%20Shop%20Template&demo-description=A%20Shopify%20storefront%20template%20with%20products%2C%20collections%2C%20cart%20and%20customer%20accounts.)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=shop&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fshop&demo-url=https%3A%2F%2Fnuxt-shopify.vercel.app%2F&demo-title=Nuxt%20Shop%20Template&demo-description=A%20Shopify%20storefront%20template%20with%20products%2C%20collections%2C%20cart%20and%20customer%20accounts.)
 
 ## Setup
 
@@ -36,20 +37,45 @@ Make sure to install the dependencies:
 pnpm install
 ```
 
-Out of the box, the template is connected to a demo store, so it runs without any configuration. To connect your own store, copy `.env.example` to `.env` and fill in your Shopify credentials:
+Out of the box, the template runs on the sample catalog of [mock.shop](https://mock.shop), so `pnpm dev` works without a Shopify account or any configuration. mock.shop has no customer accounts and no search filters, so the account menu, the account pages and the filters stay hidden until you connect your own store.
+
+### Connect your own store
+
+The template switches from mock.shop to your store as soon as a Storefront API token is set. It decides when the app is built, so restart the dev server after changing `.env`, and set the variables where you build in production, for example in your Vercel project.
+
+If your store has the [Hydrogen](https://apps.shopify.com/hydrogen) sales channel, link this project to one of its storefronts and pull its variables into `.env`:
+
+```bash
+npx shopify hydrogen link
+npx shopify hydrogen env pull
+```
+
+The template reads the variables Hydrogen writes: `PUBLIC_STORE_DOMAIN`, `PUBLIC_STOREFRONT_API_TOKEN`, `PUBLIC_STOREFRONT_ID` and `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`.
+
+Otherwise, copy `.env.example` to `.env` and fill in the credentials of your store's [Storefront API](https://shopify.nuxtjs.org/essentials/setup-shopify) access token:
 
 ```bash
 NUXT_SHOPIFY_NAME="..."
 NUXT_SHOPIFY_CLIENTS_STOREFRONT_API_VERSION="2026-10"
 NUXT_SHOPIFY_CLIENTS_STOREFRONT_PUBLIC_ACCESS_TOKEN="..."
 NUXT_SHOPIFY_STOREFRONT_ID="..."
-NUXT_SHOPIFY_CLIENTS_CUSTOMER_ACCOUNT_CLIENT_ID="..."
 ```
 
 > [!NOTE]
 > Product pages show low stock from each variant's `quantityAvailable`, so enable the `unauthenticated_read_product_inventory` Storefront API permission for your access token. Without it, every product query fails with `ACCESS_DENIED`.
 
-The customer account is always enabled, so the client ID of your store's [Customer Account API](https://shopify.nuxtjs.org/essentials/customer-account) is required. The demo store's client only accepts the demo's domains, so sign-in on your own deployment needs your own client ID with your domain's callback URL registered in Shopify. In development, a session password is generated for you. In production, set `NUXT_SHOPIFY_CLIENTS_CUSTOMER_ACCOUNT_SESSION_PASSWORD` to a random secret of at least 32 characters.
+### Customer accounts
+
+The account menu and pages stay hidden until the client ID of your store's [Customer Account API](https://shopify.nuxtjs.org/essentials/customer-account) is set, either as `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID` from Hydrogen or as:
+
+```bash
+NUXT_SHOPIFY_CLIENTS_CUSTOMER_ACCOUNT_API_VERSION="2026-10"
+NUXT_SHOPIFY_CLIENTS_CUSTOMER_ACCOUNT_CLIENT_ID="..."
+```
+
+Shopify only sends customers back to callback URLs registered for that client, so register your domain's. In development, a session password is generated for you. In production, set `NUXT_SHOPIFY_CLIENTS_CUSTOMER_ACCOUNT_SESSION_PASSWORD` to a random secret of at least 32 characters.
+
+### Markets, SEO and agents
 
 The template builds its languages and countries from your store's markets. A language is only offered when `i18n/locales` has a translation file named after its lowercase Shopify language code (`en.json`, `de.json`, `es.json`, `fr.json` and `it.json` are included), so add one, like `nb.json`, for every other language your store sells in. Languages with a region (`PT_BR`, `PT_PT`, `ZH_CN` and `ZH_TW`) don't fit the template's `<language>-<country>` locale codes, so the build skips them with a warning.
 

@@ -3,7 +3,7 @@ import type { FormSubmitEvent } from '@nuxt/ui'
 
 import * as z from 'zod'
 
-const { isLoggedIn, login, logout } = useCustomerAccountSession()
+const { isEnabled, isLoggedIn, login, logout } = useCustomerAccountSession()
 const { language } = useLocalization()
 const localePath = useLocalePath()
 const route = useRoute()
@@ -47,6 +47,7 @@ onMounted(() => {
 
 <template>
   <UPopover
+    v-if="isEnabled"
     v-model:open="open"
     :ui="{
       content: 'mt-1 mr-2 lg:mr-4 max-w-[calc(100vw-1rem)]'

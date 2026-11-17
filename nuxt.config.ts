@@ -12,6 +12,19 @@ const siteUrl = process.env.NUXT_PUBLIC_SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
   || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : undefined)
 
+// `shopify hydrogen env pull` writes Hydrogen's variable names to `.env`, so they work alongside the module's own
+const store = {
+  name: process.env.PUBLIC_STORE_DOMAIN?.replace(/^https?:\/\//, '').replace(/\.myshopify\.com\/?$/, ''),
+  storefrontId: process.env.PUBLIC_STOREFRONT_ID,
+  publicAccessToken: process.env.PUBLIC_STOREFRONT_API_TOKEN,
+  customerAccountClientId: process.env.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID
+}
+
+// Without a Storefront API token, the template runs on the sample catalog of mock.shop, so it works right after cloning
+const mock = !store.publicAccessToken
+  && !process.env.NUXT_SHOPIFY_CLIENTS_STOREFRONT_PUBLIC_ACCESS_TOKEN
+  && !process.env.NUXT_SHOPIFY_CLIENTS_STOREFRONT_PRIVATE_ACCESS_TOKEN
+
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.resolve('@nuxtjs/shopify')), 'utf8'))
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -42,9 +55,9 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     shopify: {
-      name: 'nuxt-module-store',
+      name: mock ? 'mock' : store.name || '',
 
-      storefrontId: '187932',
+      storefrontId: store.storefrontId || '',
 
       routeTemplates: {
         productInCollection: '/products/:productHandle'
@@ -53,12 +66,13 @@ export default defineNuxtConfig({
       clients: {
         storefront: {
           apiVersion: '2026-10',
-          publicAccessToken: '40d025de5a3421a960e8d7970b922901'
+          publicAccessToken: store.publicAccessToken || ''
         },
 
+        // Customer accounts stay disabled until a client ID is set, and mock.shop has none
         customerAccount: {
           apiVersion: '2026-10',
-          clientId: '5d5e8bd8-ce5f-4cdb-9556-bf330ade1e9b'
+          clientId: mock ? '' : store.customerAccountClientId || ''
         }
       },
 
@@ -139,5 +153,13 @@ export default defineNuxtConfig({
     },
     // Prices and stock change, so the documents are rendered per request instead of at build time
     prerender: false
+  },
+
+  shopify: {
+    clients: {
+      storefront: {
+        mock
+      }
+    }
   }
 })
