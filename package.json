@@ -21,7 +21,10 @@
     "@nuxtjs/shopify": "^2.0.0",
     "@shopify/hydrogen": "^2026.10.3",
     "@tailwindcss/typography": "^0.5.20",
+    "node-html-markdown": "^2.0.0",
     "nuxt": "^4.6.4",
+    "nuxt-agent-discovery": "^0.8.2",
+    "nuxt-llms": "^0.3.2",
     "tailwindcss": "^4.3.5",
     "ufo": "^1.6.4",
     "zod": "^4.6.7"
