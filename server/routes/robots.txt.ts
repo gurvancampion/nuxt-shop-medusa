@@ -1,17 +1,17 @@
+const LOCALIZED = ['/cart', '/account', '/search']
+
 const DISALLOWED = [
-  '/cart',
-  '/account',
   '/checkout',
   '/discount/',
   '/collections/*sort_by*',
   '/*/collections/*sort_by*',
   '/collections/*filter*&*filter*',
-  '/*/collections/*filter*&*filter*',
-  '/search'
+  '/*/collections/*filter*&*filter*'
 ]
 
 export default defineEventHandler((event) => {
-  const { origin } = getRequestURL(event)
+  const siteUrl = getSiteUrl(event)
+  const localized = getSiteLocales().flatMap(({ prefix }) => LOCALIZED.map(path => `${prefix}${path}`))
 
   setResponseHeaders(event, {
     'content-type': 'text/plain; charset=utf-8',
@@ -20,13 +20,11 @@ export default defineEventHandler((event) => {
 
   return [
     'User-agent: *',
-    ...DISALLOWED.map(path => `Disallow: ${path}`),
+    ...[...localized, ...DISALLOWED].map(path => `Disallow: ${path}`),
     '',
     'User-agent: adsbot-google',
-    'Disallow: /cart',
-    'Disallow: /account',
-    'Disallow: /search',
+    ...localized.map(path => `Disallow: ${path}`),
     '',
-    `Sitemap: ${origin}/sitemap.xml`
+    `Sitemap: ${siteUrl}/sitemap.xml`
   ].join('\n')
 })

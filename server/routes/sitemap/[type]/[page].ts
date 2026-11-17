@@ -6,7 +6,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 404, statusText: 'Not Found' })
   }
 
-  const { origin } = getRequestURL(event)
+  const siteUrl = getSiteUrl(event)
   const storefront = useStorefront(event)
 
   const entries = path === 'blogs'
@@ -25,8 +25,8 @@ export default defineEventHandler(async (event) => {
           }
         }
       `).then(({ data }) => (data?.blogs.nodes ?? []).flatMap(blog => [
-        { loc: `${origin}/blogs/${blog.handle}` },
-        ...blog.articles.nodes.map(article => ({ loc: `${origin}/blogs/${blog.handle}/${article.handle}`, lastmod: article.publishedAt }))
+        { path: `/blogs/${blog.handle}` },
+        ...blog.articles.nodes.map(article => ({ path: `/blogs/${blog.handle}/${article.handle}`, lastmod: article.publishedAt }))
       ]))
     : await storefront.request(`#graphql
         query SitemapResources($type: SitemapType!, $page: Int!) {
@@ -42,7 +42,7 @@ export default defineEventHandler(async (event) => {
       `, {
         variables: { type: SITEMAP_TYPES[path as keyof typeof SITEMAP_TYPES], page }
       }).then(({ data }) => (data?.sitemap.resources?.items ?? []).map(({ handle, updatedAt }) => ({
-        loc: `${origin}/${path}/${handle}`,
+        path: `/${path}/${handle}`,
         lastmod: updatedAt
       })))
 
@@ -51,5 +51,5 @@ export default defineEventHandler(async (event) => {
     'cache-control': `public, max-age=${60 * 60 * 24}`
   })
 
-  return toXml('urlset', entries)
+  return toXml('urlset', localizeEntries(siteUrl, entries))
 })

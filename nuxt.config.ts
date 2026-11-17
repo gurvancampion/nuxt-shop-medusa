@@ -93,7 +93,9 @@ export default defineNuxtConfig({
   },
 
   i18n: {
-    strategy: 'prefix_except_default'
+    strategy: 'prefix_except_default',
+    // Canonical and `hreflang` URLs need to be absolute. Override it at runtime with `NUXT_PUBLIC_I18N_BASE_URL`
+    baseUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined
   },
 
   image: {

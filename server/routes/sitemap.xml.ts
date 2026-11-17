@@ -1,5 +1,5 @@
 export default defineEventHandler(async (event) => {
-  const { origin } = getRequestURL(event)
+  const siteUrl = getSiteUrl(event)
   const storefront = useStorefront(event)
 
   const sitemaps = await Promise.all(Object.entries(SITEMAP_TYPES).map(async ([path, type]) => {
@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
     const count = Math.min(data?.sitemap.pagesCount?.count ?? 0, path === 'blogs' ? 1 : Infinity)
 
     return Array.from({ length: count }, (_, index) => ({
-      loc: `${origin}/sitemap/${path}/${index + 1}.xml`
+      loc: `${siteUrl}/sitemap/${path}/${index + 1}.xml`
     }))
   }))
 

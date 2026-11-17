@@ -19,6 +19,8 @@ if (import.meta.server && route.meta.cart) useResponseHeader('cache-control').va
 
 const uiLocale = computed(() => Object.values(locales).find(locale => locale.code === language.value) ?? locales.en)
 
+const localeHead = useLocaleHead({ lang: false, dir: false })
+
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
@@ -27,7 +29,10 @@ useHead({
 
   title: shopName,
 
-  meta: [
+  link: () => localeHead.value.link,
+
+  meta: () => [
+    ...localeHead.value.meta,
     { property: 'og:image', content: 'https://shopify.nuxtjs.org/logo-readme.jpg' },
     { property: 'og:image:type', content: 'image/jpeg' },
     { name: 'twitter:card', content: 'summary_large_image' },
