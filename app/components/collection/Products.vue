@@ -45,18 +45,21 @@ watch(pageCursor, () => grid.value?.scrollIntoView({ behavior: 'smooth', block: 
   >
     <div
       v-if="pageInfo?.hasPreviousPage"
-      class="flex w-full justify-center mb-12"
+      class="mb-12 flex justify-center"
     >
       <UButton
         :to="pagePath('before', pageInfo.startCursor)"
+        color="neutral"
         variant="soft"
-        icon="i-lucide-arrow-up"
+        size="xl"
         :label="$t('pagination.previous')"
+        class="min-w-60"
       />
     </div>
 
     <div
-      class="grid w-full grid-cols-1 gap-16 md:grid-cols-2 xl:grid-cols-3 transition-opacity"
+      v-if="products.length"
+      class="grid grid-cols-2 gap-x-5 gap-y-12 transition-opacity lg:grid-cols-4"
       :class="{ 'opacity-50': loading }"
       :aria-busy="loading"
     >
@@ -64,36 +67,28 @@ watch(pageCursor, () => grid.value?.scrollIntoView({ behavior: 'smooth', block: 
         v-for="(product, index) in products"
         :key="product.id"
         :product="product"
-        class="pb-14 border-b border-b-default"
-        :loading="index < 3 ? 'eager' : 'lazy'"
-        carousel
+        :loading="index < 4 ? 'eager' : 'lazy'"
       />
     </div>
+
+    <UEmpty
+      v-else-if="!loading"
+      :description="$t('collection.products.notFound')"
+      :ui="{ root: 'py-24 sm:py-24 lg:py-24' }"
+    />
 
     <div
       v-if="pageInfo?.hasNextPage"
-      class="flex w-full justify-center mt-14"
+      class="mt-16 flex justify-center"
     >
       <UButton
         :to="pagePath('after', pageInfo.endCursor)"
+        color="neutral"
         variant="soft"
-        icon="i-lucide-arrow-down"
+        size="xl"
         :label="$t('pagination.next')"
+        class="min-w-60"
       />
-    </div>
-
-    <div
-      v-if="!products.length && !loading"
-      class="flex items-center justify-center gap-2 py-12"
-    >
-      <UIcon
-        name="i-lucide-triangle-alert"
-        class="text-dimmed size-6"
-      />
-
-      <p class="text-xl text-dimmed">
-        {{ $t('collection.products.notFound') }}
-      </p>
     </div>
   </div>
 </template>

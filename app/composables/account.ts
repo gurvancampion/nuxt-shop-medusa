@@ -1,3 +1,4 @@
+import type { BadgeProps } from '#ui/types'
 import type { AddressFieldsFragment, CustomerFieldsFragment } from '#shopify/customer-account'
 
 type UserError = {
@@ -8,6 +9,31 @@ type UserError = {
 type MutationResult<T> = {
   data?: T
   userErrors: UserError[]
+}
+
+export const orderFinancialColors: Record<string, BadgeProps['color']> = {
+  PAID: 'success',
+  PENDING: 'warning',
+  AUTHORIZED: 'warning',
+  PARTIALLY_PAID: 'warning',
+  PARTIALLY_REFUNDED: 'neutral',
+  REFUNDED: 'neutral',
+  VOIDED: 'error',
+  EXPIRED: 'error'
+}
+
+export const orderFulfillmentColors: Record<string, BadgeProps['color']> = {
+  FULFILLED: 'success',
+  READY_FOR_DELIVERY: 'success',
+  READY_FOR_PICKUP: 'success',
+  IN_PROGRESS: 'warning',
+  PARTIALLY_FULFILLED: 'warning',
+  SCHEDULED: 'warning',
+  PENDING_FULFILLMENT: 'warning',
+  ON_HOLD: 'warning',
+  OPEN: 'neutral',
+  UNFULFILLED: 'neutral',
+  RESTOCKED: 'neutral'
 }
 
 export const useAccount = () => {
@@ -25,7 +51,7 @@ export const useAccount = () => {
 
   const mutate = async <T>(
     run: () => Promise<{ result?: T | null, userErrors?: UserError[] | null } | undefined>,
-    messages: { success: string, error: string }
+    messages: { success?: string, error: string }
   ): Promise<MutationResult<T>> => {
     loading.value = true
 
@@ -46,7 +72,7 @@ export const useAccount = () => {
         return { userErrors: [] }
       }
 
-      notify(t(messages.success), 'success')
+      if (messages.success) notify(t(messages.success), 'success')
 
       return { data: payload.result, userErrors: [] }
     } catch {
@@ -79,7 +105,7 @@ export const useAccount = () => {
       userErrors: data?.customerUpdate?.userErrors
     }
   }, {
-    success: 'account.profile.toast.updated',
+    // The profile shows its own status line on success
     error: 'account.profile.toast.error'
   })
 

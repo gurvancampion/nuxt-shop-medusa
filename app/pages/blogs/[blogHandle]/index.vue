@@ -6,74 +6,198 @@ definePageMeta({
 const { shopify: { shopName } } = useAppConfig()
 const localePath = useLocalePath()
 const route = useRoute()
+const { t } = useI18n()
 
 const handle = computed(() => route.params.blogHandle as string)
 
+const perPage = 10
+
+const after = computed(() => typeof route.query.after === 'string' ? route.query.after : undefined)
+const before = computed(() => typeof route.query.before === 'string' ? route.query.before : undefined)
+
 const { params: localization } = useLocalization()
 
-const { data: blog, error } = await useStorefrontData(localizedKey('blog', handle), `#graphql
-  query FetchBlog($handle: String, $language: LanguageCode, $country: CountryCode)
+const { data: blog, error, status } = await useStorefrontData(localizedKey('blog', handle, before, after), `#graphql
+  query FetchBlog(
+    $handle: String!,
+    $first: Int,
+    $last: Int,
+    $after: String,
+    $before: String,
+    $language: LanguageCode,
+    $country: CountryCode
+  )
   @inContext(language: $language, country: $country) {
     blog(handle: $handle) {
-      ...BlogFields
+      id
+      title
+      seo {
+        title
+        description
+      }
+      articles(
+        first: $first,
+        last: $last,
+        after: $after,
+        before: $before,
+        sortKey: PUBLISHED_AT,
+        reverse: true
+      ) {
+        pageInfo {
+          hasNextPage
+          hasPreviousPage
+          startCursor
+          endCursor
+        }
+        nodes {
+          id
+          title
+          handle
+          excerpt
+          publishedAt
+          authorV2 {
+            name
+          }
+        }
+      }
     }
   }
 `, {
   variables: computed(() => ({
     handle: handle.value,
+    ...(before.value ? { last: perPage, before: before.value } : { first: perPage, after: after.value }),
     ...localization.value
   })),
   transform: data => data?.blog,
   cache: 'long'
 })
 
-if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+if (error.value) throw toQueryError(error.value)
+
+// Pagination refetches on the client after setup, so its errors need to reach the error page too
+watch(error, (value) => {
+  if (value) showError(toQueryError(value))
+})
 
 if (!blog.value) {
   throw createError({
     status: 404,
-    statusText: `${$t('error.notFound')}: ${route.fullPath}`,
-    message: $t('error.blog'),
+    statusText: `${t('error.notFound')}: ${route.fullPath}`,
+    message: t('error.blog'),
     fatal: true
   })
 }
 
+const articles = computed(() => blog.value?.articles.nodes ?? [])
+const pageInfo = computed(() => blog.value?.articles.pageInfo)
+
+// The total is only known when every article fits on one page
+const count = computed(() => pageInfo.value && !pageInfo.value.hasNextPage && !pageInfo.value.hasPreviousPage
+  ? t('blogs.articles', articles.value.length)
+  : undefined)
+
+const pagePath = (cursor: 'after' | 'before', value?: string | null) => ({
+  path: route.path,
+  query: value ? { [cursor]: value } : {}
+})
+
 useSeoMeta({
   title: `${blog.value?.seo?.title ?? blog.value?.title} | ${shopName}`,
-  description: blog.value?.seo?.description ?? $t('seo.description')
+  description: blog.value?.seo?.description ?? t('seo.description')
 })
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[
+  <UContainer class="pb-30">
+    <ContentHeader
+      :title="blog?.title"
+      :description="count ?? blog?.seo?.description ?? undefined"
+      :breadcrumb="[
         { label: $t('breadcrumb.blogs'), to: localePath('/blogs') },
-        { label: blog?.title, to: localePath(`/blogs/${handle}`) }
+        { label: blog?.title }
       ]"
-      class="mb-6 lg:mb-8"
     />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ blog?.title }}
-    </h1>
+    <div class="mx-auto max-w-170">
+      <div
+        v-if="pageInfo?.hasPreviousPage"
+        class="mb-10 flex justify-center"
+      >
+        <UButton
+          :to="pagePath('before', pageInfo.startCursor)"
+          color="neutral"
+          variant="soft"
+          size="xl"
+          icon="i-lucide-arrow-up"
+          :label="$t('pagination.previous')"
+          class="min-w-60"
+        />
+      </div>
 
-    <UBlogPosts>
-      <UBlogPost
-        v-for="article in flattenConnection(blog?.articles)"
-        :key="article.id"
-        :title="article.title"
-        :date="article.publishedAt"
-        :description="article.excerpt ?? undefined"
-        :to="localePath(`/blogs/${handle}/${article.handle}`)"
+      <div
+        v-if="articles.length"
+        class="border-b border-default transition-opacity"
+        :class="{ 'opacity-50': status === 'pending' }"
+        :aria-busy="status === 'pending'"
+      >
+        <article
+          v-for="article in articles"
+          :key="article.id"
+          class="border-t border-default py-10"
+        >
+          <ContentArticleMeta
+            :date="article.publishedAt"
+            :author="article.authorV2?.name"
+          />
+
+          <h2 class="mt-2.5 text-[28px]/[1.25] font-medium text-highlighted text-balance">
+            <NuxtLink
+              :to="localePath(`/blogs/${handle}/${article.handle}`)"
+              class="transition-colors hover:text-toned link-hover"
+            >
+              {{ article.title }}
+            </NuxtLink>
+          </h2>
+
+          <p
+            v-if="article.excerpt"
+            class="mt-3 text-[17px]/[1.7] text-toned text-pretty"
+          >
+            {{ article.excerpt }}
+          </p>
+
+          <UButton
+            :to="localePath(`/blogs/${handle}/${article.handle}`)"
+            :label="$t('blogs.read')"
+            :aria-label="$t('blogs.readLabel', { title: article.title })"
+            color="neutral"
+            variant="soft"
+            size="lg"
+            trailing-icon="i-lucide-arrow-right"
+            class="mt-5 px-4"
+          />
+        </article>
+      </div>
+
+      <UEmpty
+        v-else
+        :description="$t('blogs.noArticles')"
       />
-    </UBlogPosts>
+
+      <div
+        v-if="pageInfo?.hasNextPage"
+        class="mt-12 flex justify-center"
+      >
+        <UButton
+          :to="pagePath('after', pageInfo.endCursor)"
+          color="neutral"
+          variant="soft"
+          size="xl"
+          icon="i-lucide-arrow-down"
+          :label="$t('pagination.next')"
+          class="min-w-60"
+        />
+      </div>
+    </div>
   </UContainer>
 </template>

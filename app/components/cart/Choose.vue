@@ -43,33 +43,21 @@ watch(open, () => {
     v-model:open="open"
     :title="$t('product.options.title')"
     :description="$t('product.options.description')"
+    :close="{ variant: 'glass' }"
     :ui="{
-      content: 'max-w-4xl!'
+      content: 'max-w-5xl divide-y-0',
+      header: 'p-0 sm:p-0 min-h-0',
+      wrapper: 'sr-only',
+      close: 'z-10',
+      body: 'p-0 sm:p-0'
     }"
   >
     <UButton
       color="neutral"
-      variant="ghost"
-      trailing-icon="i-lucide-shopping-bag"
+      variant="glass"
+      block
       :label="$t('product.choose')"
-      :aria-label="$t('product.choose')"
-      :ui="{
-        trailingIcon: 'size-5',
-        label: [
-          'ms-auto',
-          'max-w-0',
-          'invisible',
-          'group-focus:visible',
-          'group-focus:max-w-full',
-          'group-hover:visible',
-          'group-hover:max-w-full',
-          'transition-all',
-          'duration-300',
-          'ps-1.5',
-          'pe-1'
-        ],
-        base: 'absolute bottom-0 group rounded-full p-2.5'
-      }"
+      :aria-label="`${$t('product.choose')}: ${props.product.title}`"
     />
 
     <template #body>
@@ -78,20 +66,32 @@ watch(open, () => {
         :product="data"
         :on-select="select"
       >
-        <div class="lg:grid lg:grid-cols-12">
+        <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
           <ProductGallery
             :product="data"
-            class="lg:col-span-6"
+            sizes="xs:100vw sm:100vw md:100vw lg:50vw xl:50vw 2xl:50vw"
+            class="h-48 sm:h-105 lg:h-auto lg:min-h-140"
           />
 
           <ProductConfigurator
             :product="data"
             :loading="status === 'pending'"
-            class="lg:col-start-8 lg:col-span-5"
+            heading="h2"
+            compact
             @submit="open = false"
           />
         </div>
       </ProductProvider>
+
+      <div
+        v-else
+        class="flex h-80 items-center justify-center"
+      >
+        <UIcon
+          name="i-lucide-loader-circle"
+          class="size-6 animate-spin text-muted"
+        />
+      </div>
     </template>
   </UModal>
 </template>

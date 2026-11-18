@@ -25,10 +25,7 @@ const percentage = computed(() => discountPercentage(props.price, props.compareA
 
 <template>
   <span class="inline-flex flex-wrap items-baseline gap-x-2">
-    <span
-      class="font-bold"
-      :class="{ 'text-error': discounted }"
-    >
+    <span :class="{ 'text-error': discounted }">
       <template v-if="from">
         {{ $t('product.priceFrom', { price }) }}
       </template>
@@ -40,7 +37,7 @@ const percentage = computed(() => discountPercentage(props.price, props.compareA
 
     <s
       v-if="discounted"
-      class="text-sm text-muted font-normal"
+      class="text-dimmed"
     >
       {{ compareAtPrice }}
     </s>

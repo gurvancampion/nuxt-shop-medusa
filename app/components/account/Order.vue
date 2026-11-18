@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import type { BadgeProps } from '#ui/types'
-import type { OrderFieldsFragment } from '#shopify/customer-account'
+import type { OrderDetailsFieldsFragment, OrderFieldsFragment } from '#shopify/customer-account'
 
 import { formatMoney } from '@shopify/hydrogen'
 
 const props = defineProps<{
-  order: OrderFieldsFragment
+  order: OrderFieldsFragment & Partial<Pick<OrderDetailsFieldsFragment, 'fulfillmentStatus'>>
 }>()
 
 const localePath = useLocalePath()
@@ -21,67 +20,62 @@ const date = computed(() => new Intl.DateTimeFormat(locale.value, {
 }).format(new Date(props.order.processedAt)))
 
 const total = computed(() => formatMoney(props.order.totalPrice, { locale: locale.value }).toString())
-
-const status = computed(() => props.order.financialStatus)
-
-const colors: Record<string, BadgeProps['color']> = {
-  PAID: 'success',
-  PENDING: 'warning',
-  AUTHORIZED: 'warning',
-  PARTIALLY_PAID: 'warning',
-  PARTIALLY_REFUNDED: 'neutral',
-  REFUNDED: 'neutral',
-  VOIDED: 'error',
-  EXPIRED: 'error'
-}
 </script>
 
 <template>
-  <UCard :ui="{ body: 'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between' }">
-    <div class="flex items-center gap-4">
-      <div class="flex -space-x-3">
-        <NuxtImg
-          v-for="item in items"
-          :key="item.id"
-          provider="shopify"
-          :src="item.image?.url"
-          :alt="item.image?.altText ?? item.title ?? ''"
-          width="96"
-          height="96"
-          class="size-12 rounded-md ring-2 ring-default bg-elevated object-cover"
-        />
-      </div>
-
-      <div>
-        <p class="font-medium">
-          {{ order.name }}
-        </p>
-
-        <p class="text-sm text-muted">
-          {{ date }} &middot; {{ $t('account.orders.items', { count: items.length }) }}
-        </p>
-      </div>
+  <UCard
+    as="article"
+    :ui="{ body: 'grid grid-cols-1 items-center gap-6 py-5 sm:py-5 md:grid-cols-[auto_minmax(0,1fr)_auto]' }"
+    class="relative transition-shadow hover:ring-accented has-focus-visible:ring-2 has-focus-visible:ring-inverted"
+  >
+    <div class="flex w-34 gap-2">
+      <NuxtImg
+        v-for="item in items.slice(0, 2)"
+        :key="item.id"
+        provider="shopify"
+        :src="item.image?.url"
+        :alt="item.image?.altText ?? item.title ?? ''"
+        width="128"
+        height="128"
+        class="size-16 rounded-md bg-elevated object-cover"
+      />
     </div>
 
-    <div class="flex items-center justify-between gap-4 sm:justify-end">
-      <UBadge
-        v-if="status"
-        :color="colors[status] ?? 'neutral'"
-        variant="subtle"
-        :label="$t(`account.orders.status.${status}`)"
-      />
+    <div class="min-w-0">
+      <h3 class="text-[15px] font-medium text-highlighted">
+        <!-- Stretched over the card, so the whole card opens the order -->
+        <NuxtLink
+          :to="to"
+          class="outline-none after:absolute after:inset-0"
+        >
+          {{ order.name }}
+        </NuxtLink>
+      </h3>
 
-      <span class="font-bold">
+      <p class="mt-1 text-sm text-muted">
+        <time :datetime="order.processedAt">{{ date }}</time> &middot; {{ $t('account.orders.items', { count: items.length }) }}
+      </p>
+
+      <AccountOrderStatuses
+        :order="order"
+        class="mt-2.5"
+      />
+    </div>
+
+    <div class="flex items-center justify-between gap-6 md:justify-end">
+      <span class="text-[15px] font-medium text-highlighted">
         {{ total }}
       </span>
 
       <UButton
         :to="to"
-        variant="ghost"
         color="neutral"
+        variant="soft"
+        size="lg"
         :label="$t('account.orders.view')"
+        :aria-label="$t('account.orders.viewLabel', { name: order.name })"
         trailing-icon="i-lucide-arrow-right"
-        :ui="{ trailingIcon: 'size-4' }"
+        class="relative h-10 px-4"
       />
     </div>
   </UCard>

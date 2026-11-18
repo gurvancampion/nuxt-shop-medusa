@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import type { CommandPaletteGroup } from '@nuxt/ui'
+import type { AvatarProps, CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
+import type { MoneyV2 } from '#shopify/storefront'
 
 import { formatMoney, getPredictiveSearchItemUrl, getSearchResultUrl } from '@shopify/hydrogen'
 import { usePredictiveSearch, usePredictiveSearchActions } from '@shopify/hydrogen/vue'
+
+interface SearchItem extends CommandPaletteItem {
+  price?: string
+}
 
 const props = defineProps<{
   suggestions?: FetchSearchSuggestionsQuery | null
@@ -23,25 +28,29 @@ const error = usePredictiveSearch(state => state.error)
 const { search } = usePredictiveSearchActions()
 
 const searchTerm = ref('')
+const term = computed(() => searchTerm.value.trim())
 
-const suggestionGroups = computed(() => {
+type Image = { url: string, altText?: string | null } | null | undefined
+type Price = Pick<MoneyV2, 'amount' | 'currencyCode'>
+
+// Every row leads with a 40px tile, so icons go through the avatar too
+const toAvatar = (image: Image, icon?: string): AvatarProps => ({ src: image?.url, alt: image?.altText ?? '', icon, size: 'xl' })
+const toPrice = (price?: Price) => price ? formatMoney(price, { locale: locale.value }).toString() : undefined
+
+const suggestionGroups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
   const { products, collections, articles } = props.suggestions ?? {}
 
   return [
     {
       id: 'products',
       label: $t('search.products'),
-      items: products?.nodes.map((product) => {
-        const variant = product.selectedOrFirstAvailableVariant
-
-        return {
-          label: product.title,
-          suffix: variant ? formatMoney(variant.price, { locale: locale.value }).toString() : undefined,
-          to: localePath(`/products/${product.handle}`),
-          avatar: variant?.image ? { src: variant.image.url, alt: variant.image.altText ?? undefined } : undefined,
-          onSelect: () => emit('close')
-        }
-      })
+      items: products?.nodes.map(product => ({
+        label: product.title,
+        to: localePath(`/products/${product.handle}`),
+        avatar: toAvatar(product.selectedOrFirstAvailableVariant?.image),
+        price: toPrice(product.selectedOrFirstAvailableVariant?.price),
+        onSelect: () => emit('close')
+      }))
     },
     {
       id: 'collections',
@@ -49,7 +58,7 @@ const suggestionGroups = computed(() => {
       items: collections?.nodes.map(collection => ({
         label: collection.title,
         to: localePath(`/collections/${collection.handle}`),
-        avatar: collection.image ? { src: collection.image.url, alt: collection.image.altText ?? undefined } : undefined,
+        avatar: toAvatar(collection.image),
         onSelect: () => emit('close')
       }))
     },
@@ -59,29 +68,28 @@ const suggestionGroups = computed(() => {
       items: articles?.nodes.map(article => ({
         label: article.title,
         to: localePath(`/blogs/${article.blog.handle}/${article.handle}`),
-        avatar: article.image ? { src: article.image.url, alt: article.image.altText ?? undefined } : undefined,
+        avatar: toAvatar(undefined, 'i-lucide-file-text'),
         onSelect: () => emit('close')
       }))
     }
   ]
 })
 
-const groups = computed<CommandPaletteGroup[]>(() => {
-  const term = searchTerm.value.trim()
-
-  if (!term) return suggestionGroups.value
+const groups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
+  if (!term.value) return suggestionGroups.value
 
   const { queries, products, collections, articles } = result.value.items
   const link = { routes: routeTemplates, term: result.value.term, pathPrefix: localePath('/') }
 
   return [
+    // First so Enter opens the full results, like submitting a search form
     {
       id: 'all',
       ignoreFilter: true,
       items: [{
-        label: $t('search.all', { term }),
-        icon: 'i-lucide-search',
-        to: getSearchResultUrl({ baseUrl: localePath('/search'), term }),
+        label: $t('search.all', { term: term.value }),
+        avatar: toAvatar(undefined, 'i-lucide-search'),
+        to: getSearchResultUrl({ baseUrl: localePath('/search'), term: term.value }),
         onSelect: () => emit('close')
       }]
     },
@@ -92,6 +100,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
       items: queries.map(query => ({
         label: query.text,
         to: getPredictiveSearchItemUrl(query, { routes: routeTemplates, pathPrefix: localePath('/') }),
+        avatar: toAvatar(undefined, 'i-lucide-search'),
         onSelect: () => emit('close')
       }))
     },
@@ -99,17 +108,13 @@ const groups = computed<CommandPaletteGroup[]>(() => {
       id: 'products',
       label: $t('search.products'),
       ignoreFilter: true,
-      items: products.map((product) => {
-        const variant = product.selectedOrFirstAvailableVariant
-
-        return {
-          label: product.title,
-          suffix: variant ? formatMoney(variant.price, { locale: locale.value }).toString() : undefined,
-          to: getPredictiveSearchItemUrl(product, link),
-          avatar: variant?.image ? { src: variant.image.url, alt: variant.image.altText ?? undefined } : undefined,
-          onSelect: () => emit('close')
-        }
-      })
+      items: products.map(product => ({
+        label: product.title,
+        to: getPredictiveSearchItemUrl(product, link),
+        avatar: toAvatar(product.selectedOrFirstAvailableVariant?.image),
+        price: toPrice(product.selectedOrFirstAvailableVariant?.price),
+        onSelect: () => emit('close')
+      }))
     },
     {
       id: 'collections',
@@ -118,7 +123,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
       items: collections.map(collection => ({
         label: collection.title,
         to: getPredictiveSearchItemUrl(collection, link),
-        avatar: collection.image ? { src: collection.image.url, alt: collection.image.altText ?? undefined } : undefined,
+        avatar: toAvatar(collection.image),
         onSelect: () => emit('close')
       }))
     },
@@ -129,7 +134,7 @@ const groups = computed<CommandPaletteGroup[]>(() => {
       items: articles.map(article => ({
         label: article.title,
         to: getPredictiveSearchItemUrl(article, link),
-        avatar: article.image ? { src: article.image.url, alt: article.image.altText ?? undefined } : undefined,
+        avatar: toAvatar(article.image, 'i-lucide-file-text'),
         onSelect: () => emit('close')
       }))
     }
@@ -145,20 +150,44 @@ watch(searchTerm, search)
     :loading="loading"
     :placeholder="$t('search.placeholder')"
     :groups="groups"
-    :close="true"
+    :close="{ color: 'neutral', variant: 'soft', square: true, class: 'size-9 justify-center' }"
+    :input="{
+      ui: {
+        base: 'ps-13 pe-14',
+        leading: 'ps-5',
+        leadingIcon: 'size-5 text-muted',
+        trailing: 'pe-3'
+      }
+    }"
     :ui="{
-      label: 'w-full text-lg px-2 pb-1',
-      group: 'flex flex-wrap p-2',
-      item: 'sm:w-1/2 p-3',
-      itemLeadingAvatar: 'size-24 rounded-md me-2',
-      itemLabel: 'whitespace-normal flex flex-col',
-      itemLabelBase: 'py-1',
-      itemLabelSuffix: 'line-clamp-3',
-      itemWrapper: '[[data-slot=itemLeadingAvatar]+&]:py-0.5',
-      itemTrailingIcon: 'hidden'
+      input: '[&>input]:h-15 [&>input]:text-[17px]',
+      viewport: 'divide-y-0 p-2',
+      group: 'p-0 [&+&]:pt-1',
+      label: 'px-3 pt-2.5 pb-1.5 text-[13px] font-normal text-muted',
+      item: 'h-13 items-center gap-3 px-3 py-0 text-[15px] data-highlighted:not-data-disabled:before:bg-elevated',
+      itemLeadingAvatar: 'rounded-md text-lg',
+      itemLabelBase: 'font-medium text-highlighted',
+      itemTrailingIcon: 'hidden',
+      empty: 'px-3 py-10 text-[15px]',
+      footer: 'p-0'
     }"
     @update:open="emit('close')"
   >
+    <template #item-trailing="{ item }">
+      <span
+        v-if="item.price"
+        class="text-sm text-muted"
+      >
+        {{ item.price }}
+      </span>
+    </template>
+
+    <template #empty>
+      <p role="status">
+        {{ term ? $t('search.count', { term, count: 0 }, 0) : $t('search.prompt') }}
+      </p>
+    </template>
+
     <template
       v-if="error"
       #footer
@@ -169,6 +198,7 @@ watch(searchTerm, search)
         icon="i-lucide-circle-alert"
         :title="$t('search.error')"
         :description="error"
+        class="rounded-none"
       />
     </template>
   </UCommandPalette>

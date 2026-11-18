@@ -1,40 +1,30 @@
 <script setup lang="ts">
 import type { Image } from '#shopify/storefront'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   image?: Partial<Image>
   title?: string
+  sizes?: string
   loading?: 'eager' | 'lazy'
   fetchpriority?: 'high' | 'low'
-}>()
-
-const imgLoading = ref(props.loading === 'eager' ? false : true)
-
-const url = computed(() => props.image?.url)
-
-const handleImageLoad = () => requestAnimationFrame(() => {
-  imgLoading.value = false
+}>(), {
+  sizes: 'xs:100vw sm:100vw md:100vw lg:70vw xl:70vw 2xl:70vw',
+  loading: 'lazy'
 })
 </script>
 
 <template>
-  <div
-    :class="{
-      'animate-pulse': imgLoading
-    }"
-    class="max-w-full rounded-md overflow-hidden"
-  >
-    <NuxtImg
-      provider="shopify"
-      :src="url"
-      :alt="props.image?.altText ?? props.title ?? undefined"
-      :width="props.image?.width ?? undefined"
-      :height="props.image?.height ?? undefined"
-      sizes="xs:100vw md:50vw lg:40vw xl:25vw"
-      class="aspect-square max-w-full max-h-full select-none object-contain"
-      :loading="props.loading ?? 'lazy'"
-      :fetchpriority="props.fetchpriority ?? (props.loading === 'eager' ? 'high' : undefined)"
-      @load="handleImageLoad"
-    />
-  </div>
+  <NuxtImg
+    v-if="props.image?.url"
+    provider="shopify"
+    :src="props.image.url"
+    :alt="props.image.altText ?? props.title ?? ''"
+    :width="props.image.width ?? undefined"
+    :height="props.image.height ?? undefined"
+    :sizes="props.sizes"
+    :loading="props.loading"
+    :fetchpriority="props.fetchpriority ?? (props.loading === 'eager' ? 'high' : undefined)"
+    class="size-full select-none object-contain"
+    draggable="false"
+  />
 </template>

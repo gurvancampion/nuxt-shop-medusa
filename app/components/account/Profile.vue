@@ -19,6 +19,7 @@ const schema = customerUpdateInputSchema
 type Schema = z.output<typeof schema>
 
 const editing = ref(false)
+const saved = ref(false)
 
 const state = reactive<Partial<Schema>>({
   firstName: undefined,
@@ -33,27 +34,24 @@ const reset = () => {
 const edit = () => {
   reset()
 
+  saved.value = false
   editing.value = true
 }
 
 const fields = computed(() => [
   {
-    icon: 'i-lucide-user-round',
     label: $t('account.profile.name'),
     value: [props.customer.firstName, props.customer.lastName].filter(Boolean).join(' ')
   },
   {
-    icon: 'i-lucide-mail',
     label: $t('account.profile.email'),
     value: props.customer.emailAddress?.emailAddress
   },
   {
-    icon: 'i-lucide-phone',
     label: $t('account.profile.phone'),
     value: props.customer.phoneNumber?.phoneNumber
   },
   {
-    icon: 'i-lucide-map-pin',
     label: $t('account.profile.address'),
     value: props.customer.defaultAddress?.formatted.join(', ')
   }
@@ -65,6 +63,7 @@ const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
   if (!customer) return
 
   editing.value = false
+  saved.value = true
 
   emit('updated')
 }
@@ -73,24 +72,39 @@ watch(() => props.customer, reset, { immediate: true })
 </script>
 
 <template>
-  <UCard :ui="{ body: editing ? '' : 'grid gap-6 sm:grid-cols-2 relative' }">
+  <section>
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-2xl/[1.25] font-medium text-highlighted">
+        {{ $t('account.profile.title') }}
+      </h2>
+
+      <UButton
+        v-if="!editing"
+        color="neutral"
+        variant="soft"
+        size="lg"
+        icon="i-lucide-pencil"
+        :label="$t('account.profile.edit')"
+        @click="edit"
+      />
+    </div>
+
     <UForm
       v-if="editing"
       :schema="schema"
       :state="state"
-      class="flex flex-col gap-6"
+      :aria-label="$t('account.profile.edit')"
+      class="border-t border-default pt-6"
       @submit="onSubmit"
     >
-      <div class="grid gap-4 sm:grid-cols-2">
+      <div class="grid gap-x-4 gap-y-5 md:grid-cols-2">
         <UFormField
           :label="$t('account.profile.firstName')"
           name="firstName"
         >
           <UInput
             v-model="state.firstName"
-            size="lg"
             autocomplete="given-name"
-            class="w-full"
           />
         </UFormField>
 
@@ -100,75 +114,64 @@ watch(() => props.customer, reset, { immediate: true })
         >
           <UInput
             v-model="state.lastName"
-            size="lg"
             autocomplete="family-name"
-            class="w-full"
           />
         </UFormField>
       </div>
 
-      <p class="text-sm text-muted">
-        {{ $t('account.profile.managedByShopify') }}
-      </p>
-
-      <div class="flex flex-wrap gap-3">
+      <div class="mt-7 flex flex-wrap gap-3">
         <UButton
           type="submit"
-          size="lg"
+          size="xl"
           :loading="loading"
           :label="$t('account.profile.save')"
-          icon="i-lucide-check"
+          class="min-w-40"
         />
 
         <UButton
-          variant="ghost"
           color="neutral"
-          size="lg"
+          variant="soft"
+          size="xl"
           :disabled="loading"
           :label="$t('account.cancel')"
+          class="min-w-30"
           @click="editing = false"
         />
       </div>
     </UForm>
 
     <template v-else>
-      <UButton
-        variant="soft"
-        color="neutral"
-        icon="i-lucide-pencil"
-        :label="$t('account.profile.edit')"
-        :ui="{
-          label: 'sr-only'
-        }"
-        class="absolute top-4 right-4 sm:top-6 sm:right-6"
-        @click="edit"
-      />
-
-      <div
-        v-for="(field, index) in fields"
-        :key="field.label"
-        class="flex items-start gap-3"
-      >
-        <UIcon
-          :name="field.icon"
-          class="size-5 mt-0.5 text-muted shrink-0"
-        />
-
-        <div class="min-w-0">
-          <p class="text-sm text-muted">
+      <dl class="border-t border-default">
+        <div
+          v-for="field in fields"
+          :key="field.label"
+          class="grid gap-1 border-b border-default py-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-4"
+        >
+          <dt class="text-sm text-muted">
             {{ field.label }}
-          </p>
+          </dt>
 
-          <p
-            class="font-medium wrap-break-word"
-            :class="{
-              'pe-14 sm:pe-0': index === 0
-            }"
+          <dd
+            class="text-[15px] wrap-break-word"
+            :class="field.value ? 'text-highlighted' : 'text-muted'"
           >
             {{ field.value || $t('account.profile.empty') }}
-          </p>
+          </dd>
         </div>
-      </div>
+      </dl>
+
+      <p
+        v-if="saved"
+        role="status"
+        class="mt-5 flex items-center gap-2 text-sm text-toned"
+      >
+        <span class="size-1.5 shrink-0 rounded-full bg-success" />
+        {{ $t('account.profile.toast.updated') }}
+      </p>
     </template>
-  </UCard>
+
+    <p class="mt-6 text-[13px]/[1.6] text-muted">
+      {{ $t('account.profile.managedByShopify') }}
+    </p>
+  </section>
 </template>

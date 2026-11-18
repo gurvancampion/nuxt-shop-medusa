@@ -1,6 +1,28 @@
+import type { NuxtApp } from '#app'
+
 import { hasProtocol, parseURL, withoutHost } from 'ufo'
 
 type MenuResource = NonNullable<MenuItemFieldsFragment['resource']>
+
+type RawMenuItem = MenuItemFieldsFragment & { items?: RawMenuItem[] }
+
+/**
+ * What a menu item points to, so the mega menu knows which panel to render:
+ * - `collection`: a single collection (`/collections/:handle`)
+ * - `products`: every product (`/collections/all`)
+ * - `collections`: the collection list (`/collections`)
+ * - `blog`: a blog (`/blogs/:handle`)
+ * - `link`: anything else, rendered as a plain link or a list of its sub-items
+ */
+export type MenuItemKind = 'collection' | 'products' | 'collections' | 'blog' | 'link'
+
+export interface MenuItem {
+  label: string
+  to: string
+  kind: MenuItemKind
+  handle?: string
+  children: MenuItem[]
+}
 
 const resourcePath = (resource: MenuResource) => {
   switch (resource.__typename) {
@@ -12,19 +34,52 @@ const resourcePath = (resource: MenuResource) => {
   }
 }
 
+const classify = (path?: string): Pick<MenuItem, 'kind' | 'handle'> => {
+  const [type, handle, rest] = parseURL(path ?? '').pathname.split('/').filter(Boolean)
+
+  if (type === 'collections' && !handle) return { kind: 'collections' }
+  if (type === 'collections' && handle === 'all' && !rest) return { kind: 'products' }
+  if (type === 'collections' && handle && !rest) return { kind: 'collection', handle }
+  if (type === 'blogs' && handle && !rest) return { kind: 'blog', handle }
+
+  return { kind: 'link' }
+}
+
+/**
+ * Keeps the data of a lazily mounted component in the payload once it is fetched,
+ * so it shows instantly when the component mounts again instead of being fetched on every mount.
+ */
+export const keepCachedData = (key: string, nuxtApp: NuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
+
 export const useMenu = async (handle: string) => {
   const { params: localization } = useLocalization()
   const localePath = useLocalePath()
   const router = useRouter()
 
-  const localizedPath = (url: string, shopHost: string) => {
+  // The path of a link to the store itself, or `undefined` for an external link
+  const storePath = (url: string, shopHost: string) => {
     const { protocol, host } = parseURL(url)
 
-    if (hasProtocol(url) && !(/^https?:$/.test(protocol ?? '') && (host === shopHost || host?.endsWith('.myshopify.com')))) return url
+    if (hasProtocol(url) && !(/^https?:$/.test(protocol ?? '') && (host === shopHost || host?.endsWith('.myshopify.com')))) return
 
-    const path = withoutHost(url)
+    return withoutHost(url)
+  }
 
-    return router.resolve(path).matched.length ? localePath(path) : path
+  const toItem = (item: RawMenuItem, shopHost: string): MenuItem => {
+    const resource = item.resource && resourcePath(item.resource)
+    const path = resource ?? storePath(item.url ?? '', shopHost)
+
+    let to = item.url ?? ''
+
+    if (resource) to = localePath(resource)
+    else if (path) to = router.resolve(path).matched.length ? localePath(path) : path
+
+    return {
+      label: item.title,
+      to,
+      ...classify(path),
+      children: item.items?.map(child => toItem(child, shopHost)) ?? []
+    }
   }
 
   return await useStorefrontData(localizedKey('menu', handle), `#graphql
@@ -36,7 +91,15 @@ export const useMenu = async (handle: string) => {
         }
       }
       menu(handle: $handle) {
-        ...MenuFields
+        items {
+          ...MenuItemFields
+          items {
+            ...MenuItemFields
+            items {
+              ...MenuItemFields
+            }
+          }
+        }
       }
     }
   `, {
@@ -44,14 +107,7 @@ export const useMenu = async (handle: string) => {
       handle,
       ...localization.value
     })),
-    transform: data => data.menu?.items?.map((item) => {
-      const path = item.resource && resourcePath(item.resource)
-
-      return {
-        label: item.title,
-        to: path ? localePath(path) : localizedPath(item.url ?? '', data.shop.primaryDomain.host)
-      }
-    }) ?? [],
+    transform: data => data.menu?.items?.map(item => toItem(item, data.shop.primaryDomain.host)) ?? [],
     cache: 'long'
   })
 }

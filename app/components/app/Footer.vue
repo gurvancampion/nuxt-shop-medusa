@@ -1,114 +1,124 @@
 <script setup lang="ts">
-import type { NavigationMenuItem } from '#ui/types'
+import type { FooterColumn } from '@nuxt/ui'
 
-const { data: policies } = await useMenu('footer')
+const { data: menu } = await useMenu('footer')
+
+const { countries } = await useLocaleSelect()
 
 const { t } = useI18n()
+const localePath = useLocalePath()
+
+// Stores without a `footer` menu still link to their policies
+const policies = menu.value?.length ? [] : (await usePolicies()).data.value ?? []
 
 const showCookiePreferences = () => window.privacyBanner?.showPreferences()
 
-const items = computed<NavigationMenuItem[]>(() => [
-  {
-    to: 'https://github.com/nuxt-modules/shopify',
-    label: t('footer.links.github')
-  },
-  {
-    to: 'https://nuxt.com/modules/shopify',
-    label: t('footer.links.module')
-  },
-  {
-    to: 'https://shopify.nuxtjs.org',
-    label: t('footer.links.documentation')
-  },
-  {
-    to: 'https://npmx.dev/package/@nuxtjs/shopify',
-    label: t('footer.links.npm')
-  }
-].map(item => ({
-  ...item,
-  target: '_blank',
-  icon: 'i-lucide-minus'
-})))
+const country = computed(() => {
+  const active = countries.value.find(country => country.active)
+
+  return active ? `${active.label} · ${active.currency.split(' ')[0]}` : undefined
+})
+
+const columns = computed<FooterColumn[]>(() => [{
+  label: t('footer.shop'),
+  children: [
+    { label: t('footer.links.allProducts'), to: localePath('/collections/all') },
+    { label: t('footer.links.collections'), to: localePath('/collections') },
+    { label: t('footer.links.blogs'), to: localePath('/blogs') },
+    { label: t('footer.links.search'), to: localePath('/search') }
+  ]
+}, {
+  label: t('footer.resources'),
+  children: [
+    { label: t('footer.links.github'), to: 'https://github.com/nuxt-ui-templates/shop', target: '_blank' },
+    { label: 'Nuxt UI', to: 'https://ui.nuxt.com', target: '_blank' },
+    { label: 'Nuxt Shopify', to: 'https://shopify.nuxtjs.org', target: '_blank' },
+    { label: t('footer.links.templates'), to: 'https://ui.nuxt.com/templates', target: '_blank' }
+  ]
+}, {
+  label: t('footer.policies'),
+  children: [
+    ...menu.value?.length
+      ? menu.value.map(item => ({ label: item.label, to: item.to }))
+      : policies.map(policy => ({ label: policy.title, to: localePath(`/policies/${policy.handle}`) })),
+    { label: t('footer.cookies'), onClick: showCookiePreferences }
+  ]
+}])
 </script>
 
 <template>
   <UFooter
+    class="bg-inverted text-dimmed"
     :ui="{
-      root: 'border-t border-neutral-200',
-      top: 'pb-0 lg:pb-0',
-      bottom: 'border-t border-neutral-200',
-      container: 'pb-6 lg:pb-10'
+      top: 'pt-20 pb-0 lg:pt-20 lg:pb-0',
+      container: 'relative mt-16 flex flex-wrap items-center justify-between gap-4 py-6 text-[13px] before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-default/12 lg:gap-4 lg:py-6',
+      left: 'order-1 mt-0 justify-start lg:order-1',
+      center: 'hidden',
+      right: 'order-2 mt-0 justify-end lg:order-2'
     }"
   >
     <template #top>
-      <UContainer class="flex flex-col sm:flex-row sm:items-end">
-        <AppVersion />
-
-        <span class="hidden mx-4 mb-2 h-6 w-px bg-neutral-200 sm:block sm:mb-4 sm:mx-6" />
-
-        <UNavigationMenu
-          :items="items"
+      <UContainer>
+        <UFooterColumns
+          :columns="columns"
           :ui="{
-            root: 'sm:-mb-1 md:mb-1',
-            list: 'flex items-start flex-col sm:flex-row',
-            item: 'py-1 sm:py-2',
-            linkLeadingIcon: 'sm:hidden',
+            root: 'lg:grid lg:grid-cols-[minmax(0,6fr)_repeat(3,minmax(0,2fr))] xl:grid-cols-[minmax(0,6fr)_repeat(3,minmax(0,2fr))] lg:gap-12 xl:gap-12',
+            left: 'mb-12 lg:mb-0',
+            center: 'grid grid-flow-row auto-cols-auto grid-cols-2 gap-12 lg:contents',
+            label: 'text-sm font-medium text-inverted',
+            list: 'mt-4 space-y-2.5',
+            link: 'text-dimmed hover:text-inverted',
             linkLabelExternalIcon: 'hidden'
           }"
-        />
+        >
+          <template #left>
+            <div class="flex items-center gap-2">
+              <NuxtLink
+                to="https://ui.nuxt.com"
+                target="_blank"
+                aria-label="Nuxt UI"
+                class="inline-flex focus-visible:outline-3 outline-inverted/25 rounded-md p-1 -ms-1"
+              >
+                <!-- The mark is drawn in the primary color, which is black in this store -->
+                <AppLogo class="w-auto h-6 shrink-0 text-inverted [--ui-primary:var(--ui-secondary)]" />
+              </NuxtLink>
+
+              <AppTemplateMenu />
+            </div>
+
+            <p class="mt-4 max-w-85 text-sm/[1.6]">
+              {{ $t('footer.description') }}
+            </p>
+          </template>
+        </UFooterColumns>
       </UContainer>
     </template>
 
     <template #left>
-      <p class="mb-5 lg:mb-0 text-muted font-medium text-sm">
+      <p>
+        {{ $t('footer.builtWith') }}
+        <ULink
+          to="https://ui.nuxt.com"
+          target="_blank"
+          class="text-dimmed transition-colors hover:text-inverted"
+          raw
+        >Nuxt UI</ULink>.
         {{ $t('footer.message') }}
       </p>
     </template>
 
     <template #right>
-      <UNavigationMenu
-        orientation="horizontal"
-        :items="[
-          {
-            icon: 'i-lucide-github',
-            to: 'https://github.com/nuxt-modules/shopify/tree/main/template',
-            label: $t('footer.github'),
-            target: '_blank'
-          }
-        ]"
-        :ui="{
-          linkLabelExternalIcon: 'hidden'
-        }"
-      />
-
       <AppLocaleSelect>
         <UButton
-          variant="link"
           color="neutral"
-          icon="i-lucide-languages"
-          :label="$t('localization.title')"
-          :ui="{
-            base: 'hover:bg-elevated/50',
-            leadingIcon: 'text-dimmed'
-          }"
+          variant="ghost"
+          icon="i-lucide-globe"
+          :label="country ?? $t('localization.title')"
+          size="sm"
+          class="-ms-3 sm:ms-0 sm:-me-3 font-normal text-inverted/80 hover:bg-default/10 hover:text-inverted active:bg-default/10 data-[state=open]:bg-default/10"
+          :ui="{ leadingIcon: 'size-4' }"
         />
       </AppLocaleSelect>
-    </template>
-
-    <template #bottom>
-      <div class="flex justify-center px-12">
-        <UNavigationMenu
-          variant="pill"
-          :items="[...policies ?? [], {
-            onSelect: showCookiePreferences,
-            label: $t('footer.cookies')
-          }]"
-          :ui="{
-            list: 'flex-wrap justify-center lg:justify-end',
-            link: 'text-dimmed text-xs'
-          }"
-        />
-      </div>
     </template>
   </UFooter>
 </template>

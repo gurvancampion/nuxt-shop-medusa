@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import { ProductProvider } from '~/utils/product-form'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   product: ProductFieldsFragment
-  carousel?: boolean
   loading?: 'eager' | 'lazy'
-}>()
+  /** Shows the add to cart or choose options button over the image */
+  quickAdd?: boolean
+  /** Title and price on one row instead of stacked and centered */
+  inline?: boolean
+}>(), {
+  loading: 'lazy',
+  quickAdd: true
+})
 
 const localePath = useLocalePath()
 
 const url = computed(() => localePath(`/products/${props.product.handle}`))
-const images = computed(() => flattenConnection(props.product.images))
+const image = computed(() => flattenConnection(props.product.images)[0])
 
 const variant = computed(() => props.product.selectedOrFirstAvailableVariant)
 const choosable = computed(() => props.product.options.some(option => option.optionValues.length > 1))
@@ -30,110 +36,71 @@ const formProduct = computed(() => ({
 </script>
 
 <template>
-  <UCard
-    class="flex flex-col max-w-full h-full"
-    variant="soft"
-    :ui="{
-      body: 'h-full !p-0',
-      root: 'rounded-none !bg-transparent'
-    }"
+  <article
+    class="group"
+    :class="{ 'text-center': !props.inline }"
   >
-    <div class="group relative rounded-md overflow-hidden mb-4">
-      <div class="absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
-        <UBadge
-          v-if="soldOut"
-          color="neutral"
-          variant="solid"
-          :label="$t('product.soldOut')"
-        />
-
-        <UBadge
-          v-else-if="discount"
-          color="error"
-          variant="solid"
-          :label="$t('product.discount', { percentage: discount })"
-        />
-
-        <UBadge
-          v-if="product.isGiftCard"
-          color="primary"
-          variant="solid"
-          :label="$t('product.giftCard')"
-        />
-      </div>
-
-      <UCarousel
-        v-if="carousel && images.length > 1"
-        v-slot="{ item, index }"
-        :items="images"
-        :ui="{
-          prev: 'left-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100',
-          next: 'right-3! transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100'
-        }"
-        arrows
-        loop
-      >
-        <NuxtLink
-          :to="url"
-          :aria-label="`${$t('product.view')}: '${props.product.title}'`"
-        >
-          <ProductImage
-            :image="item"
-            :loading="index === 0 ? props.loading : 'lazy'"
-            :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
-          />
-        </NuxtLink>
-      </UCarousel>
-
+    <div class="relative aspect-square overflow-hidden rounded-lg bg-elevated">
       <NuxtLink
-        v-else
         :to="url"
-        :aria-label="`${$t('product.view')}: '${props.product.title}'`"
+        :aria-label="`${$t('product.view')}: ${props.product.title}`"
+        class="block size-full"
       >
-        <ProductImage
-          :image="images?.[0] ?? undefined"
+        <NuxtImg
+          v-if="image"
+          provider="shopify"
+          :src="image.url"
+          :alt="image.altText ?? props.product.title"
+          :width="image.width ?? undefined"
+          :height="image.height ?? undefined"
+          sizes="xs:50vw lg:25vw"
           :loading="props.loading"
-          :title="props.product.title"
-        />
-
-        <ProductImage
-          v-if="images?.[1]"
-          :image="images[1]"
-          :title="`${props.product.title} (1)`"
-          class="hidden absolute inset-0 bg-default group-hover:block"
-        />
-      </NuxtLink>
-    </div>
-
-    <div class="flex justify-end flex-wrap items-center relative">
-      <NuxtLink
-        :to="url"
-        class="grow"
-      >
-        <p class="text-xl me-12">
-          {{ props.product.title }}
-        </p>
-
-        <ProductPrice
-          v-if="price"
-          :price="price"
-          :compare-at-price="compareAtPrice"
-          :from="range"
-          class="grow text-right"
+          :fetchpriority="props.loading === 'eager' ? 'high' : undefined"
+          class="size-full object-cover transition-transform duration-600 ease-soft group-hover:scale-105"
         />
       </NuxtLink>
 
-      <CartChoose
-        v-if="choosable && !soldOut"
-        :product="props.product"
+      <UBadge
+        v-if="soldOut || discount || props.product.isGiftCard"
+        :color="!soldOut && discount ? 'error' : 'neutral'"
+        variant="solid"
+        :label="soldOut ? $t('product.soldOut') : discount ? $t('product.discount', { percentage: discount }) : $t('product.giftCard')"
+        class="absolute top-3 left-3"
       />
 
-      <ProductProvider
-        v-else
-        :product="formProduct"
+      <div
+        v-if="props.quickAdd && !soldOut"
+        class="absolute inset-x-3 bottom-3 transition duration-250 lg:translate-y-2 lg:opacity-0 lg:group-focus-within:translate-y-0 lg:group-focus-within:opacity-100 lg:group-hover:translate-y-0 lg:group-hover:opacity-100"
       >
-        <CartAdd :product="formProduct" />
-      </ProductProvider>
+        <CartChoose
+          v-if="choosable"
+          :product="props.product"
+        />
+
+        <ProductProvider
+          v-else
+          :product="formProduct"
+        >
+          <CartAdd :product="formProduct" />
+        </ProductProvider>
+      </div>
     </div>
-  </UCard>
+
+    <NuxtLink
+      :to="url"
+      :class="props.inline ? 'mt-3.5 flex justify-between gap-3' : 'mt-4 block'"
+    >
+      <h3 class="text-[15px] font-medium text-highlighted">
+        {{ props.product.title }}
+      </h3>
+
+      <ProductPrice
+        v-if="price"
+        :price="price"
+        :compare-at-price="compareAtPrice"
+        :from="range"
+        :class="props.inline ? 'shrink-0 text-[15px] text-muted' : 'mt-1 justify-center text-sm text-muted'"
+      />
+    </NuxtLink>
+  </article>
 </template>

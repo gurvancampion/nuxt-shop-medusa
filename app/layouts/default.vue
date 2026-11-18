@@ -5,7 +5,7 @@ useCartAnalytics()
 </script>
 
 <template>
-  <div>
+  <div class="relative">
     <AppHeader />
 
     <UMain>

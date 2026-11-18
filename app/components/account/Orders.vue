@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { OrderFieldsFragment } from '#shopify/customer-account'
+import type { OrderDetailsFieldsFragment, OrderFieldsFragment } from '#shopify/customer-account'
 
 defineProps<{
-  orders: OrderFieldsFragment[]
+  orders: (OrderFieldsFragment & Partial<Pick<OrderDetailsFieldsFragment, 'fulfillmentStatus'>>)[]
 }>()
 
 const localePath = useLocalePath()
@@ -10,13 +10,13 @@ const localePath = useLocalePath()
 
 <template>
   <section>
-    <h2 class="text-2xl lg:text-3xl text-gray-900 font-bold mb-6 lg:mb-8">
+    <h2 class="mb-6 text-2xl/[1.25] font-medium text-highlighted">
       {{ $t('account.orders.title') }}
     </h2>
 
     <div
       v-if="orders?.length"
-      class="flex flex-col gap-4"
+      class="flex flex-col gap-3"
     >
       <AccountOrder
         v-for="order in orders"
@@ -25,24 +25,11 @@ const localePath = useLocalePath()
       />
     </div>
 
-    <div
+    <UEmpty
       v-else
-      class="flex flex-col items-center text-center gap-4 py-12"
-    >
-      <UIcon
-        name="i-lucide-package-open"
-        class="size-10 text-muted"
-      />
-
-      <p class="text-muted">
-        {{ $t('account.orders.empty') }}
-      </p>
-
-      <UButton
-        :to="localePath('/')"
-        :label="$t('account.orders.browse')"
-        trailing-icon="i-lucide-arrow-right"
-      />
-    </div>
+      icon="i-lucide-package-open"
+      :description="$t('account.orders.empty')"
+      :actions="[{ label: $t('account.orders.browse'), to: localePath('/'), size: 'xl', class: 'mt-2 min-w-60' }]"
+    />
   </section>
 </template>

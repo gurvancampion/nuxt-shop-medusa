@@ -79,11 +79,14 @@ export const useLocaleSelect = async () => {
   const currentLanguage = computed(() => getLanguage(locale.value))
   const currentCountry = computed(() => getCountry(locale.value).toUpperCase())
 
+  // Some stores, like mock.shop, return countries without a name
+  const regionName = (isoCode: string) => new Intl.DisplayNames([currentLanguage.value], { type: 'region' }).of(isoCode) ?? isoCode
+
   const countries = computed(() => (localization.value?.availableCountries ?? [])
     .filter(c => codes.value.has(toLocale(currentLanguage.value, c.isoCode)))
     .map(c => ({
       code: String(c.isoCode),
-      label: c.name,
+      label: c.name || regionName(String(c.isoCode)),
       flag: toFlag(String(c.isoCode)),
       currency: `${c.currency.isoCode} ${c.currency.symbol}`,
       active: String(c.isoCode) === currentCountry.value,
@@ -147,10 +150,14 @@ export const useLocaleSelect = async () => {
   }
 }
 
-export const useCountries = async () => {
-  const localization = await useLocalizations()
+export const useCountries = () => {
+  const { language } = useLocalization()
 
-  return computed(() => (localization.value?.availableCountries ?? [])
-    .map(({ isoCode, name }) => ({ label: name, value: String(isoCode) }))
-    .sort((a, b) => a.label.localeCompare(b.label)))
+  return computed(() => {
+    const names = new Intl.DisplayNames([language.value], { type: 'region' })
+
+    return countryCodes
+      .map(code => ({ label: names.of(code) ?? code, value: code as string }))
+      .sort((a, b) => a.label.localeCompare(b.label, language.value))
+  })
 }

@@ -10,6 +10,7 @@ const { data: customer, error } = await useCustomerAccountData('account-orders',
         edges {
           node {
             ...OrderFields
+            fulfillmentStatus
           }
         }
       }

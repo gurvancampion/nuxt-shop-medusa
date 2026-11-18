@@ -119,41 +119,46 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[{ label: $t('search.label') }]"
-      class="mb-6 lg:mb-8"
-    />
+  <UContainer class="pb-24">
+    <UPageHeader :title="$t('search.label')">
+      <form
+        method="get"
+        :action="localePath('/search')"
+        role="search"
+        class="mx-auto mt-7 flex max-w-160 gap-2"
+      >
+        <UInput
+          :key="term"
+          name="q"
+          type="search"
+          :default-value="term"
+          :placeholder="$t('search.placeholder')"
+          :aria-label="$t('search.label')"
+          autocomplete="off"
+          icon="i-lucide-search"
+          class="grow"
+          :ui="{
+            base: 'h-13 ps-12 text-base [&::-webkit-search-cancel-button]:appearance-none',
+            leading: 'ps-4',
+            leadingIcon: 'size-5 text-muted'
+          }"
+        />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ $t('search.label') }}
-    </h1>
+        <UButton
+          type="submit"
+          size="xl"
+          :label="$t('search.submit')"
+          class="h-13 px-7"
+        />
+      </form>
 
-    <form
-      method="get"
-      :action="localePath('/search')"
-      role="search"
-      class="flex gap-2 max-w-xl mb-10 lg:mb-12"
-    >
-      <UInput
-        :key="term"
-        name="q"
-        type="search"
-        :default-value="term"
-        :placeholder="$t('search.placeholder')"
-        :aria-label="$t('search.label')"
-        autocomplete="off"
-        icon="i-lucide-search"
-        size="xl"
-        class="grow"
-      />
-
-      <UButton
-        type="submit"
-        size="xl"
-        :label="$t('search.submit')"
-      />
-    </form>
+      <p
+        role="status"
+        class="mt-4 text-[15px] text-muted"
+      >
+        {{ results ? $t('search.count', { term, count: results.totalCount }, results.totalCount) : $t('search.prompt') }}
+      </p>
+    </UPageHeader>
 
     <CollectionBrowser
       v-if="data && results"
@@ -164,7 +169,7 @@ useSeoMeta({
       :sort-options="sortOptions"
       :default-sort="defaultSort"
       :term="term"
-      :summary="$t('search.count', { term, count: results.totalCount }, results.totalCount)"
+      :count="results.totalCount"
     >
       <CollectionProducts
         :products="products"
@@ -172,13 +177,6 @@ useSeoMeta({
         :pending="status === 'pending'"
       />
     </CollectionBrowser>
-
-    <p
-      v-else
-      class="text-lg text-muted"
-    >
-      {{ $t('search.prompt') }}
-    </p>
 
     <ShopifySearchView
       v-if="term && results"

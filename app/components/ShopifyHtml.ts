@@ -26,10 +26,14 @@ const shopify = defineComarkPlugin(() => ({
 
 // Renders the HTML of the Shopify editor (articles, pages and policies) with the Nuxt UI prose components
 // Only the HTML plugin is registered, so merchant text is never read as components, attributes or bare links
+// The reading style of each element lives in `ui.prose` of the app config, the body text style lives here
 export default defineMarkdownComponent({
   name: 'ShopifyHtml',
+  class: 'text-[17px]/[1.7] text-toned text-pretty *:first:mt-0 *:last:mb-0',
   registerDefaultPlugins: false,
   autoClose: false,
+  // The page title is the only `h1`, so headings of the merchant start at `h2`
+  transformNode: ({ tag }) => tag === 'h1' ? { tag: 'h2' } : undefined,
   plugins: [
     shopify(),
     html(),

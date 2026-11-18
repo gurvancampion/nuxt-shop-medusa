@@ -32,15 +32,9 @@ useSeoMeta({
 </script>
 
 <template>
-  <section>
-    <h2 class="text-2xl lg:text-3xl text-gray-900 font-bold mb-6 lg:mb-8">
-      {{ $t('account.profile.title') }}
-    </h2>
-
-    <AccountProfile
-      v-if="customer"
-      :customer="customer"
-      @updated="refreshNuxtData(['account-profile', 'account-customer'])"
-    />
-  </section>
+  <AccountProfile
+    v-if="customer"
+    :customer="customer"
+    @updated="refreshNuxtData(['account-profile', 'account-customer'])"
+  />
 </template>

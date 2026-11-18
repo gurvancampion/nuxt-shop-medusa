@@ -49,126 +49,104 @@ onMounted(() => {
   <UPopover
     v-if="isEnabled"
     v-model:open="open"
+    :content="{ align: 'end', sideOffset: 8 }"
     :ui="{
-      content: 'mt-1 mr-2 lg:mr-4 max-w-[calc(100vw-1rem)]'
+      content: 'w-80 max-w-[calc(100vw-2rem)] rounded-lg'
     }"
   >
     <UButton
-      :icon="isLoggedIn ? 'i-lucide-user-round-check' : 'i-lucide-user-round'"
-      variant="ghost"
       color="neutral"
-      :label="$t('account.label')"
-      :ui="{
-        label: 'sr-only',
-        base: 'px-1.5 lg:px-2'
-      }"
+      variant="ghost"
+      :icon="isLoggedIn ? 'i-lucide-user-round-check' : 'i-lucide-user-round'"
+      square
+      :aria-label="$t('account.label')"
     />
 
     <template #content>
-      <div class="p-5">
-        <div class="flex justify-between">
-          <p class="text-lg lg:text-xl text-gray-900 font-semibold pe-10 mb-6">
-            <span v-if="!isLoggedIn">
-              {{ $t('account.signIn.title') }}
-            </span>
-
-            <span v-else>
-              {{ $t('account.menu.title') }}
-            </span>
+      <div class="p-6">
+        <div class="mb-5 flex items-start justify-between gap-4">
+          <p class="text-[15px] font-medium text-highlighted">
+            {{ isLoggedIn ? $t('account.menu.title') : $t('account.signIn.title') }}
           </p>
 
           <UButton
-            variant="soft"
             color="neutral"
-            size="sm"
-            :icon="'i-lucide-x'"
-            :ui="{
-              base: 'p-1.5 size-7',
-              label: 'sr-only'
-            }"
-            :label="$t('account.menu.close')"
+            variant="ghost"
+            icon="i-lucide-x"
+            square
+            :aria-label="$t('account.menu.close')"
+            :ui="{ leadingIcon: 'size-4' }"
+            class="-me-2 -mt-1.5 size-8 justify-center text-muted hover:text-highlighted"
             @click="open = false"
           />
         </div>
 
-        <template v-if="!isLoggedIn">
-          <UForm
-            :schema="schema"
-            :state="state"
-            class="flex flex-col space-y-2"
-            @submit="onSubmit"
-          >
-            <UFormField name="email">
-              <UInput
-                v-model="state.email"
-                size="xl"
-                trailing-icon="i-lucide-arrow-right"
-                :placeholder="$t('account.profile.email')"
-                :aria-label="$t('account.profile.email')"
-                :ui="{
-                  trailingIcon: 'size-4'
-                }"
-                class="w-full"
-              />
-            </UFormField>
+        <UForm
+          v-if="!isLoggedIn"
+          :schema="schema"
+          :state="state"
+          class="flex flex-col gap-3"
+          @submit="onSubmit"
+        >
+          <UFormField name="email">
+            <UInput
+              v-model="state.email"
+              inputmode="email"
+              autocomplete="email"
+              :placeholder="$t('account.profile.email')"
+              :aria-label="$t('account.profile.email')"
+            />
+          </UFormField>
 
-            <div class="mt-4 flex justify-between gap-6">
-              <UButton
-                type="submit"
-                variant="soft"
-                size="xl"
-                trailing-icon="i-lucide-log-in"
-                :ui="{
-                  trailingIcon: 'size-4'
-                }"
-                class="order-2 grow justify-center"
-              >
-                {{ $t('account.signIn.action') }}
-              </UButton>
-
-              <UButton
-                type="submit"
-                variant="outline"
-                size="xl"
-                :label="$t('account.menu.orders')"
-                trailing-icon="i-lucide-map-pin-house"
-                :ui="{
-                  trailingIcon: 'size-4'
-                }"
-                class="order-1 grow justify-center"
-                data-return-to-orders
-              />
-            </div>
-          </UForm>
-        </template>
-
-        <template v-else>
           <UButton
-            :to="localePath('/account/profile')"
+            type="submit"
             size="xl"
-            class="w-full justify-center mb-4"
-            :label="$t('account.menu.profile')"
-            icon="i-lucide-user-round"
+            block
+            :label="$t('account.signIn.action')"
+            class="mt-1"
           />
 
           <UButton
-            :to="localePath('/account/orders')"
+            type="submit"
+            color="neutral"
             variant="soft"
             size="xl"
-            class="w-full justify-center text-center mb-4"
+            block
             :label="$t('account.menu.orders')"
-            icon="i-lucide-map-pin-house"
+            data-return-to-orders
+          />
+        </UForm>
+
+        <div
+          v-else
+          class="flex flex-col gap-3"
+        >
+          <UButton
+            :to="localePath('/account/orders')"
+            size="xl"
+            block
+            :label="$t('account.menu.orders')"
           />
 
           <UButton
-            variant="outline"
+            :to="localePath('/account/profile')"
+            color="neutral"
+            variant="soft"
             size="xl"
-            class="w-full justify-center text-center"
-            :label="$t('account.logout')"
+            block
+            :label="$t('account.menu.profile')"
+          />
+
+          <UButton
+            color="error"
+            variant="soft"
+            size="xl"
+            block
             icon="i-lucide-log-out"
+            :label="$t('account.logout')"
             @click="logout()"
           />
-        </template>
+        </div>
       </div>
     </template>
   </UPopover>

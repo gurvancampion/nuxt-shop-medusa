@@ -4,7 +4,7 @@
 
 Shopify storefront with products, collections, search with filters, cart, customer accounts, blogs, analytics and more. Built using [Nuxt UI](https://ui.nuxt.com) components on top of [Nuxt Shopify](https://shopify.nuxtjs.org) and the Hydrogen SDK.
 
-- [Live demo](https://nuxt-shopify.vercel.app/)
+- [Live demo](https://shop-template.nuxt.dev/)
 - [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
 
 > This template started in [nuxt-modules/shopify](https://github.com/nuxt-modules/shopify) by [@freb97](https://github.com/freb97).
@@ -27,7 +27,7 @@ npm create nuxt@latest -- -t ui/shop
 
 ## Deploy your own
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=shop&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fshop&demo-url=https%3A%2F%2Fnuxt-shopify.vercel.app%2F&demo-title=Nuxt%20Shop%20Template&demo-description=A%20Shopify%20storefront%20template%20with%20products%2C%20collections%2C%20cart%20and%20customer%20accounts.)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=shop&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fshop&demo-url=https%3A%2F%2Fshop-template.nuxt.dev%2F&demo-title=Nuxt%20Shop%20Template&demo-description=A%20Shopify%20storefront%20template%20with%20products%2C%20collections%2C%20cart%20and%20customer%20accounts.)
 
 ## Setup
 
@@ -38,6 +38,12 @@ pnpm install
 ```
 
 Out of the box, the template runs on the sample catalog of [mock.shop](https://mock.shop), so `pnpm dev` works without a Shopify account or any configuration. mock.shop has no customer accounts and no search filters, so the account menu, the account pages and the filters stay hidden until you connect your own store.
+
+Any other catalog of mock.shop works too. [Choose one](https://mock.shop/guides/#choose), set `MOCK_SHOP_CATALOG` to its name, which is the subdomain of its API URL like `vesna` for `https://vesna.mock.shop/api`, and restart the dev server:
+
+```bash
+MOCK_SHOP_CATALOG=vesna pnpm dev
+```
 
 ### Connect your own store
 

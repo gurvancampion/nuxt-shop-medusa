@@ -1,27 +1,39 @@
 <script setup lang="ts">
 const { shopify: { shopName } } = useAppConfig()
 const localePath = useLocalePath()
+const { t } = useI18n()
 
 const { params: localization } = useLocalization()
 
+// Counting every article would exceed the query cost limit, so the count stops at one page and shows "24+" past it
+const articlesLimit = 24
+
 const { data: blogs, error } = await useStorefrontData(localizedKey('blogs'), `#graphql
-  query FetchBlogs($first: Int, $language: LanguageCode, $country: CountryCode)
+  query FetchBlogs($first: Int, $articles: Int, $language: LanguageCode, $country: CountryCode)
   @inContext(language: $language, country: $country) {
     blogs(first: $first) {
       nodes {
         id
         handle
         title
-        seo {
-          description
+        articles(first: $articles) {
+          pageInfo {
+            hasNextPage
+          }
+          nodes {
+            id
+          }
         }
       }
     }
   }
 `, {
-  variables: computed(() => connectionParamsSchema.extend(localizationParamsSchema.shape).parse({
-    first: 50,
-    ...localization.value
+  variables: computed(() => ({
+    ...connectionParamsSchema.extend(localizationParamsSchema.shape).parse({
+      first: 50,
+      ...localization.value
+    }),
+    articles: articlesLimit
   })),
   transform: data => data?.blogs.nodes,
   cache: 'long'
@@ -36,53 +48,63 @@ if (error.value) {
   })
 }
 
+type Blog = NonNullable<typeof blogs.value>[number]
+
+const articleCount = (blog: Blog) => blog.articles.pageInfo.hasNextPage
+  ? t('blogs.articlesMore', { count: blog.articles.nodes.length })
+  : t('blogs.articles', blog.articles.nodes.length)
+
 useSeoMeta({
-  title: `${$t('blogs.title')} | ${shopName}`,
-  description: $t('blogs.description')
+  title: `${t('blogs.title')} | ${shopName}`,
+  description: t('blogs.description')
 })
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[{ label: $t('breadcrumb.blogs') }]"
-      class="mb-6 lg:mb-8"
+  <UContainer class="pb-30">
+    <ContentHeader
+      :title="$t('blogs.title')"
+      :description="$t('blogs.description')"
     />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ $t('blogs.title') }}
-    </h1>
-
-    <p class="lg:text-lg max-w-md mb-8 lg:mb-10">
-      {{ $t('blogs.description') }}
-    </p>
-
-    <div
+    <ul
       v-if="blogs?.length"
-      class="sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-2 lg:grid-cols-3"
+      class="mx-auto grid max-w-170 gap-3"
     >
-      <UPageCard
+      <li
         v-for="blog in blogs"
         :key="blog.id"
-        class="mb-4"
-        :title="blog.title"
-        :description="blog.seo?.description ?? undefined"
-        :to="localePath(`/blogs/${blog.handle}`)"
-      />
-    </div>
+      >
+        <UPageCard
+          :to="localePath(`/blogs/${blog.handle}`)"
+          :title="blog.title"
+          :description="articleCount(blog)"
+          variant="soft"
+          class="group"
+          :ui="{
+            container: 'flex-row lg:flex items-center justify-between gap-6 px-8 py-7 sm:px-8 sm:py-7',
+            wrapper: 'min-w-0',
+            title: 'text-2xl/[1.3]',
+            description: 'text-[15px]'
+          }"
+        >
+          <template #title>
+            <h2>{{ blog.title }}</h2>
+          </template>
 
-    <div
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-default">
+            <UIcon
+              name="i-lucide-arrow-right"
+              class="size-4 transition-transform duration-250 group-hover:translate-x-0.5"
+            />
+          </span>
+        </UPageCard>
+      </li>
+    </ul>
+
+    <UEmpty
       v-else
-      class="flex items-center gap-2"
-    >
-      <UIcon
-        name="i-lucide-triangle-alert"
-        class="text-dimmed size-6"
-      />
-
-      <p class="text-xl text-dimmed">
-        {{ $t('blogs.empty') }}
-      </p>
-    </div>
+      :description="$t('blogs.empty')"
+    />
   </UContainer>
 </template>

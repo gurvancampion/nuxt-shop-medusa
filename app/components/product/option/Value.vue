@@ -4,7 +4,7 @@ import type { ProductFormOptionValue } from '~/utils/product-form'
 const props = defineProps<{
   optionName: string
   value: ProductFormOptionValue
-  kind: 'color' | 'image' | 'text'
+  kind: 'color' | 'image' | 'card' | 'tile'
   to: string
   crossProduct: boolean
   replace?: boolean
@@ -13,13 +13,29 @@ const props = defineProps<{
 const form = useProductForm()
 
 const shape = computed(() => ({
-  color: 'rounded-full p-0.5',
-  image: 'rounded-lg overflow-hidden',
-  text: 'rounded-lg p-3.5 text-sm font-medium'
+  color: 'size-10 rounded-full',
+  image: 'size-10 rounded-full overflow-hidden',
+  card: 'h-12 w-full justify-between px-5 rounded-md text-[15px] text-highlighted',
+  tile: 'h-12 w-full justify-center px-1.5 rounded-md text-sm whitespace-nowrap text-highlighted'
 })[props.kind])
 
+const swatch = computed(() => props.kind === 'color' || props.kind === 'image')
+
+// Swatches show a 2px ring 3px away from the edge when selected, cards an inset 2px ring
+const state = computed(() => {
+  if (swatch.value) {
+    return props.value.selected
+      ? 'ring-2 ring-inverted ring-offset-3 ring-offset-bg'
+      : ''
+  }
+
+  return props.value.selected
+    ? 'ring-2 ring-inset ring-inverted font-medium'
+    : 'ring ring-inset ring-accented hover:ring-inverted/45'
+})
+
 const label = computed(() => {
-  if (props.kind === 'text') return undefined
+  if (!swatch.value) return undefined
 
   return props.value.exists && !props.value.available ? `${props.value.name}, ${$t('product.soldOut')}` : props.value.name
 })
@@ -49,8 +65,8 @@ const select = (event: MouseEvent) => {
   <NuxtLink
     v-if="props.crossProduct"
     :to="props.to"
-    class="inline-flex items-center justify-center border border-default transition-colors outline-primary/25 hover:bg-elevated/50 hover:border-accented focus-visible:outline-3 focus-visible:border-primary"
-    :class="[shape, { 'opacity-50 line-through': !props.value.available }]"
+    class="relative inline-flex items-center transition-shadow duration-200 outline-primary/25 focus-visible:outline-3"
+    :class="[shape, state, { 'opacity-40': !props.value.available }]"
     :aria-label="label"
     :replace="props.replace"
   >
@@ -67,8 +83,8 @@ const select = (event: MouseEvent) => {
   <button
     v-else-if="!props.value.exists"
     type="button"
-    class="inline-flex items-center justify-center border border-default opacity-25 cursor-not-allowed"
-    :class="shape"
+    class="relative inline-flex items-center opacity-30 cursor-not-allowed"
+    :class="[shape, state]"
     :aria-label="label"
     :aria-pressed="props.value.selected"
     disabled
@@ -84,12 +100,8 @@ const select = (event: MouseEvent) => {
   >
     <a
       :href="href ?? undefined"
-      class="inline-flex items-center justify-center border transition-colors outline-primary/25 focus-visible:outline-3 focus-visible:border-primary"
-      :class="[shape, {
-        'border-primary/50 bg-primary/10': props.value.selected,
-        'border-default hover:bg-elevated/50 hover:border-accented': !props.value.selected,
-        'opacity-50 line-through': !props.value.available
-      }]"
+      class="relative inline-flex items-center transition-shadow duration-200 outline-primary/25 focus-visible:outline-3"
+      :class="[shape, state, { 'opacity-40': !props.value.available }]"
       :aria-label="label"
       :aria-current="props.value.selected ? 'true' : undefined"
       @click="select"

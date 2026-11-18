@@ -3,7 +3,6 @@ import { getSortByValue, parseCollectionParams } from '@shopify/hydrogen'
 
 const { shopify: { shopName, collection: { perPage } } } = useAppConfig()
 const { params: localization } = useLocalization()
-const localePath = useLocalePath()
 const storefront = useStorefront()
 const search = useRouteSearch()
 const { t } = useI18n()
@@ -65,6 +64,12 @@ watch(error, (value) => {
 
 const products = computed(() => flattenConnection(data.value?.products))
 
+const count = computed(() => data.value && getResultCount({
+  dataSearch: data.value.dataSearch,
+  pageInfo: data.value.products?.pageInfo,
+  length: products.value.length
+}))
+
 const defaultSort = getSortByValue('BEST_SELLING', false)
 
 const sortOptions = computed(() => [
@@ -82,22 +87,13 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[
-        { label: $t('breadcrumb.collections'), to: localePath('/collections') },
-        { label: $t('collection.allProducts.title') }
-      ]"
-      class="mb-6 lg:mb-8"
+  <UContainer class="pb-24">
+    <UPageHeader
+      :title="$t('collection.allProducts.title')"
+      :description="$t('collection.allProducts.description')"
     />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ $t('collection.allProducts.title') }}
-    </h1>
-
-    <p class="lg:text-lg max-w-md mb-8 lg:mb-10">
-      {{ $t('collection.allProducts.description') }}
-    </p>
+    <CollectionTabs handle="all" />
 
     <CollectionBrowser
       v-if="data"
@@ -106,6 +102,7 @@ useSeoMeta({
       :filters="[]"
       :sort-options="sortOptions"
       :default-sort="defaultSort"
+      :count="count"
     >
       <CollectionProducts
         :products="products"

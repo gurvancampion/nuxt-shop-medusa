@@ -6,6 +6,8 @@ declare module 'nuxt/schema' {
 
       collection: {
         perPage: number
+        /** Merchandising collections kept out of the category tabs, like Featured */
+        hidden: string[]
       }
     }
   }

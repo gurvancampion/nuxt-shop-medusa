@@ -10,9 +10,13 @@ const { localeProperties } = useI18n()
 const { language } = useLocalization()
 const route = useRoute()
 
+// Fetched on the server once a cart exists, so the header renders its count, while pages for visitors without
+// one stay cacheable. The module marks a response that reads the cart as personalized
+const cartId = useCookie('cart')
+
 const { data: cart } = await useFetch<CartGetData<CartDataFromHandlers<CartServerHandlers>>>('/api/cart', {
   key: 'cart',
-  immediate: !!route.meta.cart
+  immediate: !!route.meta.cart || !!cartId.value
 })
 
 if (import.meta.server && route.meta.cart) useResponseHeader('cache-control').value = 'private, no-store'
@@ -31,18 +35,13 @@ useHead({
 
   link: () => localeHead.value.link,
 
-  meta: () => [
-    ...localeHead.value.meta,
-    { property: 'og:image', content: 'https://shopify.nuxtjs.org/logo-readme.jpg' },
-    { property: 'og:image:type', content: 'image/jpeg' },
-    { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:image', content: 'https://shopify.nuxtjs.org/logo-readme.jpg' },
-    { name: 'twitter:image:src', content: 'https://shopify.nuxtjs.org/logo-readme.jpg' },
-    { property: 'og:image:width', content: '1200' },
-    { name: 'twitter:image:width', content: '1200' },
-    { property: 'og:image:height', content: '600' },
-    { name: 'twitter:image:height', content: '600' }
-  ]
+  meta: () => localeHead.value.meta
+})
+
+// The same preview as the other templates, hosted with theirs on ui.nuxt.com
+useSeoMeta({
+  ogImage: 'https://ui.nuxt.com/assets/templates/nuxt/shop-light.png',
+  twitterCard: 'summary_large_image'
 })
 </script>
 

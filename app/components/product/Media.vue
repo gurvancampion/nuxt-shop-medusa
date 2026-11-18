@@ -2,6 +2,7 @@
 defineProps<{
   media: MediaFieldsFragment
   title?: string
+  sizes?: string
   loading?: 'eager' | 'lazy'
   fetchpriority?: 'high' | 'low'
 }>()
@@ -12,7 +13,7 @@ defineProps<{
     v-if="media.__typename === 'ExternalVideo'"
     :src="media.embedUrl"
     :title="media.alt || title"
-    class="aspect-square w-full rounded-md bg-elevated"
+    class="size-full"
     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
     allowfullscreen
     loading="lazy"
@@ -21,7 +22,7 @@ defineProps<{
   <video
     v-else-if="media.__typename === 'Video' && media.sources.length"
     :poster="media.previewImage?.url ?? undefined"
-    class="aspect-square w-full rounded-md bg-elevated object-cover"
+    class="size-full object-contain"
     controls
     playsinline
   >
@@ -37,6 +38,7 @@ defineProps<{
     v-else
     :image="media.__typename === 'MediaImage' ? (media.image ?? undefined) : (media.previewImage ?? undefined)"
     :title="media.alt || title"
+    :sizes="sizes"
     :loading="loading"
     :fetchpriority="fetchpriority"
   />

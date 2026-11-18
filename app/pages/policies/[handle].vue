@@ -13,6 +13,14 @@ const { data: policies, error } = await usePolicies()
 
 const policy = computed(() => policies.value?.find(p => p.handle === handle.value))
 
+const links = computed(() => [
+  { label: $t('policies.title'), type: 'label' as const },
+  ...policies.value?.map(item => ({
+    label: item.title,
+    to: localePath(`/policies/${item.handle}`)
+  })) ?? []
+])
+
 if (error.value) {
   throw createError({
     status: error.value.status,
@@ -38,22 +46,29 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[
-        { label: $t('policies.title'), to: localePath('/policies') },
-        { label: policy?.title, to: localePath(`/policies/${handle}`) }
-      ]"
-      class="mb-6 lg:mb-8"
+  <UContainer class="pb-30">
+    <ContentHeader
+      as="header"
+      :title="policy?.title"
+      :ui="{ root: 'pb-14' }"
     />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ policy?.title }}
-    </h1>
+    <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,680px)_minmax(0,1fr)] lg:gap-x-16">
+      <div class="hidden lg:block justify-self-end w-50">
+        <UNavigationMenu
+          :items="links"
+          orientation="vertical"
+          color="neutral"
+          :aria-label="$t('policies.title')"
+          class="sticky top-24"
+        />
+      </div>
 
-    <ShopifyHtml
-      v-if="policy?.body"
-      :value="policy.body"
-    />
+      <ShopifyHtml
+        v-if="policy?.body"
+        :value="policy.body"
+        class="mx-auto w-full max-w-170 lg:mx-0"
+      />
+    </div>
   </UContainer>
 </template>

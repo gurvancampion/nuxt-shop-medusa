@@ -4,8 +4,8 @@ definePageMeta({
 })
 
 const { shopify: { shopName } } = useAppConfig()
-const localePath = useLocalePath()
 const route = useRoute()
+const { t } = useI18n()
 
 const handle = computed(() => route.params.handle as string)
 
@@ -39,34 +39,31 @@ if (error.value) {
 if (!page.value) {
   throw createError({
     status: 404,
-    statusText: `${$t('error.notFound')}: ${route.fullPath}`,
-    message: $t('error.page'),
+    statusText: `${t('error.notFound')}: ${route.fullPath}`,
+    message: t('error.page'),
     fatal: true
   })
 }
 
 useSeoMeta({
   title: `${page.value?.seo?.title ?? page.value?.title} | ${shopName}`,
-  description: page.value?.seo?.description ?? page.value?.bodySummary ?? $t('seo.description')
+  description: page.value?.seo?.description ?? page.value?.bodySummary ?? t('seo.description')
 })
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[
-        { label: page?.title, to: localePath(`/pages/${handle}`) }
-      ]"
-      class="mb-6 lg:mb-8"
-    />
+  <UContainer class="pb-30">
+    <article class="mx-auto max-w-170">
+      <ContentHeader
+        as="header"
+        :title="page?.title"
+        :ui="{ root: 'pb-12' }"
+      />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ page?.title }}
-    </h1>
-
-    <ShopifyHtml
-      v-if="page?.body"
-      :value="page.body"
-    />
+      <ShopifyHtml
+        v-if="page?.body"
+        :value="page.body"
+      />
+    </article>
   </UContainer>
 </template>

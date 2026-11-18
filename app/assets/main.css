@@ -1,6 +1,88 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
-@theme {
-    --font-sans: 'Source Sans 3', sans-serif;
+@theme static {
+  --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* The Nuxt green of the other templates, used by the logo and the template menu */
+  --color-green-50: #EFFDF5;
+  --color-green-100: #D9FBE8;
+  --color-green-200: #B3F5D1;
+  --color-green-300: #75EDAE;
+  --color-green-400: #00DC82;
+  --color-green-500: #00C16A;
+  --color-green-600: #00A155;
+  --color-green-700: #007F45;
+  --color-green-800: #016538;
+  --color-green-900: #0A5331;
+  --color-green-950: #052E16;
+}
+
+:root {
+  --ui-header-height: 3.75rem;
+  --ui-container: 90rem;
+
+  --ui-primary: var(--ui-color-neutral-950);
+
+  /* Darker status shades so soft badges and messages read like the boards' pills */
+  --ui-success: var(--ui-color-success-700);
+  --ui-warning: var(--ui-color-warning-700);
+  --ui-error: var(--ui-color-error-700);
+
+  --ui-text-dimmed: var(--ui-color-neutral-400);
+  --ui-text-muted: #5c5e62;
+  --ui-text-toned: #393c41;
+  --ui-text: var(--ui-color-neutral-950);
+  --ui-text-highlighted: var(--ui-color-neutral-950);
+
+  --ui-bg-muted: var(--ui-color-neutral-50);
+  --ui-bg-elevated: #f4f4f4;
+  --ui-bg-accented: #eeeeee;
+  --ui-bg-inverted: var(--ui-color-neutral-950);
+
+  --ui-border: #ededed;
+  --ui-border-muted: #ededed;
+  --ui-border-accented: #d0d1d2;
+  --ui-border-inverted: var(--ui-color-neutral-950);
+}
+
+/* The boards' text link: a faint underline that darkens on hover */
+@utility link-underline {
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in oklab, var(--ui-primary) 30%, transparent);
+  transition: text-decoration-color var(--default-transition-duration) var(--default-transition-timing-function);
+
+  &:hover {
+    text-decoration-color: var(--ui-primary);
+  }
+}
+
+/* A quiet link that only shows its underline on hover */
+@utility link-hover {
+  text-underline-offset: 4px;
+
+  &:hover {
+    text-decoration-line: underline;
+  }
+}
+
+/* Darkens the middle of a photo so a centered white title stays readable on light images */
+@utility image-scrim {
+  background-image: radial-gradient(ellipse 60% 45% at center, color-mix(in oklab, var(--ui-bg-inverted) 45%, transparent), transparent);
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Until Nuxt UI v5 ships `--ui-font-heading` */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
 }

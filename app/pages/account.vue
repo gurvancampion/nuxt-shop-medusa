@@ -35,9 +35,10 @@ if (error.value?.status === 401) {
 const name = computed(() => [customer.value?.firstName, customer.value?.lastName].filter(Boolean).join(' '))
 
 const links = computed<NavigationMenuItem[]>(() => [
-  { label: t('account.orders.title'), to: localePath('/account/orders'), icon: 'i-lucide-package' },
-  { label: t('account.profile.title'), to: localePath('/account/profile'), icon: 'i-lucide-user-round' },
-  { label: t('account.addresses.title'), to: localePath('/account/addresses'), icon: 'i-lucide-map-pin-house' }
+  // Stays selected on an order's page
+  { label: t('account.orders.title'), to: localePath('/account/orders'), active: route.path.startsWith(localePath('/account/orders')) },
+  { label: t('account.profile.title'), to: localePath('/account/profile') },
+  { label: t('account.addresses.title'), to: localePath('/account/addresses') }
 ])
 
 useSeoMeta({
@@ -46,38 +47,38 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[{ label: $t('account.label'), to: localePath('/account') }]"
-      class="mb-6 lg:mb-8"
-    />
-
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-6 lg:mb-8">
-      <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold">
-        {{ name ? $t('account.greeting', { name }) : $t('account.welcome') }}
-      </h1>
-
+  <UContainer class="pb-24">
+    <UPageHeader
+      :title="name ? $t('account.greeting', { name }) : $t('account.welcome')"
+      :ui="{ root: 'pb-7' }"
+    >
       <form
         method="post"
         action="/account/logout"
+        class="mt-3.5"
       >
         <UButton
           type="submit"
-          variant="outline"
-          color="neutral"
-          size="lg"
-          :label="$t('account.logout')"
+          color="error"
+          variant="soft"
+          size="sm"
           icon="i-lucide-log-out"
+          :label="$t('account.logout')"
         />
       </form>
-    </div>
+    </UPageHeader>
 
     <UNavigationMenu
       :items="links"
+      variant="link"
+      color="neutral"
       highlight
-      class="mb-8 lg:mb-10 border-b border-default"
+      highlight-color="primary"
+      :aria-label="$t('account.label')"
     />
 
-    <NuxtPage />
+    <div class="max-w-240 mx-auto pt-12">
+      <NuxtPage />
+    </div>
   </UContainer>
 </template>

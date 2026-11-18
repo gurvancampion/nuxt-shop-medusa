@@ -8,20 +8,15 @@ useSeoMeta({
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[{ label: $t('collection.all') }]"
-      class="mb-6 lg:mb-8"
+  <UContainer class="pb-24">
+    <UPageHeader
+      :title="$t('collection.all')"
+      :description="$t('collection.description')"
     />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ $t('collection.all') }}
-    </h1>
-
-    <p class="lg:text-lg max-w-md mb-8 lg:mb-10">
-      {{ $t('collection.description') }}
-    </p>
-
-    <CollectionGrid :first="50" />
+    <CollectionGrid
+      :first="50"
+      class="pt-2"
+    />
   </UContainer>
 </template>

@@ -12,7 +12,7 @@ const siteUrl = process.env.NUXT_PUBLIC_SITE_URL
   || (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`)
   || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : undefined)
 
-// `shopify hydrogen env pull` writes Hydrogen's variable names to `.env`, so they work alongside the module's own
+// Hydrogen's variable names work alongside the module's own
 const store = {
   name: process.env.PUBLIC_STORE_DOMAIN?.replace(/^https?:\/\//, '').replace(/\.myshopify\.com\/?$/, ''),
   storefrontId: process.env.PUBLIC_STOREFRONT_ID,
@@ -24,6 +24,9 @@ const store = {
 const mock = !store.publicAccessToken
   && !process.env.NUXT_SHOPIFY_CLIENTS_STOREFRONT_PUBLIC_ACCESS_TOKEN
   && !process.env.NUXT_SHOPIFY_CLIENTS_STOREFRONT_PRIVATE_ACCESS_TOKEN
+
+// `MOCK_SHOP_CATALOG` picks another catalog of the mock.shop directory, like `vesna` or `furniture`
+const mockCatalog = process.env.MOCK_SHOP_CATALOG || undefined
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.resolve('@nuxtjs/shopify')), 'utf8'))
 
@@ -56,7 +59,7 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     shopify: {
-      name: mock ? 'mock' : store.name || '',
+      name: mock ? mockCatalog || 'mock' : store.name || '',
 
       storefrontId: store.storefrontId || '',
 
@@ -100,7 +103,7 @@ export default defineNuxtConfig({
 
   agentDiscovery: {
     siteUrl,
-    siteName: 'Nuxt Shopify Demo Store',
+    siteName: 'Nuxt Shop Template',
     source: '~~/server/utils/agent-source',
     // Only the pages the Shopify source can answer, so agents never get a markdown 404 for the cart or the account
     routes: ['', '/*'].flatMap(prefix => [
@@ -129,8 +132,14 @@ export default defineNuxtConfig({
   fonts: {
     families: [
       {
-        name: 'Source Sans 3',
-        provider: 'google'
+        name: 'Hanken Grotesk',
+        provider: 'google',
+        weights: [400, 500, 600, 700]
+      },
+      {
+        name: 'Bricolage Grotesque',
+        provider: 'google',
+        weights: [400, 500, 600, 700]
       }
     ]
   },
@@ -146,7 +155,7 @@ export default defineNuxtConfig({
 
   llms: {
     domain: siteUrl,
-    title: 'Nuxt Shopify Demo Store',
+    title: 'Nuxt Shop Template',
     description: 'A Shopify storefront built with Nuxt UI. Every product, collection, page and policy is available as markdown.',
     full: {
       title: 'Full catalog',
@@ -159,7 +168,7 @@ export default defineNuxtConfig({
   shopify: {
     clients: {
       storefront: {
-        mock
+        mock: mock && (mockCatalog || true)
       }
     }
   }

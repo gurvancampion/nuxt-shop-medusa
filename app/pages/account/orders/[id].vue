@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { BadgeProps } from '#ui/types'
 import type { MoneyV2 } from '#shopify/customer-account'
 
 import { formatMoney } from '@shopify/hydrogen'
@@ -68,31 +67,6 @@ const addresses = computed(() => [
   { label: $t('account.orders.detail.billingAddress'), value: order.value?.billingAddress?.formatted }
 ].filter(entry => entry.value?.length))
 
-const financialColors: Record<string, BadgeProps['color']> = {
-  PAID: 'success',
-  PENDING: 'warning',
-  AUTHORIZED: 'warning',
-  PARTIALLY_PAID: 'warning',
-  PARTIALLY_REFUNDED: 'neutral',
-  REFUNDED: 'neutral',
-  VOIDED: 'error',
-  EXPIRED: 'error'
-}
-
-const fulfillmentColors: Record<string, BadgeProps['color']> = {
-  FULFILLED: 'success',
-  READY_FOR_DELIVERY: 'success',
-  READY_FOR_PICKUP: 'success',
-  IN_PROGRESS: 'warning',
-  PARTIALLY_FULFILLED: 'warning',
-  SCHEDULED: 'warning',
-  PENDING_FULFILLMENT: 'warning',
-  ON_HOLD: 'warning',
-  OPEN: 'neutral',
-  UNFULFILLED: 'neutral',
-  RESTOCKED: 'neutral'
-}
-
 useSeoMeta({
   title: `${order.value?.name} | ${shopName}`,
   description: $t('account.description')
@@ -103,133 +77,105 @@ useSeoMeta({
   <div>
     <UButton
       :to="localePath('/account/orders')"
-      variant="link"
       color="neutral"
+      variant="ghost"
       icon="i-lucide-arrow-left"
       :label="$t('account.orders.back')"
-      class="mb-4 px-0"
+      :ui="{ leadingIcon: 'size-4' }"
+      class="-ms-2 h-8 px-2 text-muted hover:text-highlighted"
     />
 
-    <div class="flex flex-wrap items-start justify-between gap-4 mb-8 lg:mb-10">
+    <div class="mt-4 mb-10 flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h2 class="text-3xl lg:text-4xl text-gray-900 font-extrabold mb-3">
-          {{ order?.name }}
+        <h2 class="text-[32px]/[1.15] font-medium text-highlighted">
+          {{ $t('account.orders.detail.title', { name: order?.name }) }}
         </h2>
 
-        <p class="text-muted mb-3">
+        <p class="mt-2 text-[15px] text-muted">
           {{ $t('account.orders.detail.placed', { date }) }}
         </p>
 
-        <div class="flex items-center gap-2">
-          <UBadge
-            v-if="order?.financialStatus"
-            :color="financialColors[order.financialStatus] ?? 'neutral'"
-            variant="subtle"
-            :label="$t(`account.orders.status.${order.financialStatus}`)"
-          />
-
-          <UBadge
-            v-if="order?.fulfillmentStatus"
-            :color="fulfillmentColors[order.fulfillmentStatus] ?? 'neutral'"
-            variant="subtle"
-            :label="$t(`account.orders.fulfillment.${order.fulfillmentStatus}`)"
-          />
-        </div>
-      </div>
-
-      <div class="flex flex-wrap">
-        <UButton
-          v-if="order?.statusPageUrl"
-          :to="order.statusPageUrl"
-          target="_blank"
-          variant="outline"
-          color="neutral"
-          :label="$t('account.orders.detail.manage')"
-          trailing-icon="i-lucide-arrow-up-right"
-          :ui="{ trailingIcon: 'size-4' }"
-          class="ms-auto"
+        <AccountOrderStatuses
+          v-if="order"
+          :order="order"
+          class="mt-3.5"
         />
       </div>
+
+      <UButton
+        v-if="order?.statusPageUrl"
+        :to="order.statusPageUrl"
+        target="_blank"
+        color="neutral"
+        variant="soft"
+        size="lg"
+        :label="$t('account.orders.detail.manage')"
+        trailing-icon="i-lucide-arrow-up-right"
+      />
     </div>
 
-    <div class="grid gap-8 lg:grid-cols-3 lg:gap-10">
-      <section class="lg:col-span-2">
-        <h3 class="text-2xl lg:text-3xl text-gray-900 font-bold mb-6">
-          {{ $t('account.orders.detail.items') }}
-        </h3>
-
-        <UCard :ui="{ body: 'divide-y divide-default' }">
-          <div
-            v-for="item in items"
-            :key="item.id"
-            class="flex items-center gap-4 py-4 first:pt-0 last:pb-0"
+    <div class="grid items-start gap-12 md:grid-cols-[minmax(0,1fr)_320px]">
+      <div>
+        <section aria-labelledby="order-items-title">
+          <h3
+            id="order-items-title"
+            class="mb-2 text-xl font-medium text-highlighted"
           >
-            <NuxtImg
-              provider="shopify"
-              :src="item.image?.url"
-              :alt="item.image?.altText ?? item.title ?? ''"
-              width="128"
-              height="128"
-              class="size-16 rounded-md bg-elevated object-cover shrink-0"
-            />
-
-            <div class="min-w-0 grow">
-              <p class="font-medium wrap-break-word">
-                {{ item.title }}
-              </p>
-
-              <p
-                v-if="item.variantTitle"
-                class="text-sm text-muted"
-              >
-                {{ item.variantTitle }}
-              </p>
-
-              <p class="text-sm text-muted">
-                {{ $t('account.orders.detail.quantity', { count: item.quantity }) }}
-              </p>
-            </div>
-
-            <span class="font-medium whitespace-nowrap">
-              {{ money(item.totalPrice) }}
-            </span>
-          </div>
-        </UCard>
-      </section>
-
-      <div class="flex flex-col gap-8">
-        <section>
-          <h3 class="text-2xl lg:text-3xl text-gray-900 font-bold mb-6">
-            {{ $t('account.orders.detail.summary') }}
+            {{ $t('account.orders.detail.items') }}
           </h3>
 
-          <UCard :ui="{ body: 'flex flex-col gap-3' }">
-            <div
-              v-for="row in totals"
-              :key="row.label"
-              class="flex justify-between gap-4 text-sm"
+          <ul>
+            <li
+              v-for="item in items"
+              :key="item.id"
+              class="flex items-center gap-4 border-b border-default py-4"
             >
-              <span class="text-muted">{{ row.label }}</span>
-              <span>{{ row.value }}</span>
-            </div>
+              <NuxtImg
+                provider="shopify"
+                :src="item.image?.url"
+                :alt="item.image?.altText ?? item.title ?? ''"
+                width="144"
+                height="144"
+                class="size-18 shrink-0 rounded-lg bg-elevated object-cover"
+              />
 
-            <div class="flex justify-between gap-4 border-t border-default pt-3 font-bold">
-              <span>{{ $t('account.orders.detail.total') }}</span>
-              <span>{{ money(order?.totalPrice) }}</span>
-            </div>
-          </UCard>
+              <div class="min-w-0 grow">
+                <p class="text-[15px] font-medium text-highlighted wrap-break-word">
+                  {{ item.title }}
+                </p>
+
+                <p
+                  v-if="item.variantTitle"
+                  class="mt-0.5 text-sm text-muted"
+                >
+                  {{ item.variantTitle }}
+                </p>
+
+                <p class="mt-0.5 text-sm text-muted">
+                  {{ $t('account.orders.detail.quantity', { count: item.quantity }) }}
+                </p>
+              </div>
+
+              <span class="text-[15px] font-medium whitespace-nowrap text-highlighted">
+                {{ money(item.totalPrice) }}
+              </span>
+            </li>
+          </ul>
         </section>
 
-        <section
-          v-for="address in addresses"
-          :key="address.label"
+        <div
+          v-if="addresses.length"
+          class="mt-10 grid gap-6 md:grid-cols-2"
         >
-          <h3 class="text-lg text-gray-900 font-bold mb-3">
-            {{ address.label }}
-          </h3>
+          <section
+            v-for="address in addresses"
+            :key="address.label"
+          >
+            <h3 class="mb-2.5 text-base font-medium text-highlighted">
+              {{ address.label }}
+            </h3>
 
-          <UCard>
-            <address class="not-italic text-sm text-muted">
+            <address class="text-sm/[1.7] text-muted not-italic">
               <span
                 v-for="line in address.value"
                 :key="line"
@@ -238,9 +184,41 @@ useSeoMeta({
                 {{ line }}
               </span>
             </address>
-          </UCard>
-        </section>
+          </section>
+        </div>
       </div>
+
+      <UCard
+        as="section"
+        variant="soft"
+        aria-labelledby="order-summary-title"
+        :ui="{ root: 'bg-elevated' }"
+      >
+        <h3
+          id="order-summary-title"
+          class="mb-4 text-xl font-medium text-highlighted"
+        >
+          {{ $t('account.orders.detail.summary') }}
+        </h3>
+
+        <dl class="text-sm">
+          <div
+            v-for="row in totals"
+            :key="row.label"
+            class="flex justify-between gap-4 py-1.5"
+          >
+            <dt class="text-muted">
+              {{ row.label }}
+            </dt>
+            <dd>{{ row.value }}</dd>
+          </div>
+
+          <div class="mt-2.5 flex justify-between gap-4 border-t border-inverted/8 pt-3.5 text-base font-medium text-highlighted">
+            <dt>{{ $t('account.orders.detail.total') }}</dt>
+            <dd>{{ money(order?.totalPrice) }}</dd>
+          </div>
+        </dl>
+      </UCard>
     </div>
   </div>
 </template>

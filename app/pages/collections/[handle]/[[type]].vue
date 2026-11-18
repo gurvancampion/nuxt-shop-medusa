@@ -4,26 +4,42 @@ import type { ProductFilter } from '#shopify/storefront'
 import { getSortByValue, parseCollectionParams } from '@shopify/hydrogen'
 
 definePageMeta({
-  validate: route => typeof route.params.handle === 'string'
+  validate: route => typeof route.params.handle === 'string' && ['string', 'undefined'].includes(typeof route.params.type)
 })
 
 const { shopify: { shopName, collection: { perPage } } } = useAppConfig()
 const { params: localization } = useLocalization()
-const localePath = useLocalePath()
 const storefront = useStorefront()
 const search = useRouteSearch()
 const route = useRoute()
 const { t } = useI18n()
 
 const handle = computed(() => route.params.handle as string)
+// A type subdivides the collection, like `/collections/men/tops`
+const type = computed(() => (route.params.type as string | undefined) || undefined)
 
-const { data, error, status } = await useAsyncData(localizedKey('collection', handle), async () => {
+const { data: menu } = await useMenu('main-menu')
+const { data: storeCollections } = await useStoreCollections()
+
+const types = useCollectionTypes(storeCollections, menu)
+const typeCollection = computed(() => type.value ? types.value.find(item => item.handle === type.value) : undefined)
+
+if (type.value && (!typeCollection.value || type.value === handle.value)) {
+  throw createError({
+    status: 404,
+    statusText: `${t('error.notFound')}: ${route.fullPath}`,
+    message: t('error.collection'),
+    fatal: true
+  })
+}
+
+const { data, error, status } = await useAsyncData(localizedKey('collection', handle, type), async () => {
   const dataSearch = search.value
   const params = new URLSearchParams(dataSearch)
   const { filters, sortKey, reverse } = parseCollectionParams(params)
   const before = params.get('before')
 
-  const { data } = await storefront.request(`#graphql
+  const fetchPage = (page: { first?: number, last?: number, after?: string, before?: string }) => storefront.request(`#graphql
     query FetchCollection(
       $handle: String!,
       $first: Int,
@@ -56,6 +72,11 @@ const { data, error, status } = await useAsyncData(localizedKey('collection', ha
           filters: $filters
         ) {
           ...ProductConnectionFields
+          edges {
+            node {
+              tags
+            }
+          }
           filters {
             ...FilterFields
           }
@@ -65,19 +86,38 @@ const { data, error, status } = await useAsyncData(localizedKey('collection', ha
   `, {
     variables: {
       handle: handle.value,
-      ...(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined }),
+      ...page,
       sortKey,
       reverse,
-      filters: filters as ProductFilter[],
+      filters: [...filters as ProductFilter[], ...(type.value ? [{ tag: type.value }] : [])],
       ...localization.value
     },
     cache: 'long'
   })
 
+  let { data } = await fetchPage(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined })
+
+  // Stores without a tag filter in Search & Discovery, like mock.shop, ignore the type and return the whole collection.
+  // A type is then picked from up to 250 products at once, so the count and the pages match what is shown.
+  let clientFiltered = false
+
+  if (type.value && data?.collection && !data.collection.products.filters.some(filter => filter.id === 'filter.p.tag')) {
+    ;({ data } = await fetchPage({ first: 250 }))
+    clientFiltered = true
+  }
+
+  const collection = data?.collection
+
+  if (collection && clientFiltered) {
+    collection.products.edges = collection.products.edges.filter(({ node }) => node.tags.includes(type.value!))
+    collection.products.pageInfo = { ...collection.products.pageInfo, hasNextPage: false, hasPreviousPage: false }
+  }
+
   return {
     dataSearch,
     currencyCode: data?.localization.country.currency.isoCode,
-    collection: data?.collection
+    collection,
+    clientFiltered
   }
 }, {
   watch: [search]
@@ -102,6 +142,14 @@ if (!data.value?.collection) {
 const collection = computed(() => data.value?.collection)
 const products = computed(() => flattenConnection(collection.value?.products))
 
+const count = computed(() => data.value && getResultCount({
+  dataSearch: data.value.dataSearch,
+  // Filter counts describe the whole collection when the type was picked out here
+  filters: data.value.clientFiltered ? undefined : collection.value?.products.filters,
+  pageInfo: collection.value?.products.pageInfo,
+  length: products.value.length
+}))
+
 const defaultSort = getSortByValue('COLLECTION_DEFAULT', false)
 
 const sortOptions = computed(() => [
@@ -116,28 +164,22 @@ const sortOptions = computed(() => [
 ])
 
 useSeoMeta({
-  title: () => `${collection.value?.seo?.title ?? collection.value?.title} | ${shopName}`,
+  title: () => [typeCollection.value?.title, collection.value?.seo?.title ?? collection.value?.title, shopName].filter(Boolean).join(' | '),
   description: () => collection.value?.seo?.description ?? collection.value?.description ?? t('seo.description')
 })
 </script>
 
 <template>
-  <UContainer class="py-6 lg:py-8">
-    <UBreadcrumb
-      :items="[
-        { label: $t('breadcrumb.collections'), to: localePath('/collections') },
-        { label: collection?.title, to: localePath(`/collections/${handle}`) }
-      ]"
-      class="mb-6 lg:mb-8"
+  <UContainer class="pb-24">
+    <UPageHeader
+      :title="collection?.title"
+      :description="collection?.description"
     />
 
-    <h1 class="text-4xl lg:text-5xl text-gray-900 font-extrabold mb-6 lg:mb-8">
-      {{ collection?.title }}
-    </h1>
-
-    <p class="lg:text-lg max-w-md mb-8 lg:mb-10">
-      {{ collection?.description }}
-    </p>
+    <CollectionTabs
+      :handle="handle"
+      :type="type"
+    />
 
     <CollectionBrowser
       v-if="data && collection"
@@ -147,6 +189,7 @@ useSeoMeta({
       :currency-code="data.currencyCode"
       :sort-options="sortOptions"
       :default-sort="defaultSort"
+      :count="count"
     >
       <CollectionProducts
         :products="products"

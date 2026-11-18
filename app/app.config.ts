@@ -1,15 +1,407 @@
+// The boards' form well, shared by `UInput` and `USelectMenu`
+const formWell = 'h-11 ps-3.5 text-[15px] bg-elevated hover:bg-elevated focus:bg-elevated hover:ring hover:ring-inset hover:ring-accented focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-inverted focus-visible:outline-none transition-shadow'
+
 export default defineAppConfig({
   shopify: {
-    shopName: 'Nuxt Shopify Demo Store',
+    shopName: 'Nuxt Shop Template',
 
     collection: {
-      perPage: 12
+      perPage: 12,
+      // Merchandising collections kept out of the category tabs
+      hidden: ['featured', 'frontpage']
     }
   },
 
   ui: {
     colors: {
-      primary: 'green'
+      primary: 'neutral',
+      secondary: 'green',
+      warning: 'amber',
+      neutral: 'neutral'
+    },
+
+    container: {
+      base: 'px-6 lg:px-6'
+    },
+
+    // Centered page title and intro shared by every inner page, 40px at every width like the boards
+    pageHeader: {
+      slots: {
+        root: 'border-b-0 pt-12 pb-8 text-center',
+        wrapper: 'block',
+        headline: 'mb-3.5 justify-center text-[13px] font-normal text-muted',
+        title: 'text-[40px]/[1.1] sm:text-[40px]/[1.1] font-medium text-balance',
+        description: 'mx-auto max-w-130 text-[15px]/[1.6]'
+      },
+      variants: {
+        title: {
+          true: {
+            description: 'mt-2.5'
+          }
+        }
+      }
+    },
+
+    breadcrumb: {
+      slots: {
+        link: 'text-[13px]',
+        separatorIcon: 'size-3 text-muted'
+      },
+      variants: {
+        active: {
+          true: {
+            link: 'font-normal'
+          },
+          false: {
+            link: 'font-normal'
+          }
+        }
+      }
+    },
+
+    empty: {
+      slots: {
+        root: 'py-16 sm:py-16 lg:py-16'
+      },
+      variants: {
+        size: {
+          md: {
+            description: 'text-[15px]'
+          }
+        }
+      },
+      defaultVariants: {
+        variant: 'naked'
+      }
+    },
+
+    // Every status and count on the boards is a 24px pill
+    badge: {
+      variants: {
+        size: {
+          md: {
+            base: 'h-6 px-2.5 rounded-full'
+          }
+        }
+      },
+      compoundVariants: [{
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        class: 'text-toned'
+      }]
+    },
+
+    card: {
+      slots: {
+        body: 'p-6'
+      }
+    },
+
+    pageCard: {
+      slots: {
+        title: 'font-medium'
+      },
+      variants: {
+        variant: {
+          soft: {
+            root: 'bg-elevated',
+            description: 'text-muted'
+          }
+        }
+      },
+      compoundVariants: [{
+        variant: 'soft' as const,
+        to: true,
+        class: {
+          root: 'hover:bg-accented transition-colors duration-250'
+        }
+      }]
+    },
+
+    navigationMenu: {
+      compoundVariants: [{
+        // Side navigation like the policy pages: a soft fill on hover, the current page filled and medium
+        orientation: 'vertical' as const,
+        variant: 'pill' as const,
+        class: {
+          list: 'grid gap-0.5',
+          label: 'mb-1.5 px-3 py-1.5 text-[13px] font-normal text-muted',
+          link: 'px-3 py-2 font-normal before:inset-y-0 hover:before:bg-elevated'
+        }
+      }, {
+        orientation: 'vertical' as const,
+        variant: 'pill' as const,
+        active: true,
+        class: {
+          link: 'font-medium'
+        }
+      }, {
+        // Plain list of links like the mega menu side column, underlined on hover
+        orientation: 'vertical' as const,
+        variant: 'link' as const,
+        class: {
+          link: 'px-0 py-2.25 text-[15px]/[1.25] text-highlighted link-hover'
+        }
+      }, {
+        // Underlined tab bar under a page header, used by the collection tabs and the account tabs
+        orientation: 'horizontal' as const,
+        variant: 'link' as const,
+        highlight: true,
+        class: {
+          root: 'justify-center overflow-x-auto shadow-[inset_0_-1px_0_var(--ui-border)] scrollbar-none',
+          list: 'gap-8',
+          item: 'shrink-0 py-0',
+          link: 'px-0 pt-3.5 pb-4 after:bottom-0 after:inset-x-0 after:h-0.5 after:rounded-none'
+        }
+      }]
+    },
+
+    // Edge to edge slides with 44px glass arrows inset 24px and bar dots, for the home hero and the product gallery
+    carousel: {
+      slots: {
+        prev: 'size-11 justify-center transition-opacity duration-250',
+        next: 'size-11 justify-center transition-opacity duration-250',
+        dots: 'gap-2',
+        dot: 'size-auto w-2 h-1 rounded-xs bg-inverted/25 transition-[width,background-color] duration-300 data-[state=active]:w-6'
+      },
+      variants: {
+        orientation: {
+          horizontal: {
+            container: 'ms-0',
+            item: 'ps-0',
+            prev: 'start-6 sm:start-6',
+            next: 'end-6 sm:end-6'
+          }
+        }
+      }
+    },
+
+    // The board's form well: a 44px `bg-elevated` field with an inset ring on hover and focus
+    input: {
+      slots: {
+        root: 'w-full'
+      },
+      compoundVariants: [{
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        size: 'xl' as const,
+        class: formWell
+      }, {
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        size: 'xl' as const,
+        leading: true,
+        class: 'ps-10'
+      }],
+      defaultVariants: {
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        size: 'xl' as const
+      }
+    },
+
+    // Chevrons turn while their menu is open, like the template menu and the filter sections
+    select: {
+      slots: {
+        trailingIcon: 'transition-transform duration-200 group-data-[state=open]:rotate-180'
+      }
+    },
+
+    inputMenu: {
+      slots: {
+        trailingIcon: 'transition-transform duration-200 group-data-[state=open]:rotate-180'
+      }
+    },
+
+    selectMenu: {
+      slots: {
+        base: 'w-full',
+        trailingIcon: 'transition-transform duration-200 group-data-[state=open]:rotate-180'
+      },
+      compoundVariants: [{
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        size: 'xl' as const,
+        class: formWell
+      }, {
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        size: 'xl' as const,
+        leading: true,
+        class: 'ps-10'
+      }],
+      defaultVariants: {
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        size: 'xl' as const
+      }
+    },
+
+    // Labels are toned on the account boards, the cart fields override them to the default ink
+    formField: {
+      slots: {
+        label: 'text-toned',
+        hint: 'text-[13px]'
+      },
+      variants: {
+        orientation: {
+          vertical: {
+            container: 'mt-2'
+          }
+        }
+      }
+    },
+
+    // Their close buttons are bare icons, outside the 40px icon only button size
+    alert: {
+      slots: {
+        close: 'size-auto'
+      }
+    },
+
+    toast: {
+      slots: {
+        close: 'size-auto'
+      }
+    },
+
+    modal: {
+      slots: {
+        title: 'font-medium'
+      },
+      variants: {
+        overlay: {
+          true: {
+            overlay: 'bg-inverted/42'
+          }
+        }
+      }
+    },
+
+    drawer: {
+      slots: {
+        overlay: 'bg-inverted/42',
+        title: 'font-medium'
+      },
+      compoundVariants: [{
+        // Side panels like the cart and the filters: full height, square, a full width sheet on phones
+        direction: ['left' as const, 'right' as const],
+        inset: false,
+        class: {
+          content: 'w-full max-w-full rounded-none ring-0',
+          container: 'p-0 gap-0 overflow-hidden'
+        }
+      }]
+    },
+
+    button: {
+      variants: {
+        variant: {
+          glass: ''
+        },
+        size: {
+          // Quiet 36px actions: filter chips, card actions, the note save button
+          sm: {
+            base: 'h-9 px-3.5 gap-1.5 text-[13px]',
+            leadingIcon: 'size-3.5',
+            trailingIcon: 'size-3.5'
+          },
+          lg: {
+            leadingIcon: 'size-4',
+            trailingIcon: 'size-4'
+          },
+          // The boards' 44px CTA
+          xl: {
+            base: 'h-11 px-6 text-sm gap-2 justify-center',
+            leadingIcon: 'size-4',
+            trailingIcon: 'size-4'
+          }
+        }
+      },
+      compoundVariants: [{
+        color: 'primary' as const,
+        variant: 'solid' as const,
+        class: 'text-inverted bg-primary/86 hover:bg-primary active:bg-primary disabled:bg-primary/86 aria-disabled:bg-primary/86'
+      }, {
+        color: 'neutral' as const,
+        variant: 'solid' as const,
+        class: 'text-inverted bg-inverted/86 hover:bg-inverted active:bg-inverted disabled:bg-inverted/86 aria-disabled:bg-inverted/86'
+      }, {
+        color: 'neutral' as const,
+        variant: 'ghost' as const,
+        class: 'hover:bg-inverted/6 active:bg-inverted/6 data-[state=open]:bg-inverted/6'
+      }, {
+        // The boards' soft hover, #ebebeb on white
+        color: 'neutral' as const,
+        variant: 'soft' as const,
+        class: 'hover:bg-inverted/8 active:bg-inverted/8 focus-visible:bg-inverted/8'
+      }, {
+        // 40px icon only buttons in the header, drawers, modals and cart lines
+        size: 'md' as const,
+        square: true,
+        class: 'size-10 justify-center'
+      }, {
+        variant: 'glass' as const,
+        class: 'text-highlighted bg-default/72 backdrop-blur-sm hover:bg-default/92 active:bg-default/92 disabled:bg-default/72 aria-disabled:bg-default/72 outline-inverted/25 focus-visible:outline-3'
+      }, {
+        // The quick add bar over product cards
+        variant: 'glass' as const,
+        block: true,
+        class: 'h-10 bg-default/86 text-[13px] hover:bg-default active:bg-default hover:ring hover:ring-inset hover:ring-inverted/15'
+      }]
+    },
+
+    // Reading style of the rich text from Shopify (articles, pages and policies) rendered by `ShopifyHtml`
+    prose: {
+      p: {
+        base: 'my-0 mb-6 leading-[1.7]'
+      },
+      h2: {
+        slots: {
+          base: 'mt-14 mb-4 text-2xl/[1.3] font-medium text-balance'
+        }
+      },
+      h3: {
+        slots: {
+          base: 'mt-10 mb-3 text-xl/[1.35] font-medium text-balance'
+        }
+      },
+      h4: {
+        slots: {
+          base: 'mt-8 mb-2 text-lg font-medium'
+        }
+      },
+      ul: {
+        base: 'my-0 mb-6 ps-5.5 marker:text-dimmed'
+      },
+      ol: {
+        base: 'my-0 mb-6 ps-5.5'
+      },
+      li: {
+        base: 'my-0 mb-3 ps-1.5 leading-[1.7]'
+      },
+      strong: {
+        base: 'font-medium text-highlighted'
+      },
+      a: {
+        base: 'text-highlighted font-normal border-b-0 link-underline'
+      },
+      code: {
+        base: 'px-1.5 py-0.5 text-[0.85em] font-normal rounded-sm',
+        variants: {
+          color: {
+            neutral: 'border-0 bg-elevated text-highlighted'
+          }
+        }
+      },
+      th: {
+        base: 'font-medium text-highlighted'
+      },
+      img: {
+        slots: {
+          base: 'rounded-lg'
+        }
+      }
     }
   }
 })

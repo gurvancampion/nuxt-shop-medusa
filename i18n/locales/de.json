@@ -1,288 +1,348 @@
 {
-    "footer": {
-        "message": "Veröffentlicht unter der MIT License.",
-        "github": "Auf GitHub ansehen",
-        "cookies": "Cookie-Einstellungen",
-        "builtWith": "Erstellt mit",
-        "links": {
-            "github": "Github",
-            "module": "Modul-Seite",
-            "documentation": "Dokumentation",
-            "npm": "NPM-Paket"
-        }
+  "footer": {
+    "message": "Veröffentlicht unter der MIT License.",
+    "cookies": "Cookie-Einstellungen",
+    "builtWith": "Erstellt mit",
+    "links": {
+      "github": "GitHub",
+      "templates": "Templates",
+      "allProducts": "Alle Produkte",
+      "collections": "Kollektionen",
+      "blogs": "Blogs",
+      "search": "Suche"
     },
-    "breadcrumb": {
-        "collections": "Kollektionen",
-        "products": "Produkte",
-        "blogs": "Blogs"
+    "description": "Ein Shopify-Storefront-Template, gebaut mit Nuxt UI, mit Kollektionen, Suche mit Filtern, Warenkorb und Kundenkonten.",
+    "shop": "Shop",
+    "resources": "Ressourcen",
+    "policies": "Richtlinien"
+  },
+  "breadcrumb": {
+    "collections": "Kollektionen",
+    "products": "Produkte",
+    "blogs": "Blogs"
+  },
+  "localization": {
+    "title": "Land und Sprache",
+    "description": "Preise und Zahlungswährung richten sich nach dem gewählten Land.",
+    "country": "Land/Region",
+    "language": "Sprache"
+  },
+  "cart": {
+    "title": "Warenkorb",
+    "description": "Überprüfen Sie Ihre ausgewählten Artikel",
+    "empty": "Ihr Warenkorb ist leer.",
+    "subtotal": "Summe",
+    "checkout": "Zur Kasse",
+    "open": "Warenkorb öffnen",
+    "openCount": "Warenkorb öffnen, {count} Artikel | Warenkorb öffnen, {count} Artikel",
+    "increase": "Menge erhöhen",
+    "decrease": "Menge verringern",
+    "remove": "Artikel entfernen",
+    "error": "Ihr Warenkorb konnte nicht aktualisiert werden.",
+    "continue": "Weiter einkaufen",
+    "total": "Gesamt",
+    "taxes": "Steuern und Versand werden an der Kasse berechnet.",
+    "view": "Warenkorb ansehen",
+    "discount": {
+      "label": "Rabattcode",
+      "placeholder": "Rabattcode",
+      "apply": "Anwenden",
+      "remove": "Rabattcode {code} entfernen",
+      "applied": "Angewendet",
+      "notApplicable": "Nicht auf Ihren Warenkorb anwendbar"
     },
-    "localization": {
-        "title": "Land und Sprache",
-        "description": "Preise und Zahlungswährung richten sich nach dem gewählten Land.",
-        "country": "Land/Region",
-        "language": "Sprache"
+    "note": {
+      "label": "Bestellnotiz",
+      "placeholder": "Fügen Sie Ihrer Bestellung eine Notiz hinzu",
+      "save": "Notiz speichern"
+    }
+  },
+  "search": {
+    "label": "Suche",
+    "placeholder": "Suche...",
+    "description": "Produkte und Kollektionen finden",
+    "queries": "Suche nach",
+    "products": "Produkte",
+    "collections": "Kollektionen",
+    "articles": "Artikel",
+    "error": "Suchergebnisse konnten nicht geladen werden.",
+    "all": "Alle Ergebnisse für „{term}“",
+    "results": "Ergebnisse für „{term}“",
+    "submit": "Suchen",
+    "count": "Keine Ergebnisse für „{term}“ | 1 Ergebnis für „{term}“ | {count} Ergebnisse für „{term}“",
+    "prompt": "Geben Sie einen Suchbegriff ein, um Produkte zu finden."
+  },
+  "account": {
+    "label": "Konto",
+    "description": "Verwalten Sie Ihr Konto und Ihre Bestellungen",
+    "greeting": "Willkommen zurück, {name}",
+    "welcome": "Willkommen in Ihrem Konto",
+    "logout": "Abmelden",
+    "menu": {
+      "title": "Ihr Kundenkonto",
+      "profile": "Profil",
+      "orders": "Bestellungen",
+      "close": "Kundenmenü schließen"
     },
-    "cart": {
-        "title": "Warenkorb",
-        "description": "Überprüfen Sie Ihre ausgewählten Artikel",
-        "empty": "Ihr Warenkorb ist leer.",
-        "subtotal": "Summe",
-        "checkout": "Zur Kasse",
-        "open": "Warenkorb öffnen",
-        "increase": "Menge erhöhen",
-        "decrease": "Menge verringern",
-        "remove": "Artikel entfernen",
-        "error": "Ihr Warenkorb konnte nicht aktualisiert werden.",
-        "continue": "Weiter einkaufen",
+    "signIn": {
+      "title": "Melden Sie sich in Ihrem Konto an",
+      "action": "Anmelden"
+    },
+    "profile": {
+      "title": "Profil",
+      "name": "Name",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "address": "Standardadresse",
+      "empty": "Nicht angegeben",
+      "edit": "Profil bearbeiten",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "save": "Änderungen speichern",
+      "managedByShopify": "Ihre E-Mail-Adresse und Telefonnummer werden von Shopify verwaltet und können hier nicht geändert werden.",
+      "toast": {
+        "updated": "Ihr Profil wurde aktualisiert.",
+        "error": "Ihr Profil konnte nicht aktualisiert werden."
+      }
+    },
+    "orders": {
+      "title": "Bestellungen",
+      "empty": "Sie haben noch keine Bestellungen aufgegeben.",
+      "browse": "Jetzt einkaufen",
+      "view": "Bestellung ansehen",
+      "viewLabel": "Bestellung {name} ansehen",
+      "items": "{count} Artikel | {count} Artikel",
+      "status": {
+        "PAID": "Bezahlt",
+        "PENDING": "Ausstehend",
+        "AUTHORIZED": "Autorisiert",
+        "PARTIALLY_PAID": "Teilweise bezahlt",
+        "PARTIALLY_REFUNDED": "Teilweise erstattet",
+        "REFUNDED": "Erstattet",
+        "VOIDED": "Storniert",
+        "EXPIRED": "Abgelaufen"
+      },
+      "notFound": "Diese Bestellung konnte nicht gefunden werden.",
+      "detail": {
+        "placed": "Bestellt am {date}",
+        "title": "Bestellung {name}",
+        "items": "Artikel",
+        "summary": "Zusammenfassung",
+        "subtotal": "Zwischensumme",
+        "shipping": "Versand",
+        "tax": "Steuern",
         "total": "Gesamt",
-        "taxes": "Steuern und Versand werden an der Kasse berechnet.",
-        "view": "Warenkorb ansehen",
-        "discount": {
-            "label": "Rabattcode",
-            "placeholder": "Rabattcode",
-            "apply": "Anwenden",
-            "remove": "Rabattcode {code} entfernen",
-            "applied": "Angewendet",
-            "notApplicable": "Nicht auf Ihren Warenkorb anwendbar"
-        },
-        "note": {
-            "label": "Bestellnotiz",
-            "placeholder": "Fügen Sie Ihrer Bestellung eine Notiz hinzu",
-            "save": "Notiz speichern"
-        }
+        "quantity": "Menge: {count}",
+        "shippingAddress": "Lieferadresse",
+        "billingAddress": "Rechnungsadresse",
+        "manage": "Bestellung verwalten"
+      },
+      "fulfillment": {
+        "FULFILLED": "Versandt",
+        "IN_PROGRESS": "In Bearbeitung",
+        "ON_HOLD": "Zurückgestellt",
+        "OPEN": "Offen",
+        "PARTIALLY_FULFILLED": "Teilweise versandt",
+        "PENDING_FULFILLMENT": "Versand ausstehend",
+        "READY_FOR_DELIVERY": "Bereit zur Lieferung",
+        "READY_FOR_PICKUP": "Bereit zur Abholung",
+        "RESTOCKED": "Zurück im Lager",
+        "SCHEDULED": "Geplant",
+        "UNFULFILLED": "Nicht versandt"
+      },
+      "back": "Zurück zu den Bestellungen"
     },
-    "search": {
-        "label": "Suche",
-        "placeholder": "Suche...",
-        "description": "Produkte und Kollektionen finden",
-        "queries": "Suche nach",
-        "products": "Produkte",
-        "collections": "Kollektionen",
-        "articles": "Artikel",
-        "error": "Suchergebnisse konnten nicht geladen werden.",
-        "all": "Alle Ergebnisse für „{term}“",
-        "results": "Ergebnisse für „{term}“",
-        "submit": "Suchen",
-        "count": "Keine Ergebnisse für „{term}“ | 1 Ergebnis für „{term}“ | {count} Ergebnisse für „{term}“",
-        "prompt": "Geben Sie einen Suchbegriff ein, um Produkte zu finden."
+    "toast": {
+      "error": {
+        "get": "Ihr Konto konnte nicht geladen werden.",
+        "login": "Die Anmeldung ist fehlgeschlagen.",
+        "tryAgain": "Bitte versuchen Sie es erneut."
+      }
     },
-    "account": {
-        "label": "Konto",
-        "description": "Verwalten Sie Ihr Konto und Ihre Bestellungen",
-        "greeting": "Willkommen zurück, {name}",
-        "welcome": "Willkommen in Ihrem Konto",
-        "logout": "Abmelden",
-        "menu": {
-            "title": "Ihr Kundenkonto",
-            "profile": "Profil",
-            "orders": "Bestellungen",
-            "close": "Kundenmenü schließen"
-        },
-        "signIn": {
-            "title": "Melden Sie sich in Ihrem Konto an",
-            "action": "Anmelden"
-        },
-        "profile": {
-            "title": "Profil",
-            "name": "Name",
-            "email": "E-Mail",
-            "phone": "Telefon",
-            "address": "Standardadresse",
-            "empty": "Nicht angegeben",
-            "edit": "Profil bearbeiten",
-            "firstName": "Vorname",
-            "lastName": "Nachname",
-            "save": "Änderungen speichern",
-            "managedByShopify": "Ihre E-Mail-Adresse und Telefonnummer werden von Shopify verwaltet und können hier nicht geändert werden.",
-            "toast": {
-                "updated": "Ihr Profil wurde aktualisiert.",
-                "error": "Ihr Profil konnte nicht aktualisiert werden."
-            }
-        },
-        "orders": {
-            "title": "Bestellungen",
-            "empty": "Sie haben noch keine Bestellungen aufgegeben.",
-            "browse": "Jetzt einkaufen",
-            "view": "Bestellung ansehen",
-            "items": "{count} Artikel | {count} Artikel",
-            "status": {
-                "PAID": "Bezahlt",
-                "PENDING": "Ausstehend",
-                "AUTHORIZED": "Autorisiert",
-                "PARTIALLY_PAID": "Teilweise bezahlt",
-                "PARTIALLY_REFUNDED": "Teilweise erstattet",
-                "REFUNDED": "Erstattet",
-                "VOIDED": "Storniert",
-                "EXPIRED": "Abgelaufen"
-            },
-            "notFound": "Diese Bestellung konnte nicht gefunden werden.",
-            "detail": {
-                "placed": "Bestellt am {date}",
-                "items": "Artikel",
-                "summary": "Zusammenfassung",
-                "subtotal": "Zwischensumme",
-                "shipping": "Versand",
-                "tax": "Steuern",
-                "total": "Gesamt",
-                "quantity": "Menge: {count}",
-                "shippingAddress": "Lieferadresse",
-                "billingAddress": "Rechnungsadresse",
-                "manage": "Bestellung verwalten"
-            },
-            "fulfillment": {
-                "FULFILLED": "Versandt",
-                "IN_PROGRESS": "In Bearbeitung",
-                "ON_HOLD": "Zurückgestellt",
-                "OPEN": "Offen",
-                "PARTIALLY_FULFILLED": "Teilweise versandt",
-                "PENDING_FULFILLMENT": "Versand ausstehend",
-                "READY_FOR_DELIVERY": "Bereit zur Lieferung",
-                "READY_FOR_PICKUP": "Bereit zur Abholung",
-                "RESTOCKED": "Zurück im Lager",
-                "SCHEDULED": "Geplant",
-                "UNFULFILLED": "Nicht versandt"
-            },
-            "back": "Zurück zu den Bestellungen"
-        },
-        "toast": {
-            "error": {
-                "get": "Ihr Konto konnte nicht geladen werden.",
-                "login": "Die Anmeldung ist fehlgeschlagen.",
-                "tryAgain": "Bitte versuchen Sie es erneut."
-            }
-        },
-        "cancel": "Abbrechen",
-        "addresses": {
-            "title": "Adressbuch",
-            "description": "Verwalten Sie die in Ihrem Konto gespeicherten Adressen",
-            "add": "Adresse hinzufügen",
-            "edit": "Bearbeiten",
-            "delete": "Löschen",
-            "save": "Adresse speichern",
-            "default": "Standard",
-            "setDefault": "Als Standard festlegen",
-            "empty": "Sie haben noch keine Adressen gespeichert.",
-            "confirm": {
-                "title": "Diese Adresse löschen?",
-                "description": "Dies kann nicht rückgängig gemacht werden."
-            },
-            "fields": {
-                "firstName": "Vorname",
-                "lastName": "Nachname",
-                "company": "Firma",
-                "address1": "Adresse",
-                "address2": "Wohnung, Zusatz usw.",
-                "city": "Stadt",
-                "zip": "Postleitzahl",
-                "country": "Land",
-                "zone": "Bundesland / Provinz",
-                "zoneHint": "Code, z. B. BE",
-                "phone": "Telefon"
-            },
-            "toast": {
-                "created": "Adresse hinzugefügt.",
-                "updated": "Adresse aktualisiert.",
-                "deleted": "Adresse gelöscht.",
-                "error": "Ihre Adresse konnte nicht gespeichert werden."
-            }
-        }
+    "cancel": "Abbrechen",
+    "addresses": {
+      "title": "Adressen",
+      "description": "Verwalten Sie die in Ihrem Konto gespeicherten Adressen",
+      "add": "Adresse hinzufügen",
+      "edit": "Bearbeiten",
+      "editLabel": "{address} bearbeiten",
+      "delete": "Löschen",
+      "deleteLabel": "{address} löschen",
+      "save": "Adresse speichern",
+      "default": "Standard",
+      "setDefault": "Als Standard festlegen",
+      "empty": "Sie haben noch keine Adressen gespeichert.",
+      "confirm": {
+        "title": "Diese Adresse löschen?",
+        "description": "Dies kann nicht rückgängig gemacht werden."
+      },
+      "fields": {
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "company": "Firma",
+        "address1": "Adresse",
+        "address2": "Wohnung, Zusatz usw.",
+        "city": "Stadt",
+        "zip": "Postleitzahl",
+        "country": "Land",
+        "zone": "Bundesland / Provinz",
+        "zoneHint": "Code, z. B. BE",
+        "phone": "Telefon",
+        "required": "Pflichtfeld"
+      },
+      "toast": {
+        "created": "Adresse hinzugefügt.",
+        "updated": "Adresse aktualisiert.",
+        "deleted": "Adresse gelöscht.",
+        "error": "Ihre Adresse konnte nicht gespeichert werden."
+      }
+    }
+  },
+  "pagination": {
+    "previous": "Vorherige laden",
+    "next": "Nächste laden"
+  },
+  "price": {
+    "from": "von",
+    "to": "bis"
+  },
+  "product": {
+    "add": "In den Warenkorb",
+    "choose": "Optionen auswählen",
+    "selectOptions": "Optionen wählen",
+    "quantity": "Menge",
+    "options": {
+      "title": "Optionen auswählen",
+      "description": "Wählen Sie die Optionen, die Sie in den Warenkorb legen möchten."
     },
-    "pagination": {
-        "previous": "Vorherige laden",
-        "next": "Nächste laden"
+    "view": "Produkt ansehen",
+    "recommendations": "Das könnte Ihnen auch gefallen",
+    "configure": "{title} konfigurieren",
+    "price": "Preis",
+    "inStock": "Auf Lager",
+    "description": "Beschreibung",
+    "details": "Details",
+    "vendor": "Marke",
+    "type": "Typ",
+    "soldOut": "Ausverkauft",
+    "unavailable": "Nicht verfügbar",
+    "giftCard": "Geschenkkarte",
+    "subscription": "Abo verfügbar",
+    "priceFrom": "Ab {price}",
+    "discount": "-{percentage}%",
+    "lowStock": "Nur noch {count} verfügbar | Nur noch {count} verfügbar"
+  },
+  "collection": {
+    "products": {
+      "notFound": "Keine Produkte gefunden."
     },
+    "all": "Kollektionen",
+    "description": "Entdecken Sie alle Kollektionen des Shops.",
+    "allProducts": {
+      "title": "Alle Produkte",
+      "description": "Entdecken Sie alle Produkte des Shops."
+    },
+    "results": "Keine Ergebnisse | 1 Ergebnis | {count} Ergebnisse",
+    "tabs": {
+      "label": "Kategorien",
+      "all": "Alle"
+    }
+  },
+  "policies": {
+    "title": "Richtlinien",
+    "description": "Die rechtlichen Bedingungen, die für Ihren Einkauf bei uns gelten."
+  },
+  "filters": {
+    "title": "Filter",
+    "label": "Filter & Sortierung",
+    "description": "Filtern und sortieren Sie die Produkte.",
+    "applied": "Aktive Filter",
+    "close": "Filter schließen",
+    "clear": "Filter zurücksetzen",
+    "apply": "Anwenden",
+    "active": "Filter",
+    "remove": "Filter entfernen: {filter}",
     "price": {
-        "from": "von",
-        "to": "bis"
-    },
-    "product": {
-        "add": "Hinzufügen",
-        "choose": "Auswählen",
-        "selectOptions": "Optionen wählen",
-        "quantity": "Menge",
-        "options": {
-            "title": "Optionen auswählen",
-            "description": "Wählen Sie die Optionen, die Sie in den Warenkorb legen möchten."
-        },
-        "view": "Produkt ansehen",
-        "thumbnail": "{title} Vorschaubild",
-        "recommendations": "Das könnte Ihnen auch gefallen",
-        "soldOut": "Ausverkauft",
-        "unavailable": "Nicht verfügbar",
-        "giftCard": "Geschenkkarte",
-        "subscription": "Abo verfügbar",
-        "priceFrom": "Ab {price}",
-        "discount": "-{percentage}%",
-        "lowStock": "Nur noch {count} verfügbar | Nur noch {count} verfügbar"
+      "minimum": "Mindestpreis in {currency}",
+      "maximum": "Höchstpreis in {currency}",
+      "range": "{min} – {max}",
+      "from": "Ab {min}",
+      "upTo": "Bis {max}"
+    }
+  },
+  "home": {
+    "title": "Nuxt Shop Template",
+    "label": "Startseite",
+    "hero": {
+      "label": "Highlights",
+      "text": "Erstellt mit Nuxt UI und der Shopify Storefront API.",
+      "source": "Quellcode ansehen",
+      "shop": "Jetzt einkaufen",
+      "collections": "Kollektionen entdecken",
+      "customize": "{product} anpassen",
+      "product": "{product} ansehen"
     },
     "collection": {
-        "products": {
-            "notFound": "Keine Produkte gefunden."
-        },
-        "all": "Alle Kollektionen",
-        "description": "Entdecken Sie alle Kollektionen des Shops.",
-        "allProducts": {
-            "title": "Alle Produkte",
-            "description": "Entdecken Sie alle Produkte des Shops."
-        }
+      "shop": "{collection} entdecken"
     },
-    "policies": {
-        "title": "Richtlinien",
-        "description": "Die rechtlichen Bedingungen, die für Ihren Einkauf bei uns gelten.",
-        "empty": "Es wurden noch keine Richtlinien veröffentlicht."
-    },
-    "filters": {
-        "title": "Filter",
-        "clear": "Filter zurücksetzen",
-        "apply": "Anwenden",
-        "active": "Filter",
-        "remove": "Filter entfernen: {filter}",
-        "price": {
-            "minimum": "Mindestpreis in {currency}",
-            "maximum": "Höchstpreis in {currency}",
-            "range": "{min} – {max}",
-            "from": "Ab {min}",
-            "upTo": "Bis {max}"
-        }
-    },
-    "home": {
-        "title": "Nuxt Shopify Demo Store",
-        "label": "Startseite",
-        "description": "Dies ist ein Demo-Shop, der mit Nuxt 4 und der Shopify Storefront API erstellt wurde. Er zeigt, wie man einen voll funktionsfähigen E-Commerce-Storefront mit Nuxt UI erstellt.",
-        "products": {
-            "newest": "Neueste Produkte",
-            "bestsellers": "Bestseller"
-        }
-    },
-    "logo": "Logo des Nuxt Shopify Stores",
-    "seo": {
-        "description": "Willkommen in unserem Demo-Shop! Entdecken Sie unsere Kollektionen und finden Sie die perfekten Artikel für Sie. Genießen Sie ein nahtloses Einkaufserlebnis mit Nuxt und Shopify."
-    },
-    "error": {
-        "home": "Zurück zur Startseite",
-        "notFound": "Seite nicht gefunden",
-        "collection": "Kollektion nicht gefunden",
-        "product": "Produkt nicht gefunden",
-        "blog": "Blog nicht gefunden",
-        "article": "Artikel nicht gefunden",
-        "page": "Seite nicht gefunden",
-        "policy": "Richtlinie nicht gefunden"
-    },
-    "blogs": {
-        "title": "Blogs",
-        "description": "Geschichten und Neuigkeiten aus unserem Shop.",
-        "empty": "Es wurden noch keine Blogs veröffentlicht."
-    },
-    "sort": {
-        "label": "Sortieren nach",
-        "featured": "Empfohlen",
-        "bestSelling": "Meistverkauft",
-        "relevance": "Relevanz",
-        "titleAscending": "Alphabetisch, A–Z",
-        "titleDescending": "Alphabetisch, Z–A",
-        "priceAscending": "Preis, aufsteigend",
-        "priceDescending": "Preis, absteigend",
-        "createdAscending": "Datum, alt nach neu",
-        "createdDescending": "Datum, neu nach alt"
+    "products": {
+      "bestsellers": "Bestseller",
+      "description": "Die meistverkauften Produkte aus allen Kollektionen.",
+      "all": "Alle Produkte entdecken"
     }
+  },
+  "seo": {
+    "description": "Ein Shopify-Storefront-Template, gebaut mit Nuxt UI, mit Kollektionen, Suche mit Filtern, Warenkorb und Kundenkonten."
+  },
+  "error": {
+    "home": "Zurück zur Startseite",
+    "notFound": "Seite nicht gefunden",
+    "collection": "Kollektion nicht gefunden",
+    "product": "Produkt nicht gefunden",
+    "blog": "Blog nicht gefunden",
+    "article": "Artikel nicht gefunden",
+    "page": "Seite nicht gefunden",
+    "policy": "Richtlinie nicht gefunden",
+    "unknown": "Etwas ist schiefgelaufen",
+    "viewAll": "Alle ansehen"
+  },
+  "blogs": {
+    "title": "Blogs",
+    "description": "Geschichten und Neuigkeiten aus unserem Shop.",
+    "empty": "Es wurden noch keine Blogs veröffentlicht.",
+    "articles": "Keine Artikel | {count} Artikel | {count} Artikel",
+    "articlesMore": "{count}+ Artikel",
+    "noArticles": "Es wurden noch keine Artikel veröffentlicht.",
+    "read": "Lesen",
+    "readLabel": "Lesen: {title}"
+  },
+  "article": {
+    "more": "Mehr aus {blog}",
+    "viewAll": "Alle ansehen"
+  },
+  "sort": {
+    "label": "Sortieren nach",
+    "sortedBy": "Sortiert nach: {sort}",
+    "featured": "Empfohlen",
+    "bestSelling": "Meistverkauft",
+    "relevance": "Relevanz",
+    "titleAscending": "Alphabetisch, A–Z",
+    "titleDescending": "Alphabetisch, Z–A",
+    "priceAscending": "Preis, aufsteigend",
+    "priceDescending": "Preis, absteigend",
+    "createdAscending": "Datum, alt nach neu",
+    "createdDescending": "Datum, neu nach alt"
+  },
+  "header": {
+    "home": "Nuxt Shop Template, Startseite"
+  },
+  "megaMenu": {
+    "label": "Menü {title}",
+    "shopAll": "Alles aus {title}",
+    "allProducts": "Alle Produkte",
+    "allCollections": "Alle Kollektionen",
+    "allBlogs": "Alle Blogs",
+    "collection": "Kollektion",
+    "readArticle": "Artikel lesen"
+  }
 }

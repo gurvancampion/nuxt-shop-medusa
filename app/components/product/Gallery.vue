@@ -1,75 +1,85 @@
 <script setup lang="ts">
 const props = defineProps<{
   product: ProductFormFieldsFragment
-  thumbnails?: boolean
+  sizes?: string
 }>()
 
 const selection = useProduct()
 const carousel = useTemplateRef('carousel')
 
-const images = computed(() => flattenConnection(props.product.images))
-const media = computed(() => flattenConnection(props.product.media))
+const mediaUrl = (item: MediaFieldsFragment) => item.__typename === 'MediaImage'
+  ? item.image?.url
+  : item.previewImage?.url
 
-const sliderMedia = computed(() => {
-  const variantImage = selection.selectedVariant?.image
+// The variant image the page was loaded with goes first, so it shows before hydration and without JS.
+// The order then stays fixed for this product and later variant changes scroll to their slide.
+const leadUrl = ref(selection.selectedVariant?.image?.url)
 
-  if (!variantImage) return media.value
-
-  const rest = media.value.filter(item => (item.__typename === 'MediaImage'
-    ? item.image?.url
-    : item.previewImage?.url) !== variantImage.url)
-
-  const selected = media.value.find(item => item.__typename === 'MediaImage'
-    && item.image?.url === variantImage.url)
-
-  return selected ? [selected, ...rest] : media.value
+watch(() => props.product.id, () => {
+  leadUrl.value = selection.selectedVariant?.image?.url
 })
 
-watch(() => selection.selectedVariant?.id, () => carousel.value?.emblaApi?.scrollTo(0))
+const media = computed(() => {
+  const items = flattenConnection(props.product.media)
+  const lead = items.findIndex(item => mediaUrl(item) === leadUrl.value)
+
+  return lead > 0 ? [items[lead]!, ...items.slice(0, lead), ...items.slice(lead + 1)] : items
+})
+
+const variantIndex = computed(() => {
+  const url = selection.selectedVariant?.image?.url
+
+  return Math.max(0, url ? media.value.findIndex(item => mediaUrl(item) === url) : 0)
+})
+
+const startIndex = 0
+
+watch(variantIndex, index => carousel.value?.emblaApi?.scrollTo(index))
 </script>
 
 <template>
-  <div class="w-full">
+  <div class="group/gallery relative overflow-hidden bg-elevated">
     <UCarousel
-      v-if="sliderMedia.length > 1"
+      v-if="media.length > 1"
       ref="carousel"
       v-slot="{ item, index }"
-      :items="sliderMedia"
+      :items="media"
+      :start-index="startIndex"
+      :prev="carouselArrow"
+      :next="carouselArrow"
+      prev-icon="i-lucide-chevron-left"
+      next-icon="i-lucide-chevron-right"
       :ui="{
-        prev: 'left-3!',
-        next: 'right-3!'
+        root: 'size-full',
+        viewport: 'size-full',
+        container: 'h-full',
+        item: 'h-full bg-elevated',
+        prev: 'lg:opacity-0 lg:group-hover/gallery:opacity-100 lg:focus-visible:opacity-100',
+        next: 'lg:opacity-0 lg:group-hover/gallery:opacity-100 lg:focus-visible:opacity-100',
+        dots: 'bottom-7'
       }"
-      class="mb-6 lg:mb-8"
       arrows
+      dots
+      fade
       loop
     >
       <ProductMedia
         :media="item"
-        :loading="index === 0 ? 'eager' : 'lazy'"
-        :fetchpriority="index === 0 ? 'high' : 'low'"
+        :sizes="props.sizes"
+        :loading="index === startIndex ? 'eager' : 'lazy'"
+        :fetchpriority="index === startIndex ? 'high' : 'low'"
         :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
       />
     </UCarousel>
 
     <ProductMedia
-      v-else-if="sliderMedia[0]"
-      :media="sliderMedia[0]"
+      v-else-if="media[0]"
+      :media="media[0]"
+      :sizes="props.sizes"
       :title="props.product.title"
-      class="mb-6 lg:mb-8"
       loading="eager"
     />
 
-    <div
-      v-if="props.thumbnails && images.length > 1"
-      class="hidden lg:grid grid-cols-12 gap-8 mb-6 lg:mb-8"
-    >
-      <ProductImage
-        v-for="(image, index) in images"
-        :key="image.url"
-        :image="image ?? undefined"
-        :title="`${$t('product.thumbnail', { title: props.product.title })}${index !== 0 ? ` (${index})` : ''}`"
-        class="col-span-6"
-      />
-    </div>
+    <slot />
   </div>
 </template>

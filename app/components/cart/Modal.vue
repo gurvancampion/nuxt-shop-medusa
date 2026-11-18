@@ -24,57 +24,86 @@ watch(() => route.path, () => open.value = false)
 </script>
 
 <template>
-  <div class="relative">
-    <UButton
-      :to="localePath('/cart')"
-      icon="i-lucide-shopping-cart"
-      variant="ghost"
-      color="neutral"
-      :label="$t('cart.open')"
-      aria-haspopup="dialog"
-      :ui="{
-        label: 'sr-only',
-        base: 'px-1.5 lg:px-2'
-      }"
-      @click="openDrawer"
-    />
-
-    <UBadge
-      v-if="totalQuantity"
-      class="absolute font-bold rounded-full -top-1.5 -right-2 px-1.5 font-mono lg:text-xs lg:-right-3 lg:-top-2"
-      size="xs"
+  <UButton
+    :to="localePath('/cart')"
+    icon="i-lucide-shopping-bag"
+    color="neutral"
+    variant="ghost"
+    :aria-label="totalQuantity ? $t('cart.openCount', totalQuantity) : $t('cart.open')"
+    aria-haspopup="dialog"
+    class="h-10 gap-0 px-2.5 tabular-nums"
+    @click="openDrawer"
+  >
+    <!-- The count slides the button wider instead of jumping, then each new count blurs in over the old one -->
+    <Transition
+      enter-active-class="overflow-hidden transition-all duration-300 ease-out motion-reduce:transition-none"
+      enter-from-class="max-w-0 ps-0 opacity-0 blur-xs"
+      enter-to-class="max-w-8"
+      leave-active-class="overflow-hidden transition-all duration-200 ease-in motion-reduce:transition-none"
+      leave-from-class="max-w-8"
+      leave-to-class="max-w-0 ps-0 opacity-0 blur-xs"
     >
-      {{ totalQuantity }}
-    </UBadge>
-
-    <USlideover
-      v-model:open="open"
-      :title="$t('cart.title')"
-      :description="$t('cart.description')"
-      :ui="{ description: 'sr-only', body: 'flex flex-col' }"
-    >
-      <template #body>
-        <CartLines class="grow" />
-      </template>
-
-      <template #footer>
-        <div
-          v-if="hasLines"
-          class="flex flex-col gap-6 w-full"
+      <span
+        v-if="totalQuantity"
+        class="relative inline-flex justify-end ps-1.5"
+      >
+        <Transition
+          enter-active-class="transition duration-300 ease-out motion-reduce:transition-none"
+          enter-from-class="opacity-0 scale-50 blur-xs"
+          leave-active-class="absolute right-0 transition duration-200 ease-in motion-reduce:transition-none"
+          leave-to-class="opacity-0 scale-75 blur-xs"
         >
-          <CartDiscounts />
+          <span :key="totalQuantity">{{ totalQuantity }}</span>
+        </Transition>
+      </span>
+    </Transition>
+  </UButton>
 
-          <CartSummary />
+  <UDrawer
+    v-model:open="open"
+    direction="right"
+    :handle="false"
+    close
+    :description="$t('cart.description')"
+    :ui="{
+      content: 'sm:max-w-115',
+      header: 'h-(--ui-header-height) min-h-0 shrink-0 border-b border-default ps-6 pe-4',
+      title: 'flex items-center gap-2.5 text-xl',
+      description: 'sr-only',
+      body: 'flex flex-col overflow-y-auto',
+      footer: 'block shrink-0 border-t border-default pt-5 px-6 pb-6'
+    }"
+  >
+    <template #title>
+      {{ $t('cart.title') }}
 
-          <UButton
-            :to="localePath('/cart')"
-            variant="link"
-            color="neutral"
-            class="self-center"
-            :label="$t('cart.view')"
-          />
-        </div>
-      </template>
-    </USlideover>
-  </div>
+      <UBadge
+        color="neutral"
+        variant="soft"
+        :label="String(totalQuantity)"
+        class="justify-center min-w-6 px-1.75 tabular-nums"
+      />
+    </template>
+
+    <template #body>
+      <CartLines class="grow" />
+    </template>
+
+    <template
+      v-if="hasLines"
+      #footer
+    >
+      <CartDiscounts />
+
+      <CartSummary class="mt-5">
+        <UButton
+          :to="localePath('/cart')"
+          color="neutral"
+          variant="soft"
+          size="xl"
+          :label="$t('cart.view')"
+        />
+      </CartSummary>
+    </template>
+  </UDrawer>
 </template>
