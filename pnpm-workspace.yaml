@@ -7,3 +7,6 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@nuxtjs/shopify'
+
+overrides:
+  '@nuxt/devtools': ^4.2.0
