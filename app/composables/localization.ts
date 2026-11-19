@@ -61,7 +61,10 @@ const useLocalizations = async () => {
   `, {
     variables: params,
     transform: data => data?.localization,
-    cache: 'long'
+    cache: 'long',
+    // The footer and the market selector both call this while the page renders. The second call would otherwise abort
+    // the first request, and Node 26 can hang on an HTTP/2 stream aborted mid-request until the function runs out of memory
+    dedupe: 'defer'
   })
 
   return localization
