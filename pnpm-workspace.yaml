@@ -10,6 +10,3 @@ minimumReleaseAgeExclude:
 
 overrides:
   '@nuxt/devtools': ^4.2.0
-
-patchedDependencies:
-  '@nuxtjs/shopify@2.1.0': patches/@nuxtjs__shopify@2.1.0.patch

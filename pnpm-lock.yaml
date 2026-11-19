@@ -174,9 +174,6 @@ settings:
 overrides:
   '@nuxt/devtools': ^4.2.0
 
-patchedDependencies:
-  '@nuxtjs/shopify@2.1.0': cacf2307ebbe2262e3b9c7b795141ac0e31245df55e80fec53be82fe82e231b3
-
 importers:
 
   .:
@@ -206,8 +203,8 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2(@nuxt/schema@4.6.4)(confbox@0.2.4)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.6.4(e02384bc5b62f50674151f5a36dbeb8f))(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8))(vue@3.5.45(typescript@6.0.3))(zod@4.6.7)
       '@nuxtjs/shopify':
-        specifier: ^2.1.0
-        version: 2.1.0(patch_hash=cacf2307ebbe2262e3b9c7b795141ac0e31245df55e80fec53be82fe82e231b3)(@nuxt/schema@4.6.4)(@shopify/hydrogen@2026.10.3(graphql@16.15.0)(typescript@6.0.3)(vite@8.3.8)(vue@3.5.45(typescript@6.0.3)))(@types/node@26.6.6)(bare-buffer@3.7.2)(confbox@0.2.4)(crossws@0.4.17(srvx@1.0.8))(db0@0.3.4)(dotenv@17.4.2)(giget@3.3.1)(graphql-yoga@6.1.0(graphql@16.15.0))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(srvx@1.0.8)(supports-color@10.2.2)(typescript@6.0.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8))(vite@8.3.8)(vue@3.5.45(typescript@6.0.3))
+        specifier: ^2.1.2
+        version: 2.1.2(@nuxt/schema@4.6.4)(@shopify/hydrogen@2026.10.3(graphql@16.15.0)(typescript@6.0.3)(vite@8.3.8)(vue@3.5.45(typescript@6.0.3)))(@types/node@26.6.6)(bare-buffer@3.7.2)(confbox@0.2.4)(crossws@0.4.17(srvx@1.0.8))(db0@0.3.4)(dotenv@17.4.2)(giget@3.3.1)(graphql-yoga@6.1.0(graphql@16.15.0))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(srvx@1.0.8)(supports-color@10.2.2)(typescript@6.0.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8))(vite@8.3.8)(vue@3.5.45(typescript@6.0.3))
       '@nuxtjs/sitemap':
         specifier: ^9.1.0
         version: 9.1.0(@nuxt/schema@4.6.4)(@oxc-project/types@0.156.0)(confbox@0.2.4)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.6.4(e02384bc5b62f50674151f5a36dbeb8f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8))(vue@3.5.45(typescript@6.0.3))(zod@4.6.7)
@@ -2451,8 +2448,8 @@ packages:
       zod:
         optional: true
 
-  '@nuxtjs/shopify@2.1.0':
-    resolution: {integrity: sha512-mv5sWdEr0z2n0CdkZrcTGBf5H325DnvZQEo8SFvVl2Jw5lysOxcUtVypY3Wbamz7Q5wlEnjY4e9hPVDVUKIxQw==}
+  '@nuxtjs/shopify@2.1.2':
+    resolution: {integrity: sha512-GG/moiItFWRBN0FZ3lLesRV3dPbSsjoT98e8ri2LEh8wxjiEzbpgVxu9oxPnrvOVlkhIvDPSglDwrKvEfz4p0g==}
     engines: {node: ^22.19.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
@@ -10385,7 +10382,7 @@ snapshots:
       - unplugin
       - vue
 
-  '@nuxtjs/shopify@2.1.0(patch_hash=cacf2307ebbe2262e3b9c7b795141ac0e31245df55e80fec53be82fe82e231b3)(@nuxt/schema@4.6.4)(@shopify/hydrogen@2026.10.3(graphql@16.15.0)(typescript@6.0.3)(vite@8.3.8)(vue@3.5.45(typescript@6.0.3)))(@types/node@26.6.6)(bare-buffer@3.7.2)(confbox@0.2.4)(crossws@0.4.17(srvx@1.0.8))(db0@0.3.4)(dotenv@17.4.2)(giget@3.3.1)(graphql-yoga@6.1.0(graphql@16.15.0))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(srvx@1.0.8)(supports-color@10.2.2)(typescript@6.0.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8))(vite@8.3.8)(vue@3.5.45(typescript@6.0.3))':
+  '@nuxtjs/shopify@2.1.2(@nuxt/schema@4.6.4)(@shopify/hydrogen@2026.10.3(graphql@16.15.0)(typescript@6.0.3)(vite@8.3.8)(vue@3.5.45(typescript@6.0.3)))(@types/node@26.6.6)(bare-buffer@3.7.2)(confbox@0.2.4)(crossws@0.4.17(srvx@1.0.8))(db0@0.3.4)(dotenv@17.4.2)(giget@3.3.1)(graphql-yoga@6.1.0(graphql@16.15.0))(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(srvx@1.0.8)(supports-color@10.2.2)(typescript@6.0.3)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.3)(vite@8.3.8))(vite@8.3.8)(vue@3.5.45(typescript@6.0.3))':
     dependencies:
       '@graphql-codegen/cli': 8.0.0(@types/node@26.6.6)(crossws@0.4.17(srvx@1.0.8))(graphql@16.15.0)(typescript@6.0.3)
       '@graphql-codegen/introspection': 7.0.0(graphql@16.15.0)

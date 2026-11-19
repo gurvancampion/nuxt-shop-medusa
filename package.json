@@ -20,7 +20,7 @@
     "@nuxtjs/critters": "^0.10.1",
     "@nuxtjs/i18n": "^10.6.0",
     "@nuxtjs/robots": "^7.0.2",
-    "@nuxtjs/shopify": "^2.1.0",
+    "@nuxtjs/shopify": "^2.1.2",
     "@nuxtjs/sitemap": "^9.1.0",
     "@shopify/hydrogen": "^2026.10.3",
     "node-html-markdown": "^2.0.0",
