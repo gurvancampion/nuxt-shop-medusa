@@ -24,7 +24,6 @@ const columns = computed<FooterColumn[]>(() => [{
   label: t('footer.shop'),
   children: [
     { label: t('footer.links.allProducts'), to: localePath('/collections/all') },
-    { label: t('footer.links.collections'), to: localePath('/collections') },
     { label: t('footer.links.blogs'), to: localePath('/blogs') },
     { label: t('footer.links.search'), to: localePath('/search') }
   ]

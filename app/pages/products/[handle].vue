@@ -67,7 +67,7 @@ const from = ref<{ handle: string, type?: string }>()
 
 const readReferrer = () => {
   const back = router.options.history.state.back
-  const base = `${localePath('/collections')}/`
+  const base = localePath('/collections/all').replace(/all$/, '')
   const [collection, type] = typeof back === 'string' && back.startsWith(base)
     ? back.slice(base.length).split(/[?#]/)[0]!.split('/')
     : []

@@ -25,8 +25,8 @@ export const departmentHandles = (menu?: MenuItem[] | null) =>
  * nor listed in `shopify.collection.hidden`. A product belongs to one when it is tagged with its handle,
  * the way mock.shop tags its catalog.
  */
-export const useCollectionTypes = (
-  collections: MaybeRefOrGetter<CollectionLink[] | null | undefined>,
+export const useCollectionTypes = <T extends CollectionLink>(
+  collections: MaybeRefOrGetter<T[] | null | undefined>,
   menu: MaybeRefOrGetter<MenuItem[] | null | undefined>
 ) => {
   const { shopify: { collection: { hidden } } } = useAppConfig()
@@ -36,6 +36,18 @@ export const useCollectionTypes = (
 
     return (toValue(collections) ?? []).filter(collection => !departments.has(collection.handle) && !hidden.includes(collection.handle))
   })
+}
+
+/**
+ * Collections in the order of the sub-items the merchant nested under the Collections item of the main menu,
+ * the others after them in the order of the API, which has no manual sort
+ */
+export const sortByMenu = <T extends CollectionLink>(collections: T[], menu?: MenuItem[] | null) => {
+  const order = menu?.find(item => item.kind === 'collections')?.children.flatMap(child => child.kind === 'collection' && child.handle ? [child.handle] : []) ?? []
+
+  const rank = (collection: T) => order.includes(collection.handle) ? order.indexOf(collection.handle) : order.length
+
+  return [...collections].sort((a, b) => rank(a) - rank(b))
 }
 
 /**

@@ -81,7 +81,7 @@ const lg = computed(() => props.size === 'lg')
       :description="$t('cart.empty')"
       :actions="[{
         label: $t('cart.continue'),
-        to: localePath('/collections'),
+        to: localePath('/collections/all'),
         color: 'neutral',
         variant: 'soft',
         size: 'xl',

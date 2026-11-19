@@ -7,7 +7,6 @@
       "github": "GitHub",
       "templates": "Templates",
       "allProducts": "All products",
-      "collections": "Collections",
       "blogs": "Blogs",
       "search": "Search"
     },
@@ -237,8 +236,6 @@
     "products": {
       "notFound": "No products found."
     },
-    "all": "Collections",
-    "description": "Browse every collection in the store.",
     "allProducts": {
       "title": "All products",
       "description": "Browse every product in the store."
@@ -279,7 +276,6 @@
       "text": "Built with Nuxt UI and the Shopify Storefront API.",
       "source": "View the source",
       "shop": "Shop Now",
-      "collections": "Explore Collections",
       "customize": "Customize the {product}",
       "product": "Shop the {product}"
     },
@@ -341,7 +337,6 @@
     "label": "{title} menu",
     "shopAll": "Shop all {title}",
     "allProducts": "All products",
-    "allCollections": "All collections",
     "allBlogs": "All blogs",
     "collection": "Collection",
     "readArticle": "Read article"

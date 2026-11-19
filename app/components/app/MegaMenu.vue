@@ -12,7 +12,8 @@ const route = useRoute()
 const hasPanel = (item: MenuItem) => item.kind !== 'link' || item.children.length > 0
 
 const navigation = computed(() => props.items.map((item, index) => {
-  const link = { label: item.label, to: item.to, value: `menu-${index}`, menu: item }
+  // The collection list has no page, so its item only opens the panel
+  const link = { label: item.label, to: item.kind === 'collections' ? undefined : item.to, value: `menu-${index}`, menu: item }
 
   return hasPanel(item) ? { ...link, slot: 'panel' as const } : link
 }))
@@ -47,6 +48,7 @@ watch(() => route.fullPath, () => {
       <LazyAppMegaMenuCollections
         v-else-if="item.menu.kind === 'collections'"
         :item="item.menu"
+        :menu="props.items"
       />
 
       <LazyAppMegaMenuArticles

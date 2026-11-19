@@ -20,16 +20,17 @@ const props = defineProps<{
       class="block overflow-hidden rounded-lg bg-elevated"
       :class="props.wide ? 'h-[calc((100cqw-4rem)/4)]' : 'aspect-4/3'"
     >
+      <!-- Cropped a bit above center, where portrait collection images usually have a face -->
       <NuxtImg
         v-if="props.image"
         provider="shopify"
         :src="props.image.url"
         alt=""
-        :width="480"
-        :height="360"
-        sizes="320px"
+        :width="props.image.width ?? undefined"
+        :height="props.image.height ?? undefined"
+        :sizes="props.wide ? '400px' : '256px'"
         class="size-full transition-transform duration-500 ease-soft group-hover:scale-104"
-        :class="props.contain || props.wide ? 'object-contain' : 'object-cover'"
+        :class="props.contain ? 'object-contain' : 'object-cover object-[50%_30%]'"
       />
     </NuxtLink>
 

@@ -66,8 +66,7 @@ const slides = computed<HomeSlide[]>(() => {
     text: t('home.hero.text'),
     link: { label: t('home.hero.source'), to: 'https://github.com/nuxt-ui-templates/shop' },
     image: intro?.image ?? undefined,
-    primary: { label: t('home.hero.shop'), to: localePath('/collections/all') },
-    secondary: { label: t('home.hero.collections'), to: localePath('/collections') }
+    primary: { label: t('home.hero.shop'), to: localePath('/collections/all') }
   }]
 
   // Each following slide features a collection and its first product

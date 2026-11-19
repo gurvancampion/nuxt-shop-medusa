@@ -8,9 +8,10 @@ const localePath = useLocalePath()
 // The value of the open mega menu item, empty when it is closed
 const active = ref('')
 
+// The collection list has no page, so with sub-items its label only opens them
 const toNavigation = (item: MenuItem): NavigationMenuItem => ({
   label: item.label,
-  to: item.to,
+  to: item.kind === 'collections' && item.children.length ? undefined : item.to,
   children: item.children.length ? item.children.map(toNavigation) : undefined
 })
 

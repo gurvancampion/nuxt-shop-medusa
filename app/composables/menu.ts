@@ -10,7 +10,7 @@ type RawMenuItem = MenuItemFieldsFragment & { items?: RawMenuItem[] }
  * What a menu item points to, so the mega menu knows which panel to render:
  * - `collection`: a single collection (`/collections/:handle`)
  * - `products`: every product (`/collections/all`)
- * - `collections`: the collection list (`/collections`)
+ * - `collections`: the collection list (`/collections`), which has no page and only opens its panel
  * - `blog`: a blog (`/blogs/:handle`)
  * - `link`: anything else, rendered as a plain link or a list of its sub-items
  */
@@ -74,10 +74,15 @@ export const useMenu = async (handle: string) => {
     if (resource) to = localePath(resource)
     else if (path) to = router.resolve(path).matched.length ? localePath(path) : path
 
+    const target = classify(path)
+
+    // Without a page of its own, the collection list falls back to every product, like `server/middleware/collections.ts`
+    if (target.kind === 'collections') to = localePath('/collections/all')
+
     return {
       label: item.title,
       to,
-      ...classify(path),
+      ...target,
       children: item.items?.map(child => toItem(child, shopHost)) ?? []
     }
   }
