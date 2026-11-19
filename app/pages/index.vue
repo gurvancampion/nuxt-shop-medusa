@@ -39,27 +39,45 @@ const { data } = await useStorefrontData(localizedKey('home'), `#graphql
   }
 `, {
   variables: localization,
-  transform: data => ({
+  // The payload only keeps what the slides and panels show, not every option value of each collection's first product
+  transform: (data) => {
     // Only collections with an image can fill a slide or a panel
-    collections: data.collections.nodes.filter(collection => collection.image),
-    bestsellers: flattenConnection(data.products)
-  }),
+    const collections = data.collections.nodes.flatMap(({ products, ...collection }) => {
+      if (!collection.image) return []
+
+      const product = products.nodes[0]
+
+      return [{
+        id: collection.id,
+        title: collection.title,
+        handle: collection.handle,
+        image: collection.image,
+        // The first sentence of a collection description, short enough for a tagline
+        tagline: (collection.seo.description || collection.description).split(/(?<=[.!?])\s/)[0],
+        product: product && {
+          handle: product.handle,
+          title: product.title,
+          customizable: product.options.some(option => option.optionValues.length > 1)
+        }
+      }]
+    })
+
+    const ratio = (collection: typeof collections[number]) => (collection.image.width ?? 1) / (collection.image.height ?? 1)
+
+    // The widest images suit the full-bleed hero best, the remaining collections fill the panels
+    const hero = [...collections].sort((a, b) => ratio(b) - ratio(a)).slice(0, 4)
+
+    return {
+      hero,
+      panels: collections.filter(collection => !hero.includes(collection)).slice(0, 4),
+      bestsellers: flattenConnection(data.products)
+    }
+  },
   cache: 'long'
 })
 
-type HomeCollection = NonNullable<typeof data.value>['collections'][number]
-
-// The first sentence of a collection description, short enough for a tagline
-const tagline = (collection: HomeCollection) => (collection.seo.description || collection.description).split(/(?<=[.!?])\s/)[0]
-
-const ratio = (collection: HomeCollection) => (collection.image?.width ?? 1) / (collection.image?.height ?? 1)
-
-// The widest images suit the full-bleed hero best, the remaining collections fill the panels
-const hero = computed(() => [...data.value?.collections ?? []].sort((a, b) => ratio(b) - ratio(a)).slice(0, 4))
-const panels = computed(() => (data.value?.collections ?? []).filter(collection => !hero.value.includes(collection)).slice(0, 4))
-
 const slides = computed<HomeSlide[]>(() => {
-  const [intro, ...featured] = hero.value
+  const [intro, ...featured] = data.value?.hero ?? []
 
   const slides: HomeSlide[] = [{
     title: t('home.title'),
@@ -70,17 +88,14 @@ const slides = computed<HomeSlide[]>(() => {
   }]
 
   // Each following slide features a collection and its first product
-  for (const collection of featured) {
-    const product = collection.products.nodes[0]
-    const customizable = product?.options.some(option => option.optionValues.length > 1)
-
+  for (const { product, ...collection } of featured) {
     slides.push({
       title: collection.title,
-      text: tagline(collection),
-      image: collection.image ?? undefined,
+      text: collection.tagline,
+      image: collection.image,
       primary: { label: t('home.collection.shop', { collection: collection.title }), to: localePath(`/collections/${collection.handle}`) },
       secondary: product
-        ? { label: t(customizable ? 'home.hero.customize' : 'home.hero.product', { product: product.title }), to: localePath(`/products/${product.handle}`) }
+        ? { label: t(product.customizable ? 'home.hero.customize' : 'home.hero.product', { product: product.title }), to: localePath(`/products/${product.handle}`) }
         : undefined
     })
   }
@@ -89,7 +104,7 @@ const slides = computed<HomeSlide[]>(() => {
 })
 
 // The board shows the panels as two pairs, one on each side of the bestsellers
-const pairs = computed(() => [panels.value.slice(0, 2), panels.value.slice(2, 4)])
+const pairs = computed(() => [data.value?.panels.slice(0, 2), data.value?.panels.slice(2, 4)])
 </script>
 
 <template>
@@ -110,7 +125,7 @@ const pairs = computed(() => [panels.value.slice(0, 2), panels.value.slice(2, 4)
         :key="collection.id"
         hydrate-on-visible
         :title="collection.title"
-        :text="tagline(collection)"
+        :text="collection.tagline"
         :image="collection.image"
         :to="localePath(`/collections/${collection.handle}`)"
         :label="$t('home.collection.shop', { collection: collection.title })"
@@ -166,7 +181,7 @@ const pairs = computed(() => [panels.value.slice(0, 2), panels.value.slice(2, 4)
         :key="collection.id"
         hydrate-on-visible
         :title="collection.title"
-        :text="tagline(collection)"
+        :text="collection.tagline"
         :image="collection.image"
         :to="localePath(`/collections/${collection.handle}`)"
         :label="$t('home.collection.shop', { collection: collection.title })"

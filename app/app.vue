@@ -35,7 +35,9 @@ useHead({
 
   link: () => localeHead.value.link,
 
-  meta: () => localeHead.value.meta
+  // `og:locale:alternate` lists locales served from the same URL, each market has its own URL and `hreflang` link
+  // instead. Skipping it drops 44 tags from every page
+  meta: () => localeHead.value.meta?.filter(meta => meta.property !== 'og:locale:alternate')
 })
 
 // The same preview as the other templates, hosted with theirs on ui.nuxt.com. Pages with their own image replace it
@@ -62,6 +64,9 @@ useJsonLd('site', () => [{
   'name': shopName,
   'url': absolute(localePath('/')),
   'inLanguage': localeProperties.value.language,
+  // What the store is built with, which agents pair with its name when they search for it. Each term appears on the
+  // homepage, in the hero or the footer
+  'keywords': ['Shopify storefront', 'Nuxt UI', 'Nuxt Shop Template', 'Shopify Storefront API', 'Nuxt'],
   'publisher': { '@id': absolute('/#organization') },
   'potentialAction': {
     '@type': 'SearchAction',
