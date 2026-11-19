@@ -31,7 +31,9 @@ if (type.value && (!typeCollection.value || type.value === handle.value)) {
   })
 }
 
-const { data, error, status } = await useAsyncData(localizedKey('collection', handle, type), () => loadCollection(storefront, {
+const key = localizedKey('collection', handle, type)
+
+const { data, error, status } = await useAsyncData(key, () => loadCollection(storefront, {
   handle: handle.value,
   type: type.value,
   search: search.value,
@@ -58,13 +60,19 @@ if (!data.value?.collection) {
 }
 
 const collection = computed(() => data.value?.collection)
-const products = computed(() => flattenConnection(collection.value?.products))
+
+const { nodes: products, pageInfo, loading: loadingPage } = useLoadMore({
+  scope: key,
+  search: () => data.value?.dataSearch,
+  nodes: () => flattenConnection(collection.value?.products),
+  pageInfo: () => collection.value?.products.pageInfo
+})
 
 const count = computed(() => data.value && getResultCount({
   dataSearch: data.value.dataSearch,
   // Filter counts describe the whole collection when the type was picked out here
   filters: data.value.clientFiltered ? undefined : collection.value?.products.filters,
-  pageInfo: collection.value?.products.pageInfo,
+  pageInfo: pageInfo.value,
   length: products.value.length
 }))
 
@@ -135,8 +143,9 @@ useJsonLd('collection', () => {
     >
       <CollectionProducts
         :products="products"
-        :page-info="collection.products.pageInfo"
+        :page-info="pageInfo"
         :pending="status === 'pending'"
+        :loading-page="loadingPage"
       />
     </CollectionBrowser>
 

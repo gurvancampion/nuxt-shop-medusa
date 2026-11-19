@@ -10,7 +10,9 @@ const storefront = useStorefront()
 const search = useRouteSearch()
 const { t } = useI18n()
 
-const { data, error, status } = await useAsyncData(localizedKey('search'), async () => {
+const key = localizedKey('search')
+
+const { data, error, status } = await useAsyncData(key, async () => {
   const dataSearch = search.value
   const params = new URLSearchParams(dataSearch)
   const term = params.get('q')?.trim() ?? ''
@@ -101,7 +103,12 @@ watch(error, (value) => {
 
 const term = computed(() => data.value?.term ?? '')
 const results = computed(() => data.value?.results)
-const products = computed(() => results.value?.nodes.filter(node => node.__typename === 'Product') ?? [])
+const { nodes: products, pageInfo, loading: loadingPage } = useLoadMore({
+  scope: key,
+  search: () => data.value?.dataSearch,
+  nodes: () => results.value?.nodes.filter(node => node.__typename === 'Product') ?? [],
+  pageInfo: () => results.value?.pageInfo
+})
 
 const defaultSort = getSortByValue('RELEVANCE', false)
 
@@ -172,8 +179,9 @@ usePageSeo({
     >
       <CollectionProducts
         :products="products"
-        :page-info="results.pageInfo"
+        :page-info="pageInfo"
         :pending="status === 'pending'"
+        :loading-page="loadingPage"
       />
     </CollectionBrowser>
 

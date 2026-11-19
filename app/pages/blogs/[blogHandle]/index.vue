@@ -11,64 +11,77 @@ const handle = computed(() => route.params.blogHandle as string)
 
 const perPage = 10
 
-const after = computed(() => typeof route.query.after === 'string' ? route.query.after : undefined)
-const before = computed(() => typeof route.query.before === 'string' ? route.query.before : undefined)
-
 const { params: localization } = useLocalization()
+const storefront = useStorefront()
+const search = useRouteSearch()
 
-const { data: blog, error, status } = await useStorefrontData(localizedKey('blog', handle, before, after), `#graphql
-  query FetchBlog(
-    $handle: String!,
-    $first: Int,
-    $last: Int,
-    $after: String,
-    $before: String,
-    $language: LanguageCode,
-    $country: CountryCode
-  )
-  @inContext(language: $language, country: $country) {
-    blog(handle: $handle) {
-      id
-      title
-      seo {
+const key = localizedKey('blog', handle)
+
+const { data, error, status } = await useAsyncData(key, async () => {
+  const dataSearch = search.value
+  const params = new URLSearchParams(dataSearch)
+  const before = params.get('before')
+
+  const { data } = await storefront.request(`#graphql
+    query FetchBlog(
+      $handle: String!,
+      $first: Int,
+      $last: Int,
+      $after: String,
+      $before: String,
+      $language: LanguageCode,
+      $country: CountryCode
+    )
+    @inContext(language: $language, country: $country) {
+      blog(handle: $handle) {
+        id
         title
-        description
-      }
-      articles(
-        first: $first,
-        last: $last,
-        after: $after,
-        before: $before,
-        sortKey: PUBLISHED_AT,
-        reverse: true
-      ) {
-        pageInfo {
-          hasNextPage
-          hasPreviousPage
-          startCursor
-          endCursor
-        }
-        nodes {
-          id
+        seo {
           title
-          handle
-          excerpt
-          publishedAt
-          authorV2 {
-            name
+          description
+        }
+        articles(
+          first: $first,
+          last: $last,
+          after: $after,
+          before: $before,
+          sortKey: PUBLISHED_AT,
+          reverse: true
+        ) {
+          pageInfo {
+            hasNextPage
+            hasPreviousPage
+            startCursor
+            endCursor
+          }
+          nodes {
+            id
+            title
+            handle
+            excerpt
+            publishedAt
+            authorV2 {
+              name
+            }
           }
         }
       }
     }
+  `, {
+    variables: {
+      handle: handle.value,
+      ...(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined }),
+      ...localization.value
+    },
+    cache: 'long'
+  })
+
+  return {
+    dataSearch,
+    blog: data?.blog
   }
-`, {
-  variables: computed(() => ({
-    handle: handle.value,
-    ...(before.value ? { last: perPage, before: before.value } : { first: perPage, after: after.value }),
-    ...localization.value
-  })),
-  transform: data => data?.blog,
-  cache: 'long'
+}, {
+  watch: [search]
 })
 
 if (error.value) throw toQueryError(error.value)
@@ -77,6 +90,8 @@ if (error.value) throw toQueryError(error.value)
 watch(error, (value) => {
   if (value) showError(toQueryError(value))
 })
+
+const blog = computed(() => data.value?.blog)
 
 if (!blog.value) {
   throw createError({
@@ -87,8 +102,16 @@ if (!blog.value) {
   })
 }
 
-const articles = computed(() => blog.value?.articles.nodes ?? [])
-const pageInfo = computed(() => blog.value?.articles.pageInfo)
+const { nodes: articles, pageInfo, loading: loadingPage } = useLoadMore({
+  scope: key,
+  search: () => data.value?.dataSearch,
+  nodes: () => blog.value?.articles.nodes ?? [],
+  pageInfo: () => blog.value?.articles.pageInfo
+})
+
+const list = useTemplateRef('list')
+
+useScrollAnchor(list, () => articles.value.map(article => article.id))
 
 // The total is only known when every article fits on one page
 const count = computed(() => pageInfo.value && !pageInfo.value.hasNextPage && !pageInfo.value.hasPreviousPage
@@ -124,6 +147,8 @@ usePageSeo({
       >
         <UButton
           :to="pagePath('before', pageInfo.startCursor)"
+          replace
+          :loading="loadingPage === 'previous'"
           color="neutral"
           variant="soft"
           size="xl"
@@ -135,8 +160,9 @@ usePageSeo({
 
       <div
         v-if="articles.length"
+        ref="list"
         class="border-b border-default transition-opacity"
-        :class="{ 'opacity-50': status === 'pending' }"
+        :class="{ 'opacity-50': status === 'pending' && !loadingPage }"
         :aria-busy="status === 'pending'"
       >
         <article
@@ -189,6 +215,8 @@ usePageSeo({
       >
         <UButton
           :to="pagePath('after', pageInfo.endCursor)"
+          replace
+          :loading="loadingPage === 'next'"
           color="neutral"
           variant="soft"
           size="xl"

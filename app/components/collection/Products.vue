@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { PageInfo } from '#shopify/storefront'
-
 import { useCollection } from '@shopify/hydrogen/vue'
 
 const props = defineProps<{
   products: ProductFieldsFragment[]
-  pageInfo?: Pick<PageInfo, 'hasNextPage' | 'hasPreviousPage' | 'startCursor' | 'endCursor'>
+  pageInfo?: PageCursors
   pending?: boolean
+  /** The page being added to the grid, see `useLoadMore` */
+  loadingPage?: 'next' | 'previous'
 }>()
 
 const route = useRoute()
@@ -14,13 +14,8 @@ const search = useRouteSearch()
 
 const filtering = useCollection(state => state.status === 'loading')
 
-const loading = computed(() => filtering.value || props.pending)
-
-const pageCursor = computed(() => {
-  const params = new URLSearchParams(search.value)
-
-  return params.get('after') ?? params.get('before')
-})
+// Loading more keeps the grid as it is, only its button shows the wait
+const loading = computed(() => filtering.value || (props.pending && !props.loadingPage))
 
 const pagePath = (cursor: 'after' | 'before', value?: string | null) => {
   const params = new URLSearchParams(search.value)
@@ -35,20 +30,19 @@ const pagePath = (cursor: 'after' | 'before', value?: string | null) => {
 
 const grid = useTemplateRef('grid')
 
-watch(pageCursor, () => grid.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+useScrollAnchor(grid, () => props.products.map(product => product.id))
 </script>
 
 <template>
-  <div
-    ref="grid"
-    class="scroll-mt-[calc(var(--ui-header-height)+2rem)]"
-  >
+  <div>
     <div
       v-if="pageInfo?.hasPreviousPage"
       class="mb-12 flex justify-center"
     >
       <UButton
         :to="pagePath('before', pageInfo.startCursor)"
+        replace
+        :loading="loadingPage === 'previous'"
         color="neutral"
         variant="soft"
         size="xl"
@@ -67,6 +61,7 @@ watch(pageCursor, () => grid.value?.scrollIntoView({ behavior: 'smooth', block: 
 
     <div
       v-if="products.length"
+      ref="grid"
       class="grid grid-cols-2 gap-x-5 gap-y-12 transition-opacity lg:grid-cols-4"
       :class="{ 'opacity-50': loading }"
       :aria-busy="loading"
@@ -93,6 +88,8 @@ watch(pageCursor, () => grid.value?.scrollIntoView({ behavior: 'smooth', block: 
     >
       <UButton
         :to="pagePath('after', pageInfo.endCursor)"
+        replace
+        :loading="loadingPage === 'next'"
         color="neutral"
         variant="soft"
         size="xl"

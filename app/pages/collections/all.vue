@@ -7,7 +7,9 @@ const storefront = useStorefront()
 const search = useRouteSearch()
 const { t } = useI18n()
 
-const { data, error, status } = await useAsyncData(localizedKey('collection', 'all'), () => loadAllProducts(storefront, {
+const key = localizedKey('collection', 'all')
+
+const { data, error, status } = await useAsyncData(key, () => loadAllProducts(storefront, {
   search: search.value,
   perPage,
   localization: localization.value
@@ -22,11 +24,16 @@ watch(error, (value) => {
   if (value) showError(toQueryError(value))
 })
 
-const products = computed(() => flattenConnection(data.value?.products))
+const { nodes: products, pageInfo, loading: loadingPage } = useLoadMore({
+  scope: key,
+  search: () => data.value?.dataSearch,
+  nodes: () => flattenConnection(data.value?.products),
+  pageInfo: () => data.value?.products?.pageInfo
+})
 
 const count = computed(() => data.value && getResultCount({
   dataSearch: data.value.dataSearch,
-  pageInfo: data.value.products?.pageInfo,
+  pageInfo: pageInfo.value,
   length: products.value.length
 }))
 
@@ -77,8 +84,9 @@ useJsonLd('collection', () => ({
     >
       <CollectionProducts
         :products="products"
-        :page-info="data.products?.pageInfo"
+        :page-info="pageInfo"
         :pending="status === 'pending'"
+        :loading-page="loadingPage"
       />
     </CollectionBrowser>
   </UContainer>
