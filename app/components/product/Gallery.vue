@@ -5,30 +5,34 @@ const props = defineProps<{
 }>()
 
 const selection = useProduct()
-const carousel = useTemplateRef('carousel')
 
-// The variant image the page was loaded with goes first, so it shows before hydration and without JS.
-// The order then stays fixed for this product and later variant changes scroll to their slide.
-const leadUrl = ref(selection.selectedVariant?.image?.url)
+// The image of the selected variant, kept while a selection doesn't resolve to a variant
+const variantUrl = ref(selection.selectedVariant?.image?.url)
 
-watch(() => props.product.id, () => {
-  leadUrl.value = selection.selectedVariant?.image?.url
+watch(() => selection.selectedVariant, (variant) => {
+  if (variant) variantUrl.value = variant.image?.url ?? undefined
 })
 
+const allMedia = computed(() => flattenConnection(props.product.media))
+
+// The images of the variants the options lead to, one per color for instance
+const variantUrls = computed(() => new Set([variantUrl.value, ...selection.options.flatMap(option => option.values.map(value => value.variant?.image?.url))].filter(Boolean)))
+
+// Stores lay out a product's media by variant: each variant image comes first, followed by the other photos of that
+// variant, like its back and a detail, up to the next variant image. The gallery only shows the run of the selected
+// variant, so picking another size keeps the photos of the same color. Media before the first variant image belong to
+// every variant, and a product without variant images shows all of its media
 const media = computed(() => {
-  const items = flattenConnection(props.product.media)
-  const lead = items.findIndex(item => mediaUrl(item) === leadUrl.value)
+  const items = allMedia.value
+  const start = items.findIndex(item => mediaUrl(item) === variantUrl.value)
 
-  return lead > 0 ? [items[lead]!, ...items.slice(0, lead), ...items.slice(lead + 1)] : items
+  if (start < 0) return items
+
+  const end = items.findIndex((item, index) => index > start && variantUrls.value.has(mediaUrl(item)))
+  const shared = items.findIndex(item => variantUrls.value.has(mediaUrl(item)))
+
+  return [...items.slice(start, end < 0 ? undefined : end), ...items.slice(0, shared)]
 })
-
-const variantIndex = computed(() => {
-  const url = selection.selectedVariant?.image?.url
-
-  return Math.max(0, url ? media.value.findIndex(item => mediaUrl(item) === url) : 0)
-})
-
-const startIndex = 0
 
 // The image of the card the visitor opened, already decoded, so the view transition morphs into a full image
 // instead of an empty gallery while the larger one loads
@@ -42,13 +46,14 @@ const placeholder = computed(() => {
     : undefined
 })
 
-// Slides render, and so load, only once they may be needed: the slides next to the current one and those of the
-// other variants once the page is idle, then every slide as soon as the visitor reaches for the gallery.
-// Arrows, dots and variant swatches then show an image that is already there
-const loaded = ref(new Set([startIndex]))
+// Slides render, and so load, only once they may be needed: the slides next to the current one once the page is
+// idle, then every slide as soon as the visitor reaches for the gallery. The first image of the other variants loads
+// in the background too. Arrows, dots and variant swatches then show an image that is already there
+const loaded = ref(new Set<string>())
+const current = ref(0)
 
 const load = (indexes: number[]) => {
-  const missing = indexes.filter(index => index >= 0 && index < media.value.length && !loaded.value.has(index))
+  const missing = indexes.map(index => media.value[index]?.id).filter((id): id is string => !!id && !loaded.value.has(id))
 
   if (missing.length) loaded.value = new Set([...loaded.value, ...missing])
 }
@@ -56,21 +61,26 @@ const load = (indexes: number[]) => {
 // The carousel loops, so the first slide sits next to the last
 const neighbors = (index: number) => [(index - 1 + media.value.length) % media.value.length, (index + 1) % media.value.length]
 
-const variantIndexes = computed(() => selection.options.flatMap(option => option.values
-  .map(value => value.variant?.image?.url)
-  .filter((url): url is string => !!url)
-  .map(url => media.value.findIndex(item => mediaUrl(item) === url))))
-
 const idle = useWhenIdle()
+const warmImage = useWarmImage()
 
 const loadLikely = () => {
-  if (idle.value) load([...neighbors(variantIndex.value), ...variantIndexes.value])
+  if (!idle.value) return
+
+  load(neighbors(current.value))
+
+  for (const url of variantUrls.value) {
+    const item = allMedia.value.find(item => mediaUrl(item) === url)
+
+    if (item?.__typename === 'MediaImage' && !media.value.includes(item)) warmImage(item.image, props.sizes ?? PRODUCT_IMAGE_SIZES)
+  }
 }
 
 watch(idle, loadLikely)
 
-watch(() => props.product.id, () => {
-  loaded.value = new Set([startIndex])
+// Another variant's photos start over from its first one, which the carousel remounts on
+watch(() => media.value[0]?.id, () => {
+  current.value = 0
   loadLikely()
 })
 
@@ -79,10 +89,10 @@ const loadAll = () => {
   if (idle.value) load(media.value.map((_, index) => index))
 }
 
-watch(variantIndex, (index) => {
-  load([index, ...neighbors(index)])
-  carousel.value?.emblaApi?.scrollTo(index)
-})
+const select = (index: number) => {
+  current.value = index
+  load(neighbors(index))
+}
 </script>
 
 <template>
@@ -94,10 +104,9 @@ watch(variantIndex, (index) => {
   >
     <UCarousel
       v-if="media.length > 1"
-      ref="carousel"
+      :key="media[0]?.id"
       v-slot="{ item, index }"
       :items="media"
-      :start-index="startIndex"
       :prev="carouselArrow"
       :next="carouselArrow"
       prev-icon="i-lucide-chevron-left"
@@ -115,16 +124,16 @@ watch(variantIndex, (index) => {
       dots
       fade
       loop
-      @select="selected => load(neighbors(selected))"
+      @select="select"
     >
       <ProductMedia
-        v-if="loaded.has(index)"
+        v-if="index === 0 || loaded.has(item.id)"
         :media="item"
         :sizes="props.sizes"
         loading="eager"
-        :fetchpriority="index === startIndex ? 'high' : 'low'"
-        :preload="index === startIndex"
-        :placeholder="index === startIndex ? placeholder : undefined"
+        :fetchpriority="index === 0 ? 'high' : 'low'"
+        :preload="index === 0"
+        :placeholder="index === 0 ? placeholder : undefined"
         :style="index === 0 ? { viewTransitionName: productTransitionName(props.product.handle) } : undefined"
         :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
       />

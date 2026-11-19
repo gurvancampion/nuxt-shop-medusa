@@ -6,7 +6,7 @@ import type { RouteLocationResolved } from 'vue-router'
 // Nuxt already prefetches the code of every visible link, this adds the data and the first images
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
-  const $img = useImage()
+  const warmImage = useWarmImage()
   const { shopify: { collection: { perPage } } } = useAppConfig()
 
   // Long enough to skip the links a pointer only crosses, like the other items of the mega menu on its way
@@ -17,23 +17,6 @@ export default defineNuxtPlugin((nuxtApp) => {
   const prefetches = new Map<string, Promise<void>>()
   // Links already looked at, prefetched or not, so moving over a card's image and title doesn't resolve its route again
   const seen = new Set<string>()
-
-  // Same URL and same candidate as `NuxtImg` will pick, so the image is already decoded when the page shows it
-  const warmImage = (image: ImageFieldsFragment | null | undefined, sizes: string) => {
-    if (!image?.url) return
-
-    const { src, srcset, sizes: imageSizes } = $img.getSizes(image.url, {
-      provider: 'shopify',
-      sizes,
-      modifiers: { width: image.width ?? undefined, height: image.height ?? undefined }
-    })
-
-    const element = new Image()
-
-    if (imageSizes) element.sizes = imageSizes
-    if (srcset) element.srcset = srcset
-    if (src) element.src = src
-  }
 
   type Localization = Parameters<typeof productRecommendationsVariables>[1]
   type Storefront = ReturnType<typeof useStorefront>
