@@ -111,7 +111,7 @@ const { nodes: articles, pageInfo, loading: loadingPage } = useLoadMore({
 
 const list = useTemplateRef('list')
 
-useScrollAnchor(list, () => articles.value.map(article => article.id))
+useScrollAnchor(list, () => articles.value.map(article => article.id), () => loadingPage.value === 'previous')
 
 // The total is only known when every article fits on one page
 const count = computed(() => pageInfo.value && !pageInfo.value.hasNextPage && !pageInfo.value.hasPreviousPage

@@ -30,7 +30,7 @@ const pagePath = (cursor: 'after' | 'before', value?: string | null) => {
 
 const grid = useTemplateRef('grid')
 
-useScrollAnchor(grid, () => props.products.map(product => product.id))
+useScrollAnchor(grid, () => props.products.map(product => product.id), () => props.loadingPage === 'previous')
 </script>
 
 <template>
