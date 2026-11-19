@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { CartDataFromHandlers, CartGetData, CartServerHandlers } from '@shopify/hydrogen'
 
+import { useLocale } from '@nuxt/ui/composables/useLocale'
+
 import { CartProvider } from '~/utils/cart'
 
 const { shopify: { shopName } } = useAppConfig()
@@ -19,14 +21,14 @@ const { data: cart } = await useFetch<CartGetData<CartDataFromHandlers<CartServe
 
 if (import.meta.server && route.meta.cart) useResponseHeader('cache-control').value = 'private, no-store'
 
-const uiLocale = useUiLocale()
+const { dir } = useLocale()
 
 const localeHead = useLocaleHead({ lang: false, dir: false })
 
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
-    dir: () => uiLocale.value.dir
+    dir: () => dir.value
   },
 
   title: shopName,
@@ -70,7 +72,7 @@ useJsonLd('site', () => [{
 </script>
 
 <template>
-  <UApp :locale="uiLocale">
+  <UApp>
     <CartProvider :initial-data="cart ?? undefined">
       <NuxtLayout>
         <NuxtPage />

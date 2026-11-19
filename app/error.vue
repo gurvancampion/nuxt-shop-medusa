@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 
+import { useLocale } from '@nuxt/ui/composables/useLocale'
+
 import { CartProvider } from '~/utils/cart'
 
 const props = defineProps<{
@@ -12,7 +14,7 @@ const { t, localeProperties } = useI18n()
 const { params: localization } = useLocalization()
 const localePath = useLocalePath()
 
-const uiLocale = useUiLocale()
+const { dir } = useLocale()
 
 const status = computed(() => props.error.status ?? 500)
 
@@ -46,14 +48,14 @@ const { data: bestsellers } = useStorefrontData(localizedKey('error', 'bestselle
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
-    dir: () => uiLocale.value.dir
+    dir: () => dir.value
   },
   title: () => `${title.value} | ${shopName}`
 })
 </script>
 
 <template>
-  <UApp :locale="uiLocale">
+  <UApp>
     <CartProvider>
       <NuxtLayout>
         <section class="flex flex-col items-center px-6 pt-28 pb-30 text-center">

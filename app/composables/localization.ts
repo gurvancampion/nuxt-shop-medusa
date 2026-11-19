@@ -1,6 +1,5 @@
 import type { Locale } from '#i18n'
 
-import { de, en, es, fr, it } from '@nuxt/ui/locale'
 import { parseURL } from 'ufo'
 
 type Split<S extends string, D extends string>
@@ -149,11 +148,4 @@ export const useLocaleSelect = async () => {
     languages,
     select
   }
-}
-
-// Nuxt UI's strings for the languages of `i18n/locales`. Importing every Nuxt UI locale would add them all to the main bundle
-export const useUiLocale = () => {
-  const { language } = useLocalization()
-
-  return computed(() => [de, en, es, fr, it].find(locale => locale.code === language.value) ?? en)
 }
