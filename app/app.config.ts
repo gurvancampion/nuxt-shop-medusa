@@ -157,14 +157,20 @@ export default defineAppConfig({
     },
 
     // Edge to edge slides with 44px glass arrows inset 24px and bar dots, for the home hero and the product gallery
+    // Each dot is a 24x44 button (40px wide when active) with its bar drawn by `before:`, and the negative margin keeps the bar where it was
     carousel: {
       slots: {
         prev: 'size-11 justify-center transition-opacity duration-250',
         next: 'size-11 justify-center transition-opacity duration-250',
-        dots: 'gap-2',
-        dot: 'size-auto w-2 h-1 rounded-xs bg-inverted/25 transition-[width,background-color] duration-300 data-[state=active]:w-6'
+        dots: 'gap-0',
+        dot: 'relative size-auto w-6 h-11 -my-5 rounded-none bg-transparent focus-visible:outline-none transition-[width] duration-300 data-[state=active]:w-10 before:absolute before:inset-x-2 before:top-1/2 before:h-1 before:-translate-y-1/2 before:rounded-xs before:bg-inverted/25 before:outline-inverted/25 before:transition-[background-color] before:duration-300 focus-visible:before:outline-3'
       },
       variants: {
+        active: {
+          true: {
+            dot: 'data-[state=active]:bg-transparent data-[state=active]:before:bg-inverted'
+          }
+        },
         orientation: {
           horizontal: {
             container: 'ms-0',
