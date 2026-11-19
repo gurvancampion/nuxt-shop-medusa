@@ -15,7 +15,7 @@ interface AgentLocale {
   country: CountryCode
 }
 
-// `/de-de/products/hoodie` is the German storefront's `/products/hoodie`, priced in that market
+// `/de-de/products/sweatpants` is the German storefront's `/products/sweatpants`, priced in that market
 const resolveLocale = (route: string): AgentLocale => {
   const { defaultLocale, locales } = useRuntimeConfig().public.i18n
   const [, segment, ...rest] = route.split('/')
