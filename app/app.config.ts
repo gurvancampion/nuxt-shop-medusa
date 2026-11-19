@@ -347,6 +347,11 @@ export default defineAppConfig({
         square: true,
         class: 'size-10 justify-center'
       }, {
+        // 36px icon only buttons, like the GitHub link in the footer
+        size: 'sm' as const,
+        square: true,
+        class: 'size-9 justify-center'
+      }, {
         variant: 'glass' as const,
         class: 'text-highlighted bg-default/72 backdrop-blur-sm hover:bg-default/92 active:bg-default/92 disabled:bg-default/72 aria-disabled:bg-default/72 outline-inverted/25 focus-visible:outline-3'
       }, {

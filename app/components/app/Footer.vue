@@ -120,10 +120,22 @@ const columns = computed<FooterColumn[]>(() => [{
           icon="i-lucide-globe"
           :label="country ?? $t('localization.title')"
           size="sm"
-          class="-ms-3 sm:ms-0 sm:-me-3 font-normal text-inverted/80 hover:bg-default/10 hover:text-inverted active:bg-default/10 data-[state=open]:bg-default/10"
+          class="-ms-3 sm:ms-0 font-normal text-inverted/80 hover:bg-default/10 hover:text-inverted active:bg-default/10 data-[state=open]:bg-default/10"
           :ui="{ leadingIcon: 'size-4' }"
         />
       </AppLocaleSelect>
+
+      <UButton
+        to="https://github.com/nuxt-ui-templates/shop"
+        target="_blank"
+        icon="i-simple-icons-github"
+        :aria-label="$t('footer.source')"
+        color="neutral"
+        variant="ghost"
+        size="sm"
+        class="text-inverted/80 hover:bg-default/10 hover:text-inverted active:bg-default/10"
+        :ui="{ leadingIcon: 'size-4' }"
+      />
     </template>
   </UFooter>
 </template>
