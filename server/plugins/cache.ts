@@ -1,5 +1,5 @@
 // Catalog pages look the same for every visitor without a cart, so the CDN keeps them for a minute and refreshes them
-// in the background. The homepage stays out since it can redirect to the visitor's market.
+// in the background.
 // Set here rather than in `routeRules`, which Vercel applies at the edge to every response of a path, personalized or
 // not. `swr` and `isr` would also cache the carts on the server
 const CATALOG = /^(?:\/[a-z]{2}-[a-z]{2})?\/(?:products|collections|pages|policies|blogs)(?:[/?]|$)/
@@ -19,20 +19,5 @@ export default defineNitroPlugin((nitroApp) => {
     const status = (error as { statusCode?: number }).statusCode ?? 500
 
     if (event && status >= 500) setResponseHeader(event, 'cache-control', 'no-store')
-  })
-
-  // On a rendered page, the i18n cookie only repeats the locale of the URL, and the browser sets it again while hydrating.
-  // Hydrogen treats any response setting a cookie as personalized, so sending it would keep every first visit out of the cache
-  nitroApp.hooks.hook('render:response', (response, { event }) => {
-    if (response.statusCode && response.statusCode >= 300) return
-
-    const cookies = event.node.res.getHeader('set-cookie')
-
-    if (!cookies) return
-
-    const kept = [cookies].flat().map(String).filter(cookie => !cookie.startsWith('i18n_redirected='))
-
-    if (kept.length) event.node.res.setHeader('set-cookie', kept)
-    else event.node.res.removeHeader('set-cookie')
   })
 })

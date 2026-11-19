@@ -175,9 +175,12 @@ export default defineNuxtConfig({
     ]
   },
 
+  // Every visitor lands on the URL they asked for, so the root URL stays the same for search engines and shared links.
+  // The market selector switches to another market
   i18n: {
     strategy: 'prefix_except_default',
-    baseUrl: siteUrl
+    baseUrl: siteUrl,
+    detectBrowserLanguage: false
   },
 
   image: {

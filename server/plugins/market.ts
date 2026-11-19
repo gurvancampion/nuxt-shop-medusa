@@ -12,7 +12,7 @@ export default defineNitroPlugin((nitroApp) => {
 
     if (segment !== 'api' && segment !== 'discount' && pathname !== CUSTOMER_ACCOUNT_LOGIN_PATH) return
 
-    const locale = getCookie(event, 'i18n_redirected')
+    const locale = getCookie(event, 'market')
 
     if (!locale || !locales.has(locale)) return
 
