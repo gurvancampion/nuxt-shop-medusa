@@ -1,5 +1,6 @@
 import type { Locale } from '#i18n'
 
+import { de, en, es, fr, it } from '@nuxt/ui/locale'
 import { parseURL } from 'ufo'
 
 type Split<S extends string, D extends string>
@@ -18,7 +19,7 @@ export const useLocalization = () => {
   const language = computed(() => getLanguage(locale.value))
   const country = computed(() => getCountry(locale.value))
 
-  const params = computed(() => localizationParamsSchema.parse({
+  const params = computed(() => toLocalizationParams({
     language: language.value,
     country: country.value
   }))
@@ -128,7 +129,7 @@ export const useLocaleSelect = async () => {
       `, {
         variables: {
           cartId: cartId.value,
-          countryCode: localizationParamsSchema.shape.country.parse(getCountry(locale))
+          countryCode: toLocalizationParams({ language: getLanguage(locale), country: getCountry(locale) }).country
         }
       }).catch(() => undefined)
     }
@@ -150,14 +151,9 @@ export const useLocaleSelect = async () => {
   }
 }
 
-export const useCountries = () => {
+// Nuxt UI's strings for the languages of `i18n/locales`. Importing every Nuxt UI locale would add them all to the main bundle
+export const useUiLocale = () => {
   const { language } = useLocalization()
 
-  return computed(() => {
-    const names = new Intl.DisplayNames([language.value], { type: 'region' })
-
-    return countryCodes
-      .map(code => ({ label: names.of(code) ?? code, value: code as string }))
-      .sort((a, b) => a.label.localeCompare(b.label, language.value))
-  })
+  return computed(() => [de, en, es, fr, it].find(locale => locale.code === language.value) ?? en)
 }

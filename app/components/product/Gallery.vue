@@ -7,10 +7,6 @@ const props = defineProps<{
 const selection = useProduct()
 const carousel = useTemplateRef('carousel')
 
-const mediaUrl = (item: MediaFieldsFragment) => item.__typename === 'MediaImage'
-  ? item.image?.url
-  : item.previewImage?.url
-
 // The variant image the page was loaded with goes first, so it shows before hydration and without JS.
 // The order then stays fixed for this product and later variant changes scroll to their slide.
 const leadUrl = ref(selection.selectedVariant?.image?.url)
@@ -33,6 +29,9 @@ const variantIndex = computed(() => {
 })
 
 const startIndex = 0
+
+// The other slides load once the page is idle, after the image the page opens on
+const idle = useWhenIdle()
 
 watch(variantIndex, index => carousel.value?.emblaApi?.scrollTo(index))
 </script>
@@ -64,10 +63,13 @@ watch(variantIndex, index => carousel.value?.emblaApi?.scrollTo(index))
       loop
     >
       <ProductMedia
+        v-if="index === startIndex || idle"
         :media="item"
         :sizes="props.sizes"
         :loading="index === startIndex ? 'eager' : 'lazy'"
         :fetchpriority="index === startIndex ? 'high' : 'low'"
+        :preload="index === startIndex"
+        :style="index === 0 ? { viewTransitionName: productTransitionName(props.product.handle) } : undefined"
         :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
       />
     </UCarousel>
@@ -78,6 +80,8 @@ watch(variantIndex, index => carousel.value?.emblaApi?.scrollTo(index))
       :sizes="props.sizes"
       :title="props.product.title"
       loading="eager"
+      preload
+      :style="{ viewTransitionName: productTransitionName(props.product.handle) }"
     />
 
     <slot />

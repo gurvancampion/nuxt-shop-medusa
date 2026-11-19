@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
 
-import * as locales from '@nuxt/ui/locale'
-
 import { CartProvider } from '~/utils/cart'
 
 const props = defineProps<{
@@ -11,10 +9,10 @@ const props = defineProps<{
 
 const { shopify: { shopName } } = useAppConfig()
 const { t, localeProperties } = useI18n()
-const { language, params: localization } = useLocalization()
+const { params: localization } = useLocalization()
 const localePath = useLocalePath()
 
-const uiLocale = computed(() => Object.values(locales).find(locale => locale.code === language.value) ?? locales.en)
+const uiLocale = useUiLocale()
 
 const status = computed(() => props.error.status ?? 500)
 

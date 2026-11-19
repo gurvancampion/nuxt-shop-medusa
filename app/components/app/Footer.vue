@@ -5,6 +5,7 @@ const { data: menu } = await useMenu('footer')
 
 const { countries } = await useLocaleSelect()
 
+const { shopify: { shopName } } = useAppConfig()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
@@ -72,6 +73,11 @@ const columns = computed<FooterColumn[]>(() => [{
           }"
         >
           <template #left>
+            <!-- Keeps the heading levels in order on pages without a section heading above the footer columns -->
+            <h2 class="sr-only">
+              {{ shopName }}
+            </h2>
+
             <div class="flex items-center gap-2">
               <NuxtLink
                 to="https://ui.nuxt.com"

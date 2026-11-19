@@ -3,7 +3,7 @@ import type { ProductFilter } from '#shopify/storefront'
 
 import { getSortByValue, parseCollectionParams } from '@shopify/hydrogen'
 
-const { shopify: { shopName, collection: { perPage } } } = useAppConfig()
+const { shopify: { collection: { perPage } } } = useAppConfig()
 const { params: localization } = useLocalization()
 const localePath = useLocalePath()
 const storefront = useStorefront()
@@ -111,10 +111,9 @@ const sortOptions = computed(() => [
   { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) }
 ])
 
-useSeoMeta({
-  title: () => `${term.value ? t('search.results', { term: term.value }) : t('search.label')} | ${shopName}`,
-  description: () => t('search.description'),
-  robots: 'noindex, follow'
+usePageSeo({
+  title: () => term.value ? t('search.results', { term: term.value }) : t('search.label'),
+  description: () => t('search.description')
 })
 </script>
 

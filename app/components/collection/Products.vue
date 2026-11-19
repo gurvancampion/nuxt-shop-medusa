@@ -57,15 +57,25 @@ watch(pageCursor, () => grid.value?.scrollIntoView({ behavior: 'smooth', block: 
       />
     </div>
 
+    <!-- Keeps the heading levels in order between the page title and the product titles -->
+    <h2
+      v-if="products.length"
+      class="sr-only"
+    >
+      {{ $t('breadcrumb.products') }}
+    </h2>
+
     <div
       v-if="products.length"
       class="grid grid-cols-2 gap-x-5 gap-y-12 transition-opacity lg:grid-cols-4"
       :class="{ 'opacity-50': loading }"
       :aria-busy="loading"
     >
-      <ProductCard
+      <!-- Each card hydrates as it scrolls into view, so a long grid doesn't hydrate in one task -->
+      <LazyProductCard
         v-for="(product, index) in products"
         :key="product.id"
+        hydrate-on-visible
         :product="product"
         :loading="index < 4 ? 'eager' : 'lazy'"
       />

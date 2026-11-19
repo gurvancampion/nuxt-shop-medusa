@@ -160,6 +160,7 @@
       }
     },
     "cancel": "Abbrechen",
+    "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
     "addresses": {
       "title": "Adressen",
       "description": "Verwalten Sie die in Ihrem Konto gespeicherten Adressen",

@@ -12,6 +12,7 @@ useCartAnalytics()
       <slot />
     </UMain>
 
-    <AppFooter />
+    <!-- Server rendered, its code only loads once it scrolls into view -->
+    <LazyAppFooter hydrate-on-visible />
   </div>
 </template>

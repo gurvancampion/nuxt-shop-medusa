@@ -20,7 +20,7 @@ const { data, status, execute } = await useStorefrontData(localizedKey('product-
     }
   }
 `, {
-  variables: computed(() => productInputSchema.parse({
+  variables: computed(() => ({
     handle: props.product.handle,
     selectedOptions: selectedOptions.value,
     ...localization.value

@@ -19,7 +19,7 @@ const { data: collections } = await useStorefrontData(localizedKey('collections'
     }
   }
 `, {
-  variables: computed(() => connectionParamsSchema.extend(localizationParamsSchema.shape).parse({
+  variables: computed(() => ({
     first: first.value,
     ...localization.value
   })),

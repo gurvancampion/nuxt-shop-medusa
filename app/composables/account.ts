@@ -200,3 +200,17 @@ export const useAccount = () => {
     deleteAddress
   }
 }
+
+// Every country an address can be in, named in the visitor's language. Here rather than with the other localization
+// composables, which every page loads, since its list comes with the account's schemas
+export const useCountries = () => {
+  const { language } = useLocalization()
+
+  return computed(() => {
+    const names = new Intl.DisplayNames([language.value], { type: 'region' })
+
+    return countryCodes
+      .map(code => ({ label: names.of(code) ?? code, value: code as string }))
+      .sort((a, b) => a.label.localeCompare(b.label, language.value))
+  })
+}

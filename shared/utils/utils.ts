@@ -1,15 +1,13 @@
 import type { CountryCode, LanguageCode } from '#shopify/storefront'
 
-import { z } from 'zod'
+export interface LocalizationParams {
+  language: LanguageCode
+  country: CountryCode
+}
 
-export const localizationParamsSchema = z.object({
-  language: z.string().min(2).max(3).toUpperCase().transform(value => value as LanguageCode),
-  country: z.string().length(2).toUpperCase().transform(value => value as CountryCode)
-})
-
-export const connectionParamsSchema = z.object({
-  first: z.number().optional(),
-  last: z.number().optional(),
-  after: z.string().optional(),
-  before: z.string().optional()
+// The `@inContext` variables of a locale like `de-de`. A plain function: every page builds its queries with it, and a
+// schema library here would load on every page for two `toUpperCase()` calls
+export const toLocalizationParams = ({ language, country }: { language: string, country: string }): LocalizationParams => ({
+  language: language.toUpperCase() as LanguageCode,
+  country: country.toUpperCase() as CountryCode
 })

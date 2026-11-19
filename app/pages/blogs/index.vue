@@ -1,5 +1,4 @@
 <script setup lang="ts">
-const { shopify: { shopName } } = useAppConfig()
 const localePath = useLocalePath()
 const { t } = useI18n()
 
@@ -29,10 +28,8 @@ const { data: blogs, error } = await useStorefrontData(localizedKey('blogs'), `#
   }
 `, {
   variables: computed(() => ({
-    ...connectionParamsSchema.extend(localizationParamsSchema.shape).parse({
-      first: 50,
-      ...localization.value
-    }),
+    first: 50,
+    ...localization.value,
     articles: articlesLimit
   })),
   transform: data => data?.blogs.nodes,
@@ -54,9 +51,9 @@ const articleCount = (blog: Blog) => blog.articles.pageInfo.hasNextPage
   ? t('blogs.articlesMore', { count: blog.articles.nodes.length })
   : t('blogs.articles', blog.articles.nodes.length)
 
-useSeoMeta({
-  title: `${t('blogs.title')} | ${shopName}`,
-  description: t('blogs.description')
+usePageSeo({
+  title: () => t('blogs.title'),
+  description: () => t('blogs.description')
 })
 </script>
 

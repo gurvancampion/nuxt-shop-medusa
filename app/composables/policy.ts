@@ -5,7 +5,10 @@ export const usePolicies = () => {
     query FetchPolicies($language: LanguageCode, $country: CountryCode)
     @inContext(language: $language, country: $country) {
       shop {
-        ...ShopPoliciesFields
+        privacyPolicy { id title handle }
+        refundPolicy { id title handle }
+        shippingPolicy { id title handle }
+        termsOfService { id title handle }
       }
     }
   `, {

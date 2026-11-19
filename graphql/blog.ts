@@ -4,7 +4,6 @@ export const ARTICLE_FRAGMENT = `#graphql
     title
     handle
     excerpt
-    contentHtml
     publishedAt
     seo {
       title

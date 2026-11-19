@@ -20,7 +20,7 @@ const resolveLocale = (route: string): AgentLocale => {
   const { defaultLocale, locales } = useRuntimeConfig().public.i18n
   const [, segment, ...rest] = route.split('/')
   const prefixed = segment !== defaultLocale && (locales as Array<{ code: string }>).some(({ code }) => code === segment)
-  const code = prefixed ? segment! : defaultLocale
+  const code = prefixed ? segment! : defaultLocale!
   const [language, country] = code.toUpperCase().split('-') as [LanguageCode, CountryCode]
 
   return {

@@ -15,6 +15,9 @@ const props = withDefaults(defineProps<{
 
 const localePath = useLocalePath()
 
+// Only the card the visitor opened shares its image with the product page, two elements can't share a transition name
+const transition = useProductTransition()
+
 const url = computed(() => localePath(`/products/${props.product.handle}`))
 const image = computed(() => flattenConnection(props.product.images)[0])
 
@@ -39,6 +42,7 @@ const formProduct = computed(() => ({
   <article
     class="group"
     :class="{ 'text-center': !props.inline }"
+    @click="transition = props.product.handle"
   >
     <div class="relative aspect-square overflow-hidden rounded-lg bg-elevated">
       <NuxtLink
@@ -53,9 +57,10 @@ const formProduct = computed(() => ({
           :alt="image.altText ?? props.product.title"
           :width="image.width ?? undefined"
           :height="image.height ?? undefined"
-          sizes="xs:50vw lg:25vw"
+          :sizes="PRODUCT_CARD_IMAGE_SIZES"
           :loading="props.loading"
           :fetchpriority="props.loading === 'eager' ? 'high' : undefined"
+          :style="{ viewTransitionName: transition === props.product.handle ? productTransitionName(props.product.handle) : undefined }"
           class="size-full object-cover transition-transform duration-600 ease-soft group-hover:scale-105"
         />
       </NuxtLink>

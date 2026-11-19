@@ -38,6 +38,8 @@ export default defineNuxtConfig({
     '@nuxtjs/shopify',
     '@nuxtjs/critters',
     '@nuxtjs/i18n',
+    '@nuxtjs/robots',
+    '@nuxtjs/sitemap',
     '@nuxt/image',
     '@nuxt/ui',
     '@comark/vue',
@@ -46,6 +48,13 @@ export default defineNuxtConfig({
   ],
 
   css: ['~/assets/main.css'],
+
+  site: {
+    url: siteUrl,
+    name: 'Nuxt Shop Template',
+    // Vercel previews stay out of search engines, the robots module would otherwise replace their `noindex` header
+    env: process.env.VERCEL_ENV
+  },
 
   ui: {
     colorMode: false
@@ -95,10 +104,33 @@ export default defineNuxtConfig({
 
   devServer: httpsPlugin.api.getDevServerConfig(),
 
+  // View transitions between pages, which Nuxt skips when the visitor prefers reduced motion
+  experimental: {
+    viewTransition: true
+  },
+
   compatibilityDate: '2026-08-09',
 
   vite: {
     plugins: [httpsPlugin]
+  },
+
+  hooks: {
+    // Lazy chunks, like the search palette, the mega menu panels or the cards that hydrate on scroll, load when they're
+    // needed instead of being prefetched with every page, where they competed with the largest image on slow connections
+    'build:manifest'(manifest) {
+      for (const chunk of Object.values(manifest)) {
+        if (chunk.resourceType === 'script') chunk.prefetch = false
+      }
+    },
+
+    // `@nuxtjs/robots` copies its rules to the public runtime config, which inlines them in every page, about 77 KB
+    // for 45 markets. Only its server code reads them, from the private copy
+    'nitro:config'(nitroConfig) {
+      const runtimeConfig = nitroConfig.runtimeConfig as { public?: Record<string, unknown> } | undefined
+
+      delete runtimeConfig?.public?.['nuxt-robots']
+    }
   },
 
   agentDiscovery: {
@@ -113,11 +145,7 @@ export default defineNuxtConfig({
       `${prefix}/policies/*`,
       `${prefix}/blogs/*`,
       `${prefix}/blogs/*/*`
-    ]).concat('/'),
-    // The template's own `robots.txt` already disallows the cart, account and search pages of every market
-    robots: {
-      aiPolicy: false
-    }
+    ]).concat('/')
   },
 
   eslint: {
@@ -129,17 +157,20 @@ export default defineNuxtConfig({
     }
   },
 
+  // The five languages of `i18n/locales` only need the Latin subsets, the others add `@font-face` rules to every page
   fonts: {
     families: [
       {
         name: 'Hanken Grotesk',
         provider: 'google',
-        weights: [400, 500, 600, 700]
+        weights: [400, 500, 600, 700],
+        subsets: ['latin', 'latin-ext']
       },
       {
         name: 'Bricolage Grotesque',
         provider: 'google',
-        weights: [400, 500, 600, 700]
+        weights: [400, 500, 600, 700],
+        subsets: ['latin', 'latin-ext']
       }
     ]
   },
@@ -157,6 +188,14 @@ export default defineNuxtConfig({
     domain: siteUrl,
     title: 'Nuxt Shop Template',
     description: 'A Shopify storefront built with Nuxt UI. Every product, collection, page and policy is available as markdown.',
+    sections: [{
+      title: 'When to use',
+      description: [
+        'Use this store to find products, compare their options, prices and stock, and read its shipping, refund and privacy policies.',
+        'Prices and availability follow the market in the URL, like `/de-de/products/hoodie.md` in euros for a store that sells in Germany.',
+        'Search with `/search?q=<terms>`. Checkout runs on Shopify and has to be completed by the buyer.'
+      ].join(' ')
+    }],
     full: {
       title: 'Full catalog',
       description: 'Every page of the storefront as markdown in a single file.'
@@ -165,11 +204,26 @@ export default defineNuxtConfig({
     prerender: false
   },
 
+  // Every market's prefix is added to these paths
+  robots: {
+    disallow: ['/cart', '/account', '/search', '/checkout', '/discount/', '/collections/*sort_by*', '/collections/*filter*&*filter*'],
+    // Google's ads crawler ignores the `*` group
+    groups: [{
+      userAgent: ['AdsBot-Google'],
+      disallow: ['/cart', '/account', '/search']
+    }]
+  },
+
   shopify: {
     clients: {
       storefront: {
         mock: mock && (mockCatalog || true)
       }
     }
+  },
+
+  // The store's resources come from Shopify, the template's own pages are found in `app/pages`
+  sitemap: {
+    sources: ['/api/__sitemap__/urls']
   }
 })

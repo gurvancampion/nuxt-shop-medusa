@@ -40,10 +40,6 @@ const links = computed<NavigationMenuItem[]>(() => [
   { label: t('account.profile.title'), to: localePath('/account/profile') },
   { label: t('account.addresses.title'), to: localePath('/account/addresses') }
 ])
-
-useSeoMeta({
-  robots: 'noindex, nofollow'
-})
 </script>
 
 <template>

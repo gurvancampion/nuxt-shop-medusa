@@ -3,7 +3,6 @@ definePageMeta({
   validate: route => typeof route.params.blogHandle === 'string'
 })
 
-const { shopify: { shopName } } = useAppConfig()
 const localePath = useLocalePath()
 const route = useRoute()
 const { t } = useI18n()
@@ -101,9 +100,9 @@ const pagePath = (cursor: 'after' | 'before', value?: string | null) => ({
   query: value ? { [cursor]: value } : {}
 })
 
-useSeoMeta({
-  title: `${blog.value?.seo?.title ?? blog.value?.title} | ${shopName}`,
-  description: blog.value?.seo?.description ?? t('seo.description')
+usePageSeo({
+  title: () => blog.value?.seo?.title || blog.value?.title,
+  description: () => blog.value?.seo?.description || t('seo.description')
 })
 </script>
 

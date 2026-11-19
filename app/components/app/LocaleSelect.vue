@@ -58,41 +58,14 @@ const change = async (locale?: Locale) => {
     <slot />
 
     <template #body>
-      <div class="grid gap-6 sm:grid-cols-2 lg:max-w-200">
-        <UFormField :label="$t('localization.country')">
-          <USelectMenu
-            :model-value="country"
-            :items="countries"
-            value-key="locale"
-            :search-input="countries.length > 8 ? { placeholder: $t('localization.country') } : false"
-            @update:model-value="change"
-          >
-            <template #leading>
-              <span aria-hidden="true">{{ countries.find(item => item.active)?.flag }}</span>
-            </template>
-
-            <template #item-leading="{ item }">
-              <span aria-hidden="true">{{ item.flag }}</span>
-            </template>
-
-            <!-- The currency follows the name, so the check mark keeps the end of the row to itself -->
-            <template #item-label="{ item }">
-              {{ item.label }}
-              <span class="ms-1.5 text-[13px] text-muted">{{ item.currency }}</span>
-            </template>
-          </USelectMenu>
-        </UFormField>
-
-        <UFormField :label="$t('localization.language')">
-          <USelectMenu
-            :model-value="language"
-            :items="languages"
-            value-key="locale"
-            :search-input="false"
-            @update:model-value="change"
-          />
-        </UFormField>
-      </div>
+      <!-- Loaded when the drawer opens, the menus and their search weigh more than the rest of the header -->
+      <LazyAppLocaleSelectFields
+        :country="country"
+        :language="language"
+        :countries="countries"
+        :languages="languages"
+        @change="change"
+      />
     </template>
   </UDrawer>
 </template>

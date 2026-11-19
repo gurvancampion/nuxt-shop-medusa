@@ -3,7 +3,6 @@ export const PAGE_FRAGMENT = `#graphql
     id
     title
     handle
-    body
     bodySummary
     seo {
       title

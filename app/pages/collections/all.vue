@@ -1,57 +1,17 @@
 <script setup lang="ts">
-import { getSortByValue, parseCollectionParams } from '@shopify/hydrogen'
+import { getSortByValue } from '@shopify/hydrogen'
 
-const { shopify: { shopName, collection: { perPage } } } = useAppConfig()
+const { shopify: { collection: { perPage } } } = useAppConfig()
 const { params: localization } = useLocalization()
 const storefront = useStorefront()
 const search = useRouteSearch()
 const { t } = useI18n()
 
-const { data, error, status } = await useAsyncData(localizedKey('collection', 'all'), async () => {
-  const dataSearch = search.value
-  const params = new URLSearchParams(dataSearch)
-  const { sortKey, reverse } = parseCollectionParams(params)
-  const before = params.get('before')
-  const sortable = sortKey === 'PRICE' || sortKey === 'TITLE'
-
-  const { data } = await storefront.request(`#graphql
-    query FetchAllProducts(
-      $first: Int,
-      $last: Int,
-      $after: String,
-      $before: String,
-      $sortKey: ProductSortKeys,
-      $reverse: Boolean,
-      $language: LanguageCode,
-      $country: CountryCode
-    )
-    @inContext(language: $language, country: $country) {
-      products(
-        first: $first,
-        last: $last,
-        after: $after,
-        before: $before,
-        sortKey: $sortKey,
-        reverse: $reverse
-      ) {
-        ...ProductConnectionFields
-      }
-    }
-  `, {
-    variables: {
-      ...(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined }),
-      sortKey: sortable ? sortKey : 'BEST_SELLING',
-      reverse: sortable && reverse,
-      ...localization.value
-    },
-    cache: 'long'
-  })
-
-  return {
-    dataSearch,
-    products: data?.products
-  }
-}, {
+const { data, error, status } = await useAsyncData(localizedKey('collection', 'all'), () => loadAllProducts(storefront, {
+  search: search.value,
+  perPage,
+  localization: localization.value
+}), {
   watch: [search]
 })
 
@@ -80,10 +40,21 @@ const sortOptions = computed(() => [
   { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) }
 ])
 
-useSeoMeta({
-  title: `${t('collection.allProducts.title')} | ${shopName}`,
-  description: t('collection.allProducts.description')
+usePageSeo({
+  title: () => t('collection.allProducts.title'),
+  description: () => t('collection.allProducts.description')
 })
+
+const localePath = useLocalePath()
+const absolute = useAbsoluteUrl()
+
+useJsonLd('collection', () => ({
+  '@type': 'CollectionPage',
+  '@id': absolute(localePath('/collections/all')),
+  'name': t('collection.allProducts.title'),
+  'url': absolute(localePath('/collections/all')),
+  'mainEntity': toItemList(products.value, product => absolute(localePath(`/products/${product.handle}`)))
+}))
 </script>
 
 <template>

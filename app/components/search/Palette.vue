@@ -11,6 +11,8 @@ interface SearchItem extends CommandPaletteItem {
 
 const props = defineProps<{
   suggestions?: FetchSearchSuggestionsQuery | null
+  /** The suggestions are still on their way, so the prompt waits for them */
+  loadingSuggestions?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -147,7 +149,7 @@ watch(searchTerm, search)
 <template>
   <UCommandPalette
     v-model:search-term="searchTerm"
-    :loading="loading"
+    :loading="loading || (!term && props.loadingSuggestions)"
     :placeholder="$t('search.placeholder')"
     :groups="groups"
     :close="{ color: 'neutral', variant: 'soft', square: true, class: 'size-9 justify-center' }"
@@ -183,7 +185,10 @@ watch(searchTerm, search)
     </template>
 
     <template #empty>
-      <p role="status">
+      <p
+        v-if="term || !props.loadingSuggestions"
+        role="status"
+      >
         {{ term ? $t('search.count', { term, count: 0 }, 0) : $t('search.prompt') }}
       </p>
     </template>

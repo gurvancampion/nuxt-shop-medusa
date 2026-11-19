@@ -38,23 +38,23 @@ watch(() => route.fullPath, () => {
     }"
   >
     <template #panel-content="{ item }">
-      <AppMegaMenuProducts
+      <LazyAppMegaMenuProducts
         v-if="item.menu.kind === 'collection' || item.menu.kind === 'products'"
         :item="item.menu"
         :menu="props.items"
       />
 
-      <AppMegaMenuCollections
+      <LazyAppMegaMenuCollections
         v-else-if="item.menu.kind === 'collections'"
         :item="item.menu"
       />
 
-      <AppMegaMenuArticles
+      <LazyAppMegaMenuArticles
         v-else-if="item.menu.kind === 'blog'"
         :item="item.menu"
       />
 
-      <AppMegaMenuLinks
+      <LazyAppMegaMenuLinks
         v-else
         :item="item.menu"
       />

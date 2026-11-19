@@ -160,6 +160,7 @@
       }
     },
     "cancel": "Cancel",
+    "invalidEmail": "Enter a valid email address",
     "addresses": {
       "title": "Addresses",
       "description": "Manage the addresses saved to your account",

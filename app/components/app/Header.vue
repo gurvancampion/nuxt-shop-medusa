@@ -18,9 +18,10 @@ const mobileItems = computed(() => (items.value ?? []).map(toNavigation))
 </script>
 
 <template>
+  <!-- A view transition of its own, so it stays put while the page under it changes -->
   <UHeader
     :ui="{
-      root: 'border-none bg-default backdrop-blur-none',
+      root: 'border-none bg-default backdrop-blur-none [view-transition-name:header]',
       container: 'max-w-none',
       left: 'flex-1',
       right: 'flex-1 gap-0.5',

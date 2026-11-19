@@ -3,14 +3,11 @@ definePageMeta({
   cart: true
 })
 
-const { shopify: { shopName } } = useAppConfig()
-
 const lines = useCart(state => state.data.lines.nodes)
 
-useSeoMeta({
-  title: `${$t('cart.title')} | ${shopName}`,
-  description: $t('cart.description'),
-  robots: 'noindex, nofollow'
+usePageSeo({
+  title: () => $t('cart.title'),
+  description: () => $t('cart.description')
 })
 </script>
 

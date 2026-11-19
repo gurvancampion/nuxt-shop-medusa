@@ -103,10 +103,7 @@ export const useMenu = async (handle: string) => {
       }
     }
   `, {
-    variables: computed(() => menuGetInputSchema.parse({
-      handle,
-      ...localization.value
-    })),
+    variables: computed(() => ({ handle, ...localization.value })),
     transform: data => data.menu?.items?.map(item => toItem(item, data.shop.primaryDomain.host)) ?? [],
     cache: 'long'
   })

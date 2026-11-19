@@ -12,11 +12,13 @@ Shopify storefront with products, collections, search with filters, cart, custom
 ## Features
 
 - **Runs without a store**: Starts on the sample catalog of [mock.shop](https://mock.shop), so it works right after cloning
-- **Shopify's standard paths**: Products, collections, search with filters, cart, blogs, pages and policies at the paths Shopify links to, plus a sitemap, `robots.txt` and `/discount/<code>` links
+- **Shopify's standard paths**: Products, collections, search with filters, cart, blogs, pages and policies at the paths Shopify links to, plus `/discount/<code>` links
 - **Customer accounts**: Log in with the Customer Account API to view your profile, addresses and order history, once your own store is connected
 - **Markets and i18n**: Languages and countries come from your store's markets, with page localizations through Nuxt i18n
+- **SEO and agents**: Canonical and `hreflang` links, Open Graph tags, JSON-LD for products, collections and breadcrumbs, a sitemap and `robots.txt` for every market, and markdown versions of every page for AI agents
+- **Fast navigation**: Catalog pages cached on the CDN, page data prefetched when a link is hovered, and view transitions from product cards to the product page
 - **Analytics and consent**: Shopify analytics and cookie consent through the Customer Privacy API
-- **Image optimization**: Product images served through the Shopify provider of Nuxt Image
+- **Image optimization**: Product images served through the Shopify provider of Nuxt Image, with the largest one preloaded
 - **Typed GraphQL**: Storefront and Customer Account operations are typed by the module's codegen, with a GraphQL explorer in development
 
 ## Quick Start
@@ -87,7 +89,15 @@ The template builds its languages and countries from your store's markets. A lan
 
 Canonical, `hreflang`, sitemap and `robots.txt` URLs use your production URL on Vercel. Elsewhere, or to use another domain, set `NUXT_PUBLIC_SITE_URL` to the public URL of your storefront at build time.
 
-Every product, collection, page, policy and article is also available as markdown for AI agents through [nuxt-agent-discovery](https://github.com/benjamincanac/nuxt-agent-discovery): append `.md` to a URL, send `Accept: text/markdown`, or start from `/llms.txt`. Prices follow the market of the URL, so `/de-de/products/hoodie.md` is in euros.
+The sitemap and `robots.txt` come from [@nuxtjs/sitemap](https://nuxtseo.com/docs/sitemap) and [@nuxtjs/robots](https://nuxtseo.com/docs/robots), with one sitemap per market. The products, collections, pages, articles and policies are read from Shopify's sitemap API in `server/api/__sitemap__/urls.ts`. The cart, account and search pages, and collections with a sort or more than one filter, are disallowed in every market and marked `noindex`. Change those paths in the `robots` key of `nuxt.config.ts`. Vercel preview deployments disallow everything and are marked `noindex`, so only production is indexed.
+
+Every product, collection, page, policy and article is also available as markdown for AI agents through [nuxt-agent-discovery](https://github.com/benjamincanac/nuxt-agent-discovery): append `.md` to a URL, send `Accept: text/markdown`, or start from `/llms.txt`. Prices follow the market of the URL, so `/de-de/products/hoodie.md` is in euros. The module also adds the AI crawlers it negotiates with to `robots.txt`.
+
+### Caching and prefetching
+
+Product, collection, page, policy and blog pages are cached on the CDN for a minute and refreshed in the background, as long as the visitor has no cart and is not signed in. The cart then loads in the browser. The homepage is never cached since it can redirect visitors to their market. The rules live in `server/plugins/cache.ts`.
+
+When a visitor hovers, focuses or touches a link to a product or a collection, `app/plugins/prefetch.client.ts` runs that page's Storefront API queries, so the page renders from the browser cache on click. The queries of these pages live in `app/utils/page-data.ts`, which both sides use. Keep them there when you change a page's query, otherwise the prefetch no longer matches what the page asks for.
 
 ## Development Server
 

@@ -16,6 +16,9 @@ const props = defineProps<{
 
 const carousel = useTemplateRef('carousel')
 
+// The other slides' images load once the page is idle, after the first one
+const idle = useWhenIdle()
+
 const selected = ref(0)
 const multiple = computed(() => props.slides.length > 1)
 
@@ -88,7 +91,7 @@ const onFocusOut = (event: FocusEvent) => {
       class="relative isolate flex h-full flex-col items-center overflow-hidden px-6 pt-16 pb-26 text-center"
     >
       <NuxtImg
-        v-if="slide.image"
+        v-if="slide.image && (index === 0 || idle)"
         provider="shopify"
         :src="slide.image.url"
         :alt="slide.image.altText ?? ''"
@@ -97,6 +100,7 @@ const onFocusOut = (event: FocusEvent) => {
         sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:100vw 2xl:100vw"
         :loading="index === 0 ? 'eager' : 'lazy'"
         :fetchpriority="index === 0 ? 'high' : undefined"
+        :preload="index === 0 ? { fetchPriority: 'high' } : undefined"
         class="absolute inset-0 -z-10 size-full object-cover transition-transform duration-6000 ease-out motion-reduce:transition-none"
         :class="index === selected ? 'scale-100' : 'scale-104'"
       />

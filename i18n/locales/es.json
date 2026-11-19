@@ -160,6 +160,7 @@
       }
     },
     "cancel": "Cancelar",
+    "invalidEmail": "Introduce una dirección de correo válida",
     "addresses": {
       "title": "Direcciones",
       "description": "Gestiona las direcciones guardadas en tu cuenta",

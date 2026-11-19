@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { FormSubmitEvent } from '@nuxt/ui'
-
-import * as z from 'zod'
+import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 
 const { isEnabled, isLoggedIn, login, logout } = useCustomerAccountSession()
 const { language } = useLocalization()
@@ -10,11 +8,12 @@ const route = useRoute()
 const toast = useToast()
 const { t } = useI18n()
 
-const schema = z.object({
-  email: z.email().or(z.literal('')).optional()
-})
+type Schema = { email?: string }
 
-type Schema = z.output<typeof schema>
+// A function rather than a schema, so the header doesn't load a validation library for one optional field
+const validate = (state: Partial<Schema>): FormError[] => state.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(state.email)
+  ? [{ name: 'email', message: t('account.invalidEmail') }]
+  : []
 
 const state = reactive<Partial<Schema>>({
   email: undefined
@@ -83,7 +82,7 @@ onMounted(() => {
 
         <UForm
           v-if="!isLoggedIn"
-          :schema="schema"
+          :validate="validate"
           :state="state"
           class="flex flex-col gap-3"
           @submit="onSubmit"

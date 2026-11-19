@@ -5,9 +5,10 @@ const { shopify: { shopName } } = useAppConfig()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
-useSeoMeta({
-  title: `${t('home.label')} | ${shopName}`,
-  description: t('seo.description')
+// The store's name alone, which is also what link previews show
+usePageSeo({
+  title: shopName,
+  description: () => t('seo.description')
 })
 
 const { params: localization } = useLocalization()
@@ -37,7 +38,7 @@ const { data } = await useStorefrontData(localizedKey('home'), `#graphql
     }
   }
 `, {
-  variables: computed(() => localizationParamsSchema.parse(localization.value)),
+  variables: localization,
   transform: data => ({
     // Only collections with an image can fill a slide or a panel
     collections: data.collections.nodes.filter(collection => collection.image),
@@ -105,9 +106,10 @@ const pairs = computed(() => [panels.value.slice(0, 2), panels.value.slice(2, 4)
       class="grid"
       :class="{ 'md:grid-cols-2': pairs[0].length > 1 }"
     >
-      <HomePanel
+      <LazyHomePanel
         v-for="collection in pairs[0]"
         :key="collection.id"
+        hydrate-on-visible
         :title="collection.title"
         :text="tagline(collection)"
         :image="collection.image"
@@ -136,9 +138,10 @@ const pairs = computed(() => [panels.value.slice(0, 2), panels.value.slice(2, 4)
       </div>
 
       <div class="grid grid-cols-2 gap-6 lg:grid-cols-4">
-        <ProductCard
+        <LazyProductCard
           v-for="product in data.bestsellers"
           :key="product.id"
+          hydrate-on-visible
           :product="product"
           :quick-add="false"
         />
@@ -159,9 +162,10 @@ const pairs = computed(() => [panels.value.slice(0, 2), panels.value.slice(2, 4)
       class="grid"
       :class="{ 'md:grid-cols-2': pairs[1].length > 1 }"
     >
-      <HomePanel
+      <LazyHomePanel
         v-for="collection in pairs[1]"
         :key="collection.id"
+        hydrate-on-visible
         :title="collection.title"
         :text="tagline(collection)"
         :image="collection.image"

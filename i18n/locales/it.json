@@ -160,6 +160,7 @@
       }
     },
     "cancel": "Annulla",
+    "invalidEmail": "Inserisci un indirizzo email valido",
     "addresses": {
       "title": "Indirizzi",
       "description": "Gestisci gli indirizzi salvati nel tuo account",

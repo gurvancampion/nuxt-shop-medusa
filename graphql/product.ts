@@ -84,7 +84,7 @@ export const PRODUCT_FRAGMENT = `#graphql
     availableForSale
     isGiftCard
     requiresSellingPlan
-    images(first: 250) {
+    images(first: 1) {
       edges {
         node {
           ...ImageFields
@@ -128,7 +128,7 @@ export const PRODUCT_FORM_FRAGMENT = `#graphql
     requiresSellingPlan
     encodedVariantExistence
     encodedVariantAvailability
-    images(first: 250) {
+    images(first: 1) {
       edges {
         node {
           ...ImageFields

@@ -7,8 +7,10 @@ const props = withDefaults(defineProps<{
   sizes?: string
   loading?: 'eager' | 'lazy'
   fetchpriority?: 'high' | 'low'
+  /** Adds a `<link rel="preload">` for the image of the largest paint */
+  preload?: boolean
 }>(), {
-  sizes: 'xs:100vw sm:100vw md:100vw lg:70vw xl:70vw 2xl:70vw',
+  sizes: PRODUCT_IMAGE_SIZES,
   loading: 'lazy'
 })
 </script>
@@ -24,6 +26,7 @@ const props = withDefaults(defineProps<{
     :sizes="props.sizes"
     :loading="props.loading"
     :fetchpriority="props.fetchpriority ?? (props.loading === 'eager' ? 'high' : undefined)"
+    :preload="props.preload ? { fetchPriority: 'high' } : undefined"
     class="size-full select-none object-contain"
     draggable="false"
   />

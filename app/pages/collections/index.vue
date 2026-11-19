@@ -1,9 +1,7 @@
 <script setup lang="ts">
-const { shopify: { shopName } } = useAppConfig()
-
-useSeoMeta({
-  title: `${$t('collection.all')} | ${shopName}`,
-  description: $t('collection.description')
+usePageSeo({
+  title: () => $t('collection.all'),
+  description: () => $t('collection.description')
 })
 </script>
 

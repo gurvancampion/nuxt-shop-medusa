@@ -7,7 +7,8 @@ const route = useRoute()
 
 const { params: localization } = useLocalization()
 
-const { data: suggestions } = useStorefrontData(localizedKey('search-suggestions'), `#graphql
+// Fetched once the search is about to open, so every page doesn't carry suggestions most visitors never see
+const { data: suggestions, status, execute } = useStorefrontData(localizedKey('search-suggestions'), `#graphql
   query FetchSearchSuggestions($language: LanguageCode, $country: CountryCode)
   @inContext(language: $language, country: $country) {
     products(first: 4, sortKey: BEST_SELLING) {
@@ -48,8 +49,16 @@ const { data: suggestions } = useStorefrontData(localizedKey('search-suggestions
   }
 `, {
   variables: localization,
-  cache: 'long'
+  cache: 'long',
+  immediate: false
 })
+
+// Again after a failure, the next time the search opens
+const loadSuggestions = () => {
+  if (status.value === 'idle' || status.value === 'error') execute()
+}
+
+watch(open, value => value && loadSuggestions())
 
 const openSearch = (event: MouseEvent) => {
   event.preventDefault()
@@ -69,6 +78,8 @@ watch(() => route.fullPath, () => open.value = false)
     square
     :aria-label="$t('search.label')"
     aria-haspopup="dialog"
+    @pointerenter="loadSuggestions"
+    @focus="loadSuggestions"
     @click="openSearch"
   />
 
@@ -85,8 +96,10 @@ watch(() => route.fullPath, () => open.value = false)
         :types="['QUERY', 'PRODUCT', 'COLLECTION', 'ARTICLE']"
         :search-action="localePath('/search')"
       >
-        <SearchPalette
+        <!-- Loaded with the first search, the palette and its fuzzy matching weigh more than the rest of the header -->
+        <LazySearchPalette
           :suggestions="suggestions"
+          :loading-suggestions="status === 'idle' || status === 'pending'"
           @close="open = false"
         />
       </PredictiveSearchProvider>
