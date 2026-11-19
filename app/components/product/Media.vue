@@ -6,6 +6,7 @@ defineProps<{
   loading?: 'eager' | 'lazy'
   fetchpriority?: 'high' | 'low'
   preload?: boolean
+  placeholder?: string
 }>()
 </script>
 
@@ -43,5 +44,6 @@ defineProps<{
     :loading="loading"
     :fetchpriority="fetchpriority"
     :preload="preload"
+    :placeholder="placeholder"
   />
 </template>

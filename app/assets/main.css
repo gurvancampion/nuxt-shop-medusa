@@ -89,6 +89,6 @@
 
 /* Page transitions crossfade, a product image opened from a card grows into the gallery. Nuxt skips them for reduced motion */
 ::view-transition-group(*) {
-  animation-duration: 350ms;
+  animation-duration: 250ms;
   animation-timing-function: var(--ease-soft);
 }

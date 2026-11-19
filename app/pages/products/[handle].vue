@@ -179,10 +179,11 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
           :product="product"
           class="h-105 sm:h-140 lg:col-start-1 lg:row-start-1 lg:h-[calc(100vh-var(--ui-header-height))] lg:min-h-160"
         >
+          <!-- Its own transition layer, so the image growing from the card doesn't cover it until the end -->
           <UBreadcrumb
             :items="breadcrumb"
             separator-icon="i-lucide-slash"
-            class="absolute top-5 left-6 right-6"
+            class="absolute top-5 left-6 right-6 [view-transition-name:product-breadcrumb]"
           />
         </ProductGallery>
 

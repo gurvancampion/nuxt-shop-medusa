@@ -30,14 +30,68 @@ const variantIndex = computed(() => {
 
 const startIndex = 0
 
-// The other slides load once the page is idle, after the image the page opens on
+// The image of the card the visitor opened, already decoded, so the view transition morphs into a full image
+// instead of an empty gallery while the larger one loads
+const transition = useProductTransition()
+const placeholder = computed(() => {
+  const lead = media.value[0]
+  const opened = transition.value
+
+  return lead && opened?.src && opened.handle === props.product.handle && opened.url?.split('?')[0] === mediaUrl(lead)?.split('?')[0]
+    ? opened.src
+    : undefined
+})
+
+// Slides render, and so load, only once they may be needed: the slides next to the current one and those of the
+// other variants once the page is idle, then every slide as soon as the visitor reaches for the gallery.
+// Arrows, dots and variant swatches then show an image that is already there
+const loaded = ref(new Set([startIndex]))
+
+const load = (indexes: number[]) => {
+  const missing = indexes.filter(index => index >= 0 && index < media.value.length && !loaded.value.has(index))
+
+  if (missing.length) loaded.value = new Set([...loaded.value, ...missing])
+}
+
+// The carousel loops, so the first slide sits next to the last
+const neighbors = (index: number) => [(index - 1 + media.value.length) % media.value.length, (index + 1) % media.value.length]
+
+const variantIndexes = computed(() => selection.options.flatMap(option => option.values
+  .map(value => value.variant?.image?.url)
+  .filter((url): url is string => !!url)
+  .map(url => media.value.findIndex(item => mediaUrl(item) === url))))
+
 const idle = useWhenIdle()
 
-watch(variantIndex, index => carousel.value?.emblaApi?.scrollTo(index))
+const loadLikely = () => {
+  if (idle.value) load([...neighbors(variantIndex.value), ...variantIndexes.value])
+}
+
+watch(idle, loadLikely)
+
+watch(() => props.product.id, () => {
+  loaded.value = new Set([startIndex])
+  loadLikely()
+})
+
+// Not before the page is idle, so a pointer that rests where the opened card was doesn't compete with the first image
+const loadAll = () => {
+  if (idle.value) load(media.value.map((_, index) => index))
+}
+
+watch(variantIndex, (index) => {
+  load([index, ...neighbors(index)])
+  carousel.value?.emblaApi?.scrollTo(index)
+})
 </script>
 
 <template>
-  <div class="group/gallery relative overflow-hidden bg-elevated">
+  <div
+    class="group/gallery relative overflow-hidden bg-elevated"
+    @pointerenter="loadAll"
+    @touchstart.passive="loadAll"
+    @focusin="loadAll"
+  >
     <UCarousel
       v-if="media.length > 1"
       ref="carousel"
@@ -61,14 +115,16 @@ watch(variantIndex, index => carousel.value?.emblaApi?.scrollTo(index))
       dots
       fade
       loop
+      @select="selected => load(neighbors(selected))"
     >
       <ProductMedia
-        v-if="index === startIndex || idle"
+        v-if="loaded.has(index)"
         :media="item"
         :sizes="props.sizes"
-        :loading="index === startIndex ? 'eager' : 'lazy'"
+        loading="eager"
         :fetchpriority="index === startIndex ? 'high' : 'low'"
         :preload="index === startIndex"
+        :placeholder="index === startIndex ? placeholder : undefined"
         :style="index === 0 ? { viewTransitionName: productTransitionName(props.product.handle) } : undefined"
         :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
       />
@@ -81,6 +137,7 @@ watch(variantIndex, index => carousel.value?.emblaApi?.scrollTo(index))
       :title="props.product.title"
       loading="eager"
       preload
+      :placeholder="placeholder"
       :style="{ viewTransitionName: productTransitionName(props.product.handle) }"
     />
 

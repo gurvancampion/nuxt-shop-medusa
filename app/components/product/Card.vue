@@ -31,6 +31,16 @@ const compareAtPrice = computed(() => displayCompareAtPrice(props.product, varia
 const soldOut = computed(() => isSoldOut(props.product))
 const discount = computed(() => discountPercentage(price.value, compareAtPrice.value))
 
+const open = (event: MouseEvent) => {
+  const element = (event.currentTarget as HTMLElement).querySelector('img')
+
+  transition.value = {
+    handle: props.product.handle,
+    url: image.value?.url,
+    src: element?.complete && element.naturalWidth ? element.currentSrc : undefined
+  }
+}
+
 const formProduct = computed(() => ({
   ...props.product,
   selectedOrFirstAvailableVariant: props.product.selectedOrFirstAvailableVariant ?? null,
@@ -42,7 +52,7 @@ const formProduct = computed(() => ({
   <article
     class="group"
     :class="{ 'text-center': !props.inline }"
-    @click="transition = props.product.handle"
+    @click="open"
   >
     <div class="relative aspect-square overflow-hidden rounded-lg bg-elevated">
       <NuxtLink
@@ -60,7 +70,7 @@ const formProduct = computed(() => ({
           :sizes="PRODUCT_CARD_IMAGE_SIZES"
           :loading="props.loading"
           :fetchpriority="props.loading === 'eager' ? 'high' : undefined"
-          :style="{ viewTransitionName: transition === props.product.handle ? productTransitionName(props.product.handle) : undefined }"
+          :style="{ viewTransitionName: transition?.handle === props.product.handle ? productTransitionName(props.product.handle) : undefined }"
           class="size-full object-cover transition-transform duration-600 ease-soft group-hover:scale-105"
         />
       </NuxtLink>
