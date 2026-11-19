@@ -11,7 +11,6 @@ const { data, status } = useStorefrontData(localizedKey('mega-menu', 'blog', () 
   query MegaMenuArticles($handle: String!, $language: LanguageCode, $country: CountryCode)
   @inContext(language: $language, country: $country) {
     blog(handle: $handle) {
-      title
       articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
         nodes {
           id
@@ -35,7 +34,6 @@ const { data, status } = useStorefrontData(localizedKey('mega-menu', 'blog', () 
 })
 
 const links = computed(() => [
-  { label: data.value?.title ?? props.item.label, to: props.item.to },
   ...props.item.children,
   { label: t('megaMenu.allBlogs'), to: localePath('/blogs') }
 ])

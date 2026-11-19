@@ -4,16 +4,24 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 const { data: items } = await useMenu('main-menu')
 
 const localePath = useLocalePath()
+const route = useRoute()
+const itemLink = useMenuItemLink()
 
 // The value of the open mega menu item, empty when it is closed
 const active = ref('')
 
-// The collection list has no page, so with sub-items its label only opens them
-const toNavigation = (item: MenuItem): NavigationMenuItem => ({
-  label: item.label,
-  to: item.kind === 'collections' && item.children.length ? undefined : item.to,
-  children: item.children.length ? item.children.map(toNavigation) : undefined
-})
+// Like the mega menu, an item with sub-items only opens them and its page comes first among them
+const toNavigation = (item: MenuItem): NavigationMenuItem => {
+  if (!item.children.length) return { label: item.label, to: item.to }
+
+  const link = itemLink(item)
+
+  return {
+    label: item.label,
+    active: item.kind !== 'collections' && route.path === item.to,
+    children: [...(link ? [link] : []), ...item.children.map(toNavigation)]
+  }
+}
 
 const mobileItems = computed(() => (items.value ?? []).map(toNavigation))
 </script>

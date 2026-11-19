@@ -46,6 +46,25 @@ const classify = (path?: string): Pick<MenuItem, 'kind' | 'handle'> => {
 }
 
 /**
+ * The link to the page of a menu item that opens a panel or its sub-items instead of navigating,
+ * `undefined` when it points nowhere, like a `#` placeholder
+ */
+export const useMenuItemLink = () => {
+  const { t } = useI18n()
+
+  return (item: MenuItem) => {
+    if (!item.to || item.to.startsWith('#')) return
+
+    switch (item.kind) {
+      case 'collection': return { label: t('megaMenu.shopAll', { title: item.label }), to: item.to }
+      case 'products':
+      case 'collections': return { label: t('megaMenu.allProducts'), to: item.to }
+      default: return { label: t('megaMenu.viewAll'), to: item.to }
+    }
+  }
+}
+
+/**
  * Keeps the data of a lazily mounted component in the payload once it is fetched,
  * so it shows instantly when the component mounts again instead of being fetched on every mount.
  */

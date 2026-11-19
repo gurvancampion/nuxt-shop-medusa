@@ -2,10 +2,22 @@
 const props = defineProps<{
   item: MenuItem
 }>()
+
+const itemLink = useMenuItemLink()
+
+// The menu item only opens this panel, so its own page is linked from here
+const links = computed(() => {
+  const link = itemLink(props.item)
+
+  return link ? [link] : []
+})
 </script>
 
 <template>
-  <AppMegaMenuLayout :label="props.item.label">
+  <AppMegaMenuLayout
+    :label="props.item.label"
+    :links="links"
+  >
     <ul class="grid grid-cols-4 gap-x-8 gap-y-10">
       <li
         v-for="child in props.item.children"

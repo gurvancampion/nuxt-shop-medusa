@@ -12,10 +12,19 @@ const route = useRoute()
 const hasPanel = (item: MenuItem) => item.kind !== 'link' || item.children.length > 0
 
 const navigation = computed(() => props.items.map((item, index) => {
-  // The collection list has no page, so its item only opens the panel
-  const link = { label: item.label, to: item.kind === 'collections' ? undefined : item.to, value: `menu-${index}`, menu: item }
+  const value = `menu-${index}`
 
-  return hasPanel(item) ? { ...link, slot: 'panel' as const } : link
+  if (!hasPanel(item)) return { label: item.label, to: item.to, value, menu: item }
+
+  // An item with a panel only opens it, the panel links to its page.
+  // It still shows as current on that page, except the collection list, which has none.
+  return {
+    label: item.label,
+    value,
+    menu: item,
+    slot: 'panel' as const,
+    active: item.kind !== 'collections' && route.path === item.to
+  }
 }))
 
 watch(() => route.fullPath, () => {
