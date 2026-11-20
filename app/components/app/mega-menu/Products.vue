@@ -39,8 +39,22 @@ const { data } = useStorefrontData(localizedKey('mega-menu', 'products', () => p
     id
     handle
     title
-    featuredImage {
-      ...ImageFields
+    images(first: 2) {
+      edges {
+        node {
+          id
+          ...ImageFields
+        }
+      }
+    }
+    options(first: 250) {
+      optionValues {
+        variant: firstSelectableVariant {
+          image {
+            id
+          }
+        }
+      }
     }
     priceRange {
       minVariantPrice {
@@ -57,9 +71,14 @@ const { data } = useStorefrontData(localizedKey('mega-menu', 'products', () => p
     all: all.value,
     ...localization.value
   })),
+  // The payload keeps each product's two images, not the variants that tell its hover image apart
   transform: data => ({
     title: data?.collection?.title,
-    products: data?.collection?.products.nodes ?? data?.products?.nodes ?? [],
+    products: (data?.collection?.products.nodes ?? data?.products?.nodes ?? []).map(({ images, options, ...product }) => ({
+      ...product,
+      image: images.edges[0]?.node,
+      hoverImage: productHoverImage({ images, options })
+    })),
     collections: data?.collections.nodes ?? []
   }),
   lazy: true,
@@ -112,7 +131,8 @@ const links = computed(() => {
           :key="product.id"
           :to="localePath(`/products/${product.handle}`)"
           :title="product.title"
-          :image="product.featuredImage"
+          :image="product.image"
+          :hover-image="product.hoverImage"
           :wide="wide"
           contain
         >

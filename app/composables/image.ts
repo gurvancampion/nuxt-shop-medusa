@@ -19,3 +19,21 @@ export const useWarmImage = () => {
     if (src) element.src = src
   }
 }
+
+// A product card's hover image, only downloaded once a mouse points at the card or the keyboard focuses it, so touch
+// screens never load it. `listeners` go on the card's `group` element
+export const useHoverImage = (image: MaybeRefOrGetter<ImageFieldsFragment | null | undefined>) => {
+  const active = ref(false)
+  const loaded = ref(false)
+
+  const listeners = {
+    pointerenter: (event: PointerEvent) => {
+      if (toValue(image) && event.pointerType !== 'touch') active.value = true
+    },
+    focusin: (event: FocusEvent) => {
+      if (toValue(image) && (event.target as HTMLElement).matches(':focus-visible')) active.value = true
+    }
+  }
+
+  return { active, loaded, listeners }
+}

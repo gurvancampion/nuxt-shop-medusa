@@ -84,9 +84,10 @@ export const PRODUCT_FRAGMENT = `#graphql
     availableForSale
     isGiftCard
     requiresSellingPlan
-    images(first: 1) {
+    images(first: 2) {
       edges {
         node {
+          id
           ...ImageFields
         }
       }
@@ -95,6 +96,12 @@ export const PRODUCT_FRAGMENT = `#graphql
       name
       optionValues {
         name
+        # Only its image, for the card's hover image. Aliased so Hydrogen doesn't take it for a full variant
+        variant: firstSelectableVariant {
+          image {
+            id
+          }
+        }
       }
     }
     priceRange {
