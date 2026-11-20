@@ -107,6 +107,17 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
+    // On Vercel, the homepage and the catalog are ISR pages rendered again every hour. The Storefront API responses they
+    // read are cached for an hour too, so a change in Shopify shows up within about two hours. Elsewhere, the CDN keeps
+    // them for a minute, see `server/plugins/cache.ts`
+    ...process.env.VERCEL && {
+      // The homepage is cached once, whatever its query. `modules/markets.ts` gives each market's homepage this rule
+      '/': { isr: { expiration: 60 * 60, allowQuery: [] } },
+      // Products select their options and collections their filters, sort and page in the query, so each query string
+      // is cached on its own. Tracking parameters like `utm_source` or `gclid` get their own render too
+      ...Object.fromEntries(['', '/*'].flatMap(prefix => ['products/**', 'collections/**', 'pages/**', 'policies/**', 'blogs', 'blogs/**']
+        .map(path => [`${prefix}/${path}`, { isr: { expiration: 60 * 60, passQuery: true } }])))
+    },
     '/account/**': { headers: { 'cache-control': 'no-store' } },
     '/*/account/**': { headers: { 'cache-control': 'no-store' } }
   },
@@ -116,6 +127,10 @@ export default defineNuxtConfig({
   experimental: {
     // View transitions between pages, which Nuxt skips when the visitor prefers reduced motion
     viewTransition: true,
+
+    // ISR routes would load their data from a `_payload.json` before each navigation, while the pages already read it
+    // from the Storefront API queries `app/plugins/prefetch.client.ts` runs on hover
+    payloadExtraction: false,
 
     // Links prefetch their page's code on hover, focus or touch instead of once visible, where a collection's dozens
     // of cards competed with its largest image
@@ -264,7 +279,11 @@ export default defineNuxtConfig({
 
     clients: {
       storefront: {
-        mock: mock && (mockCatalog || true)
+        mock: mock && (mockCatalog || true),
+
+        // On Vercel, the Storefront API responses are shared between instances through the runtime cache, so an ISR page
+        // rendered again on a cold instance doesn't call Shopify
+        ...process.env.VERCEL && { cache: { server: { driver: 'vercel-runtime-cache' } } }
       }
     }
   },

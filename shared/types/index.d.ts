@@ -13,4 +13,11 @@ declare module 'nuxt/schema' {
   }
 }
 
+declare module 'h3' {
+  interface H3EventContext {
+    /** A page the CDN caches for every visitor, see `server/plugins/cache.ts` */
+    cached?: boolean
+  }
+}
+
 export {}

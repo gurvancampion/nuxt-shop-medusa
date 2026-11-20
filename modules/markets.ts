@@ -36,6 +36,17 @@ export default defineNuxtModule({
 
     setLanguageOptions(nuxt)
 
+    // Each market's homepage is cached like `/`, a `/*` rule would also cache the cart and the search
+    nuxt.hook('nitro:config', (config) => {
+      const home = config.routeRules?.['/']
+
+      if (!home?.isr) return
+
+      for (const { code } of nuxt.options.i18n.locales as LocaleObject[]) {
+        if (code !== nuxt.options.i18n.defaultLocale) config.routeRules![`/${code}`] = { ...config.routeRules![`/${code}`], isr: home.isr }
+      }
+    })
+
     nuxt.hook('i18n:registerModule', register => register({
       langDir: resolve(nuxt.options.rootDir, 'i18n/locales'),
       locales: nuxt.options.i18n.locales as LocaleObject[]

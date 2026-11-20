@@ -127,7 +127,9 @@ Every product, collection, page, policy and article is also available as markdow
 
 ### Caching and prefetching
 
-Product, collection, page, policy and blog pages are cached on the CDN for a minute and refreshed in the background. Visitors with a cart or signed in to their account always get a fresh page. The rules live in `server/plugins/cache.ts`.
+The homepage of each market and the product, collection, page, policy and blog pages are the same HTML for every visitor. Their cookies never reach the server: the cart count and the account menu load in the browser. The rules live in `nuxt.config.ts` and `server/plugins/cache.ts`.
+
+On Vercel, these pages are cached with ISR and rendered again in the background every hour, so visitors never wait for a render. The Storefront API responses they read are cached for an hour too, so a change in Shopify can take up to about two hours to show. Each query string is cached on its own, tracking parameters like `utm_source` or `gclid` included, so each of them costs one render. On another host, the pages are cached on the CDN for a minute and refreshed in the background instead.
 
 When a visitor hovers, focuses or touches a link to a product or a collection, `app/plugins/prefetch.client.ts` runs that page's Storefront API queries ahead of the click. Both the plugin and the pages read these queries from `app/utils/page-data.ts`. Change a page's query in that file so the prefetch keeps matching what the page requests.
 
