@@ -235,7 +235,11 @@
     "giftCard": "Geschenkkarte",
     "priceFrom": "Ab {price}",
     "discount": "-{percentage}%",
-    "lowStock": "Nur noch {count} verfügbar | Nur noch {count} verfügbar"
+    "lowStock": "Nur noch {count} verfügbar | Nur noch {count} verfügbar",
+    "lightbox": {
+      "open": "Bild vergrößern",
+      "title": "Bilder von {title}"
+    }
   },
   "collection": {
     "products": {

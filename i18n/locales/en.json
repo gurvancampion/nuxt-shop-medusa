@@ -235,7 +235,11 @@
     "giftCard": "Gift card",
     "priceFrom": "From {price}",
     "discount": "-{percentage}%",
-    "lowStock": "Only {count} left | Only {count} left"
+    "lowStock": "Only {count} left | Only {count} left",
+    "lightbox": {
+      "open": "Enlarge image",
+      "title": "Images of {title}"
+    }
   },
   "collection": {
     "products": {

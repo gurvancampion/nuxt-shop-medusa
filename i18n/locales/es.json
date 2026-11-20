@@ -235,7 +235,11 @@
     "giftCard": "Tarjeta regalo",
     "priceFrom": "Desde {price}",
     "discount": "-{percentage}%",
-    "lowStock": "Solo queda {count} | Solo quedan {count}"
+    "lowStock": "Solo queda {count} | Solo quedan {count}",
+    "lightbox": {
+      "open": "Ampliar imagen",
+      "title": "Imágenes de {title}"
+    }
   },
   "collection": {
     "products": {

@@ -233,6 +233,7 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
 
         <ProductGallery
           :product="product"
+          lightbox
           class="h-105 sm:h-140 lg:col-start-1 lg:row-start-1 lg:h-[calc(100vh-var(--ui-header-height))] lg:min-h-160"
         />
 

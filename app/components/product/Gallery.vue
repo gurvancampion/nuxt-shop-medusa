@@ -2,6 +2,8 @@
 const props = defineProps<{
   product: ProductFormFieldsFragment
   sizes?: string
+  /** Opens the media in a fullscreen carousel on click */
+  lightbox?: boolean
 }>()
 
 const selection = useProduct()
@@ -86,24 +88,69 @@ watch(() => media.value[0]?.id, () => {
 
 // Not before the page is idle, so a pointer that rests where the opened card was doesn't compete with the first image
 const loadAll = () => {
-  if (idle.value) load(media.value.map((_, index) => index))
+  if (!idle.value) return
+
+  load(media.value.map((_, index) => index))
+
+  // The lightbox code too, so the first click opens it without waiting for its chunk
+  if (props.lightbox) import('./Lightbox.vue')
 }
 
 const select = (index: number) => {
   current.value = index
   load(neighbors(index))
 }
+
+// Videos keep their own controls and fullscreen button, the lightbox shows the images and the previews of 3D models
+const images = computed(() => media.value.filter(item => item.__typename !== 'ExternalVideo' && !(item.__typename === 'Video' && item.sources.length)))
+const currentImage = computed(() => images.value.indexOf(media.value[current.value]!))
+
+const root = useTemplateRef('root')
+const carousel = useTemplateRef('carousel')
+
+const enlarged = reactive({ mounted: false, open: false, index: 0, placeholder: undefined as string | undefined })
+
+const openLightbox = () => {
+  if (currentImage.value < 0) return
+
+  // The image already on screen, shown in the lightbox until its larger copy has loaded
+  const slide = root.value?.querySelectorAll('[data-slot="item"]')[current.value] ?? root.value
+  const image = slide?.querySelector('img')
+
+  Object.assign(enlarged, {
+    mounted: true,
+    open: true,
+    index: currentImage.value,
+    placeholder: image?.complete ? image.currentSrc : undefined
+  })
+}
+
+// Clicks on the arrows, the dots and the videos are their own, and the carousel swallows the click that ends a swipe
+const onClick = (event: MouseEvent) => {
+  if (props.lightbox && (event.target as HTMLElement).localName === 'img') openLightbox()
+}
+
+// The gallery comes back on the image the visitor last looked at
+const onLightboxSelect = (index: number) => {
+  const item = media.value.indexOf(images.value[index]!)
+
+  if (item >= 0 && item !== current.value) carousel.value?.emblaApi?.scrollTo(item, true)
+}
 </script>
 
 <template>
   <div
+    ref="root"
     class="group/gallery relative overflow-hidden bg-elevated"
+    :class="props.lightbox && '[&_img]:cursor-zoom-in'"
     @pointerenter="loadAll"
     @touchstart.passive="loadAll"
     @focusin="loadAll"
+    @click="onClick"
   >
     <UCarousel
       v-if="media.length > 1"
+      ref="carousel"
       :key="media[0]?.id"
       v-slot="{ item, index }"
       :items="media"
@@ -148,6 +195,28 @@ const select = (index: number) => {
       preload
       :placeholder="placeholder"
       :style="{ viewTransitionName: productTransitionName(props.product.handle) }"
+    />
+
+    <!-- Keyboard and screen reader access to the lightbox, a click on the image does the same -->
+    <UButton
+      v-if="props.lightbox && currentImage >= 0"
+      icon="i-lucide-maximize-2"
+      color="neutral"
+      variant="glass"
+      :aria-label="$t('product.lightbox.open')"
+      class="absolute end-6 bottom-6 size-11 justify-center rounded-full opacity-0 transition-opacity duration-250 focus-visible:opacity-100 lg:group-hover/gallery:opacity-100"
+      :ui="{ leadingIcon: 'size-4.5' }"
+      @click="openLightbox"
+    />
+
+    <LazyProductLightbox
+      v-if="enlarged.mounted"
+      v-model:open="enlarged.open"
+      :media="images"
+      :title="props.product.title"
+      :index="enlarged.index"
+      :placeholder="enlarged.placeholder"
+      @select="onLightboxSelect"
     />
 
     <slot />
