@@ -49,7 +49,10 @@
       "apply": "Anwenden",
       "remove": "Rabattcode {code} entfernen",
       "applied": "Angewendet",
-      "notApplicable": "Nicht auf Ihren Warenkorb anwendbar"
+      "notApplicable": "Nicht auf Ihren Warenkorb anwendbar",
+      "title": "Rabatt",
+      "amount": "Rabatt ({code})",
+      "before": "Vor Rabatt"
     },
     "note": {
       "label": "Bestellnotiz",

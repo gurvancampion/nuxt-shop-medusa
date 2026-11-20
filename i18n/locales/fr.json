@@ -49,7 +49,10 @@
       "apply": "Appliquer",
       "remove": "Supprimer le code de réduction {code}",
       "applied": "Appliqué",
-      "notApplicable": "Non applicable à votre panier"
+      "notApplicable": "Non applicable à votre panier",
+      "title": "Réduction",
+      "amount": "Réduction ({code})",
+      "before": "Avant réduction"
     },
     "note": {
       "label": "Note de commande",

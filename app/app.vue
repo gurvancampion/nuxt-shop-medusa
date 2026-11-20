@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { CartDataFromHandlers, CartGetData, CartServerHandlers } from '@shopify/hydrogen'
+import type { CartGetData } from '@shopify/hydrogen'
+import type { CartData } from '~/utils/cart'
 
 import { useLocale } from '@nuxt/ui/composables/useLocale'
 
@@ -14,7 +15,7 @@ const route = useRoute()
 // and `CartProvider` loads the cart itself once mounted when it gets none
 const cartId = useCookie('cart')
 
-const { data: cart } = await useFetch<CartGetData<CartDataFromHandlers<CartServerHandlers>>>('/api/cart', {
+const { data: cart } = await useFetch<CartGetData<CartData>>('/api/cart', {
   key: 'cart',
   immediate: !!route.meta.cart || (import.meta.server && !!cartId.value)
 })

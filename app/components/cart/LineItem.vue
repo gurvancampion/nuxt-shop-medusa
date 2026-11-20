@@ -108,8 +108,10 @@ onBeforeUnmount(() => detachQuantityInput?.())
             />
           </div>
 
+          <!-- `subtotalAmount` is the line before its own discounts, so it's struck through when one applies -->
           <ProductPrice
             :price="line.cost.totalAmount"
+            :compare-at-price="line.cost.subtotalAmount"
             class="h-fit font-medium tabular-nums whitespace-nowrap transition-opacity"
             :class="[lg ? 'text-[17px]' : 'text-[15px]', { 'opacity-50': pending }]"
           />

@@ -49,7 +49,10 @@
       "apply": "Applica",
       "remove": "Rimuovi il codice sconto {code}",
       "applied": "Applicato",
-      "notApplicable": "Non applicabile al tuo carrello"
+      "notApplicable": "Non applicabile al tuo carrello",
+      "title": "Sconto",
+      "amount": "Sconto ({code})",
+      "before": "Prima dello sconto"
     },
     "note": {
       "label": "Nota per l'ordine",
