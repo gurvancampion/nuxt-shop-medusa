@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import type { CountryCode, LanguageCode } from '#shopify/storefront'
 
 import { defineComarkPlugin, parseMarkdown } from '@comark/vue/parse'
@@ -28,19 +29,19 @@ const shopify = defineComarkPlugin(() => ({
 
 const TYPES = ['page', 'policy', 'article'] as const
 
-// The HTML of the Shopify editor (pages, policies and articles) parsed into the tree `ShopifyHtml` renders, so the
-// browser gets the renderer without the parser. Only the HTML plugin is registered, so merchant text is never read as
-// components, attributes or bare links
-export default defineEventHandler(async (event) => {
-  const query = getQuery(event)
-  const [type, handle, blog, language, country] = [query.type, query.handle, query.blog, query.language, query.country].map(value => typeof value === 'string' ? value : undefined)
+type ShopifyHtmlQuery = {
+  type: typeof TYPES[number]
+  handle: string
+  blog?: string
+  language: LanguageCode
+  country: CountryCode
+}
 
-  if (!TYPES.includes(type as typeof TYPES[number]) || !handle || (type === 'article' && !blog) || !/^[A-Z]{2,3}$/.test(language ?? '') || !/^[A-Z]{2}$/.test(country ?? '')) {
-    throw createError({ status: 400, statusText: 'Bad Request' })
-  }
-
+// The SSR of a page calls this route without going through the CDN, so the parsed tree is kept for a minute, like
+// the `s-maxage` below. Only content that exists is cached, in the markets of the store, so the keys stay bounded
+const getShopifyHtml = defineCachedFunction(async (event: H3Event, { type, handle, blog, language, country }: ShopifyHtmlQuery) => {
   const storefront = useStorefront(event)
-  const context = { language: language as LanguageCode, country: country as CountryCode }
+  const context = { language, country }
 
   let source: string | null | undefined
 
@@ -81,10 +82,8 @@ export default defineEventHandler(async (event) => {
     source = flattenPolicies(data?.shop).find(policy => policy.handle === handle)?.body
   }
 
-  if (source == null) throw createError({ status: 404, statusText: 'Not Found' })
-
-  // Like the catalog pages, the same for every visitor
-  setResponseHeader(event, 'cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=3600')
+  // `undefined` isn't cached
+  if (source == null) return undefined
 
   return parseMarkdown(source, {
     registerDefaultPlugins: false,
@@ -96,4 +95,38 @@ export default defineEventHandler(async (event) => {
       security({ blockedTags: ['script', 'style', 'link', 'meta'] })
     ]
   })
+}, {
+  name: 'shopify-html',
+  maxAge: 60,
+  swr: false,
+  getKey: (_event: H3Event, { type, handle, blog, language, country }: ShopifyHtmlQuery) => [type, blog, handle, language, country].filter(Boolean).join(':')
+})
+
+// The HTML of the Shopify editor (pages, policies and articles) parsed into the tree `ShopifyHtml` renders, so the
+// browser gets the renderer without the parser. Only the HTML plugin is registered, so merchant text is never read as
+// components, attributes or bare links
+export default defineEventHandler(async (event) => {
+  const query = getQuery(event)
+  const [type, handle, blog, language, country] = [query.type, query.handle, query.blog, query.language, query.country].map(value => typeof value === 'string' ? value : undefined)
+  const { locales } = useRuntimeConfig().public.i18n
+  const market = `${language}-${country}`.toLowerCase()
+
+  if (!TYPES.includes(type as typeof TYPES[number]) || !handle || (type === 'article' && !blog) || !/^[A-Z]{2,3}$/.test(language ?? '') || !/^[A-Z]{2}$/.test(country ?? '') || !(locales as Array<{ code: string }>).some(({ code }) => code === market)) {
+    throw createError({ status: 400, statusText: 'Bad Request' })
+  }
+
+  const tree = await getShopifyHtml(event, {
+    type: type as typeof TYPES[number],
+    handle,
+    blog: type === 'article' ? blog : undefined,
+    language: language as LanguageCode,
+    country: country as CountryCode
+  })
+
+  if (!tree) throw createError({ status: 404, statusText: 'Not Found' })
+
+  // Like the catalog pages, the same for every visitor
+  setResponseHeader(event, 'cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=3600')
+
+  return tree
 })

@@ -106,7 +106,7 @@ const getProduct = async (event: H3Event, locale: AgentLocale, handle: string) =
     markdown: document([
       `# ${product.title}`,
       '',
-      product.featuredImage && `![${product.featuredImage.altText ?? product.title}](${product.featuredImage.url})`,
+      product.featuredImage && `![${escapeLinkText(product.featuredImage.altText ?? product.title)}](${product.featuredImage.url})`,
       product.featuredImage && '',
       product.vendor && `- Vendor: ${product.vendor}`,
       product.productType && `- Type: ${product.productType}`,
@@ -124,7 +124,7 @@ const getProduct = async (event: H3Event, locale: AgentLocale, handle: string) =
             '',
             '| Variant | Price | Availability |',
             '| --- | --- | --- |',
-            ...variants.map(variant => `| ${variant.title} | ${formatPrice(variant.price, locale)} | ${variant.availableForSale ? 'In stock' : 'Sold out'} |`)
+            ...variants.map(variant => `| ${escapeTableCell(variant.title)} | ${formatPrice(variant.price, locale)} | ${variant.availableForSale ? 'In stock' : 'Sold out'} |`)
           ]
         : [])
     ])
@@ -132,7 +132,7 @@ const getProduct = async (event: H3Event, locale: AgentLocale, handle: string) =
 }
 
 const formatProductList = (products: AgentProductListFieldsFragment[], locale: AgentLocale) => products.map(product =>
-  `- [${product.title}](${locale.prefix}/products/${product.handle}): ${formatPriceRange(product.priceRange.minVariantPrice, product.priceRange.maxVariantPrice, locale)}${product.availableForSale ? '' : ', sold out'}`)
+  `- [${escapeLinkText(product.title)}](${locale.prefix}/products/${product.handle}): ${formatPriceRange(product.priceRange.minVariantPrice, product.priceRange.maxVariantPrice, locale)}${product.availableForSale ? '' : ', sold out'}`)
 
 // `/collections/all` is a page of the template, not a Shopify collection
 const getAllProducts = async (event: H3Event, locale: AgentLocale) => {
@@ -211,6 +211,7 @@ const getHome = async (event: H3Event, locale: AgentLocale) => {
       }
       localization {
         country {
+          isoCode
           name
           currency {
             isoCode
@@ -230,6 +231,10 @@ const getHome = async (event: H3Event, locale: AgentLocale) => {
 
   if (!data) return null
 
+  const { country } = data.localization
+  // The API names the country in the market's language, like `Deutschland`, and mock.shop doesn't name it at all
+  const countryName = new Intl.DisplayNames(['en'], { type: 'region' }).of(country.isoCode) || country.name || country.isoCode
+
   return {
     title: data.shop.name,
     description: data.shop.description ?? undefined,
@@ -238,12 +243,12 @@ const getHome = async (event: H3Event, locale: AgentLocale) => {
       '',
       data.shop.description && `> ${data.shop.description}`,
       data.shop.description && '',
-      `Prices on this version of the store are in ${data.localization.country.currency.isoCode} for ${data.localization.country.name}.`,
+      `Prices on this version of the store are in ${country.currency.isoCode} for ${countryName}.`,
       '',
       '## Collections',
       '',
       `- [All products](${locale.prefix}/collections/all)`,
-      ...data.collections.nodes.map(collection => `- [${collection.title}](${locale.prefix}/collections/${collection.handle})`),
+      ...data.collections.nodes.map(collection => `- [${escapeLinkText(collection.title)}](${locale.prefix}/collections/${collection.handle})`),
       '',
       '## Markets',
       '',
@@ -377,7 +382,50 @@ const getBlog = async (event: H3Event, locale: AgentLocale, handle: string) => {
     markdown: document([
       `# ${blog.title}`,
       '',
-      ...blog.articles.nodes.map(article => `- [${article.title}](${locale.prefix}/blogs/${handle}/${article.handle}), ${article.publishedAt.slice(0, 10)}`)
+      ...blog.articles.nodes.map(article => `- [${escapeLinkText(article.title)}](${locale.prefix}/blogs/${handle}/${article.handle}), ${article.publishedAt.slice(0, 10)}`)
+    ])
+  }
+}
+
+// The index of `/blogs`, with the article counts of the page. Past one page of articles the count shows as "24+"
+const getBlogs = async (event: H3Event, locale: AgentLocale) => {
+  const { data } = await useStorefront(event).request(`#graphql
+    query AgentBlogs($language: LanguageCode, $country: CountryCode)
+    @inContext(language: $language, country: $country) {
+      blogs(first: 50) {
+        nodes {
+          handle
+          title
+          articles(first: 24) {
+            pageInfo {
+              hasNextPage
+            }
+            nodes {
+              id
+            }
+          }
+        }
+      }
+    }
+  `, {
+    variables: { language: locale.language, country: locale.country }
+  })
+
+  if (!data) return null
+
+  const articleCount = ({ articles }: typeof data.blogs.nodes[number]) => articles.pageInfo.hasNextPage
+    ? `${articles.nodes.length}+ articles`
+    : `${articles.nodes.length || 'No'} article${articles.nodes.length === 1 ? '' : 's'}`
+
+  return {
+    title: 'Blogs',
+    description: 'Stories and news from our store.',
+    markdown: document([
+      '# Blogs',
+      '',
+      'Stories and news from our store.',
+      '',
+      ...data.blogs.nodes.map(blog => `- [${escapeLinkText(blog.title)}](${locale.prefix}/blogs/${blog.handle}): ${articleCount(blog)}`)
     ])
   }
 }
@@ -436,6 +484,7 @@ export default defineAgentContentSource({
       ...data.collections.nodes.map(({ handle, title, description }) => ({ route: `/collections/${handle}`, title, description: summary(description), section: 'Collections' })),
       ...data.products.nodes.map(({ handle, title, description }) => ({ route: `/products/${handle}`, title, description: summary(description), section: 'Products' })),
       ...data.pages.nodes.map(({ handle, title }) => ({ route: `/pages/${handle}`, title, section: 'Pages' })),
+      ...(data.blogs.nodes.length ? [{ route: '/blogs', title: 'Blogs', section: 'Blog' }] : []),
       ...data.blogs.nodes.flatMap(blog => [
         { route: `/blogs/${blog.handle}`, title: blog.title, section: 'Blog' },
         ...blog.articles.nodes.map(({ handle, title }) => ({ route: `/blogs/${blog.handle}/${handle}`, title, section: 'Blog' }))
@@ -451,6 +500,7 @@ export default defineAgentContentSource({
     const [, type, handle, child] = locale.path.split('/')
 
     if (!type) return getHome(event, locale)
+    if (type === 'blogs' && !handle) return getBlogs(event, locale)
     if (!handle) return null
 
     switch (type) {
