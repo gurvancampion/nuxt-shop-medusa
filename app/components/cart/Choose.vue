@@ -60,6 +60,7 @@ watch(open, () => {
       :aria-label="`${$t('product.choose')}: ${props.product.title}`"
     />
 
+    <!-- The gallery and the configurator load with the first open, the cards of a grid only need the button -->
     <template #body>
       <ProductProvider
         v-if="data"
@@ -67,13 +68,13 @@ watch(open, () => {
         :on-select="select"
       >
         <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_400px]">
-          <ProductGallery
+          <LazyProductGallery
             :product="data"
             sizes="xs:100vw sm:100vw md:100vw lg:50vw xl:50vw 2xl:50vw"
             class="h-48 sm:h-105 lg:h-auto lg:min-h-140"
           />
 
-          <ProductConfigurator
+          <LazyProductConfigurator
             :product="data"
             :loading="status === 'pending'"
             heading="h2"

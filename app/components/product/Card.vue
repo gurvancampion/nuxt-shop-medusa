@@ -4,6 +4,7 @@ import { ProductProvider } from '~/utils/product-form'
 const props = withDefaults(defineProps<{
   product: ProductFieldsFragment
   loading?: 'eager' | 'lazy'
+  fetchpriority?: 'high' | 'low'
   /** Shows the add to cart or choose options button over the image */
   quickAdd?: boolean
   /** Title and price on one row instead of stacked and centered */
@@ -72,7 +73,7 @@ const formProduct = computed(() => ({
           :height="image.height ?? undefined"
           :sizes="PRODUCT_CARD_IMAGE_SIZES"
           :loading="props.loading"
-          :fetchpriority="props.loading === 'eager' ? 'high' : undefined"
+          :fetchpriority="props.fetchpriority"
           :style="{ viewTransitionName: transition?.handle === props.product.handle ? productTransitionName(props.product.handle) : undefined }"
           class="size-full object-cover transition-transform duration-600 ease-soft group-hover:scale-105"
         />

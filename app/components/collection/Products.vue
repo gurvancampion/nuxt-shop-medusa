@@ -66,13 +66,15 @@ useScrollAnchor(grid, () => props.products.map(product => product.id), () => pro
       :class="{ 'opacity-50': loading }"
       :aria-busy="loading"
     >
-      <!-- Each card hydrates as it scrolls into view, so a long grid doesn't hydrate in one task -->
+      <!-- Each card hydrates as it scrolls into view, so a long grid doesn't hydrate in one task. The first four cards
+      fill the screen of a phone, only the first two compete with the page for the bandwidth -->
       <LazyProductCard
         v-for="(product, index) in products"
         :key="product.id"
         hydrate-on-visible
         :product="product"
         :loading="index < 4 ? 'eager' : 'lazy'"
+        :fetchpriority="index < 2 ? 'high' : undefined"
       />
     </div>
 

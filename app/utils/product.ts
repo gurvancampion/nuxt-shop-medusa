@@ -52,7 +52,7 @@ export const isLowStock = (variant?: ProductVariantFieldsFragment, threshold = 5
 
 // Shared with `plugins/prefetch.client.ts`, which loads the same image candidates ahead of a click
 export const PRODUCT_IMAGE_SIZES = 'xs:100vw sm:100vw md:100vw lg:70vw xl:70vw 2xl:70vw'
-export const PRODUCT_CARD_IMAGE_SIZES = 'xs:50vw lg:25vw'
+export const PRODUCT_CARD_IMAGE_SIZES = 'xs:50vw md:50vw lg:25vw'
 
 // The next view of the same color, such as its back, that a product card shows on hover. Stores group images by color
 // and each color's variants point at the first image of its group, so an image a variant points at is another color

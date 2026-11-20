@@ -200,8 +200,12 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false
   },
 
+  // `@nuxt/image` 2 has no `xs` screen, which made it drop the phone sizes of every image
   image: {
-    provider: 'shopify'
+    provider: 'shopify',
+    screens: {
+      xs: 320
+    }
   },
 
   llms: {
