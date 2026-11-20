@@ -92,7 +92,8 @@ watch(() => route.fullPath, () => open.value = false)
     :title="$t('search.label')"
     :description="$t('search.description')"
     :ui="{
-      content: 'top-4 max-h-[calc(100dvh-2rem)] max-w-160 translate-y-0 rounded-xl shadow-[0_24px_64px_color-mix(in_oklab,var(--ui-bg-inverted)_18%,transparent)] ring-0 sm:top-24 sm:max-h-[calc(100dvh-10rem)]'
+      // A full screen sheet on phones like the cart, a floating panel from sm
+      content: 'top-0 h-dvh max-h-none w-full max-w-160 translate-y-0 rounded-none ring-0 sm:top-24 sm:h-auto sm:max-h-[calc(100dvh-10rem)] sm:w-[calc(100vw-2rem)] sm:rounded-xl sm:shadow-[0_24px_64px_color-mix(in_oklab,var(--ui-bg-inverted)_18%,transparent)]'
     }"
   >
     <template #content>

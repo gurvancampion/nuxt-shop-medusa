@@ -163,7 +163,12 @@ watch(searchTerm, search)
     }"
     :ui="{
       input: '[&>input]:h-15 [&>input]:text-[17px]',
-      viewport: 'divide-y-0 p-2',
+      // The list fills the full screen sheet on phones
+      root: 'flex-1',
+      content: 'flex-1',
+      // On iOS, Reka's scroll lock lets touches through inside a scrollable list, and once the list hits its end the
+      // scroll would carry on to the page behind
+      viewport: 'divide-y-0 p-2 overscroll-contain',
       group: 'p-0 [&+&]:pt-1',
       label: 'px-3 pt-2.5 pb-1.5 text-[13px] font-normal text-muted',
       item: 'h-13 items-center gap-3 px-3 py-0 text-[15px] data-highlighted:not-data-disabled:before:bg-elevated',
