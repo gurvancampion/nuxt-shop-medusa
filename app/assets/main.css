@@ -19,6 +19,10 @@
   --color-green-800: #016538;
   --color-green-900: #0A5331;
   --color-green-950: #052E16;
+
+  /* Shop Pay's purple, which its checkout button has to keep */
+  --color-shop: #5433EB;
+  --color-shop-dark: #4524DB;
 }
 
 :root {

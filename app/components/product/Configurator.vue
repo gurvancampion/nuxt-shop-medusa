@@ -205,7 +205,7 @@ const openCart = () => {
           />
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
           <label
             :for="id"
             class="sr-only"
@@ -225,7 +225,7 @@ const openCart = () => {
             decrement-icon="i-lucide-minus"
             :increment="stepper"
             :decrement="stepper"
-            :ui="{ root: 'w-28 shrink-0', base: 'px-10 text-[15px] pointer-events-none', increment: 'pe-0', decrement: 'ps-0' }"
+            :ui="{ root: 'w-26 shrink-0', base: 'px-10 text-[15px] pointer-events-none', increment: 'pe-0', decrement: 'ps-0' }"
           />
 
           <UButton
@@ -235,7 +235,13 @@ const openCart = () => {
             :loading="form.pending.value || (!form.selectedVariant && props.loading)"
             :disabled="!addable"
             :label="label"
-            class="flex-1"
+            class="min-w-0 flex-1 px-2"
+          />
+
+          <ProductBuyWithShop
+            v-if="!props.compact"
+            :product="props.product"
+            :quantity="quantity"
           />
         </div>
 

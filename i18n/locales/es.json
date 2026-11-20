@@ -212,6 +212,7 @@
   },
   "product": {
     "add": "Añadir al carrito",
+    "buyWithShop": "Comprar con Shop Pay",
     "choose": "Elegir opciones",
     "selectOptions": "Selecciona opciones",
     "quantity": "Cantidad",
