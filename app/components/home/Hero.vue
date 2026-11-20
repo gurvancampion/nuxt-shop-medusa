@@ -1,9 +1,12 @@
 <script lang="ts">
+import type { CoverBox } from './CoverImage.vue'
+
 export interface HomeSlide {
   title: string
   text?: string
   link?: { label: string, to: string }
   image?: ImageFieldsFragment
+  portraitImage?: ImageFieldsFragment
   primary: { label: string, to: string }
   secondary?: { label: string, to: string }
 }
@@ -15,6 +18,9 @@ const props = defineProps<{
 }>()
 
 const carousel = useTemplateRef('carousel')
+
+// Each slide fills the viewport below the header
+const boxes: CoverBox[] = [{ width: '100vw', height: '(100vh - 3.75rem)' }]
 
 // The other slides' images load once the page is idle, after the first one
 const idle = useWhenIdle()
@@ -90,17 +96,14 @@ const onFocusOut = (event: FocusEvent) => {
       :inert="index !== selected"
       class="relative isolate flex h-full flex-col items-center overflow-hidden px-6 pt-16 pb-26 text-center"
     >
-      <NuxtImg
+      <HomeCoverImage
         v-if="slide.image && (index === 0 || idle)"
-        provider="shopify"
-        :src="slide.image.url"
-        :alt="slide.image.altText ?? ''"
-        :width="slide.image.width ?? undefined"
-        :height="slide.image.height ?? undefined"
-        sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:100vw 2xl:100vw"
+        :image="slide.image"
+        :portrait-image="slide.portraitImage"
+        :boxes="boxes"
+        :preload="index === 0"
         :loading="index === 0 ? 'eager' : 'lazy'"
         :fetchpriority="index === 0 ? 'high' : undefined"
-        :preload="index === 0 ? { fetchPriority: 'high' } : undefined"
         class="absolute inset-0 -z-10 size-full object-cover transition-transform duration-6000 ease-out motion-reduce:transition-none"
         :class="index === selected ? 'scale-100' : 'scale-104'"
       />

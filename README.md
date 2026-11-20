@@ -103,6 +103,20 @@ The template reads your store's markets when it builds and creates a locale for 
 
 Languages with a region, like `PT_BR` or `ZH_TW`, don't fit the `<language>-<country>` locale codes, so the build skips them with a warning.
 
+### Home page
+
+The hero carousel shows the four collections with the widest images, and the next ones fill the panels below. On a phone, a landscape image only shows its middle in the tall hero. To show another image on portrait screens, add a collection metafield definition in your Shopify admin:
+
+```text
+Name:        Portrait image
+Namespace:   custom
+Key:         portrait_image
+Type:        File, images only
+Storefront:  Read access
+```
+
+Then pick a portrait image for each collection of the hero, at least 1500 pixels wide. A 9:16 image fits the hero best. Collections without one keep their landscape image.
+
 ### SEO and agents
 
 Canonical, `hreflang`, sitemap and `robots.txt` URLs need the public URL of your storefront. On Vercel, the production domain is used, and preview deployments use their branch URL. On other hosts, or to use another domain, set `NUXT_PUBLIC_SITE_URL` at build time.

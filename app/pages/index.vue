@@ -20,6 +20,16 @@ const { data } = await useStorefrontData(localizedKey('home'), `#graphql
     collections(first: 12, sortKey: ID, reverse: true) {
       nodes {
         ...CollectionFields
+        # A portrait version of the collection image for the hero on portrait screens, see the README
+        portraitImage: metafield(namespace: "custom", key: "portrait_image") {
+          reference {
+            ... on MediaImage {
+              image {
+                ...ImageFields
+              }
+            }
+          }
+        }
         products(first: 1) {
           nodes {
             handle
@@ -42,7 +52,7 @@ const { data } = await useStorefrontData(localizedKey('home'), `#graphql
   // The payload only keeps what the slides and panels show, not every option value of each collection's first product
   transform: (data) => {
     // Only collections with an image can fill a slide or a panel
-    const collections = data.collections.nodes.flatMap(({ products, ...collection }) => {
+    const collections = data.collections.nodes.flatMap(({ products, portraitImage, ...collection }) => {
       if (!collection.image) return []
 
       const product = products.nodes[0]
@@ -52,6 +62,7 @@ const { data } = await useStorefrontData(localizedKey('home'), `#graphql
         title: collection.title,
         handle: collection.handle,
         image: collection.image,
+        portraitImage: portraitImage?.reference && 'image' in portraitImage.reference ? portraitImage.reference.image ?? undefined : undefined,
         // The first sentence of a collection description, short enough for a tagline
         tagline: (collection.seo.description || collection.description).split(/(?<=[.!?])\s/)[0],
         product: product && {
@@ -84,6 +95,7 @@ const slides = computed<HomeSlide[]>(() => {
     text: t('home.hero.text'),
     link: { label: t('home.hero.source'), to: 'https://github.com/nuxt-ui-templates/shop' },
     image: intro?.image ?? undefined,
+    portraitImage: intro?.portraitImage,
     primary: { label: t('home.hero.shop'), to: localePath('/collections/all') }
   }]
 
@@ -93,6 +105,7 @@ const slides = computed<HomeSlide[]>(() => {
       title: collection.title,
       text: collection.tagline,
       image: collection.image,
+      portraitImage: collection.portraitImage,
       primary: { label: t('home.collection.shop', { collection: collection.title }), to: localePath(`/collections/${collection.handle}`) },
       secondary: product
         ? { label: t(product.customizable ? 'home.hero.customize' : 'home.hero.product', { product: product.title }), to: localePath(`/products/${product.handle}`) }
@@ -124,6 +137,7 @@ const pairs = computed(() => [data.value?.panels.slice(0, 2), data.value?.panels
         v-for="collection in pairs[0]"
         :key="collection.id"
         hydrate-on-visible
+        :wide="pairs[0].length === 1"
         :title="collection.title"
         :text="collection.tagline"
         :image="collection.image"
@@ -180,6 +194,7 @@ const pairs = computed(() => [data.value?.panels.slice(0, 2), data.value?.panels
         v-for="collection in pairs[1]"
         :key="collection.id"
         hydrate-on-visible
+        :wide="pairs[1].length === 1"
         :title="collection.title"
         :text="collection.tagline"
         :image="collection.image"

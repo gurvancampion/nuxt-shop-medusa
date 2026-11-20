@@ -1,23 +1,29 @@
 <script setup lang="ts">
+import type { CoverBox } from './CoverImage.vue'
+
 const props = defineProps<{
   title: string
   text?: string
   image?: ImageFieldsFragment | null
   to: string
   label: string
+  // Alone in its row, the panel spans the full width
+  wide?: boolean
 }>()
+
+// Half the width from `md` next to another panel, at least as tall as the section's `min-h-205` and `min-h-160`
+const boxes = computed<CoverBox[]>(() => [
+  { media: '(min-width: 768px)', width: props.wide ? '100vw' : '50vw', height: '820px' },
+  { width: '100vw', height: '640px' }
+])
 </script>
 
 <template>
   <section class="group relative flex min-h-160 flex-col items-center overflow-hidden bg-accented px-6 pt-14 pb-14 text-center md:min-h-205">
-    <NuxtImg
+    <HomeCoverImage
       v-if="props.image"
-      provider="shopify"
-      :src="props.image.url"
-      :alt="props.image.altText ?? ''"
-      :width="props.image.width ?? undefined"
-      :height="props.image.height ?? undefined"
-      sizes="xs:100vw md:50vw lg:50vw xl:50vw 2xl:50vw"
+      :image="props.image"
+      :boxes="boxes"
       loading="lazy"
       class="absolute inset-0 size-full object-cover transition-transform duration-1200 ease-soft group-hover:scale-103"
     />
