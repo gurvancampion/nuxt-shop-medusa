@@ -232,7 +232,6 @@
     "soldOut": "Agotado",
     "unavailable": "No disponible",
     "giftCard": "Tarjeta regalo",
-    "subscription": "Suscripción disponible",
     "priceFrom": "Desde {price}",
     "discount": "-{percentage}%",
     "lowStock": "Solo queda {count} | Solo quedan {count}"

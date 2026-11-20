@@ -83,7 +83,6 @@ export const PRODUCT_FRAGMENT = `#graphql
     title
     availableForSale
     isGiftCard
-    requiresSellingPlan
     images(first: 2) {
       edges {
         node {
@@ -132,7 +131,6 @@ export const PRODUCT_FORM_FRAGMENT = `#graphql
     handle
     title
     isGiftCard
-    requiresSellingPlan
     encodedVariantExistence
     encodedVariantAvailability
     images(first: 1) {
@@ -155,13 +153,6 @@ export const PRODUCT_FORM_FRAGMENT = `#graphql
     priceRange {
       minVariantPrice {
         ...PriceFields
-      }
-    }
-    sellingPlanGroups(first: 5) {
-      edges {
-        node {
-          name
-        }
       }
     }
     selectedOrFirstAvailableVariant(selectedOptions: $selectedOptions, ignoreUnknownOptions: true, caseInsensitiveMatch: true) {

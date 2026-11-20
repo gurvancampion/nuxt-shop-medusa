@@ -37,9 +37,6 @@ export const displayCompareAtPrice = (product: ProductFieldsFragment, variant?: 
 
 export const isSoldOut = (product: ProductFieldsFragment) => !product.availableForSale
 
-export const hasSellingPlans = (product: ProductFormFieldsFragment) =>
-  flattenConnection(product.sellingPlanGroups).length > 0
-
 export const isLowStock = (variant?: ProductVariantFieldsFragment, threshold = 5) => {
   if (!variant) return false
 

@@ -30,7 +30,6 @@ const quantity = ref(1)
 const addable = computed(() => canAddToCart(props.product as ProductFormData, form.options))
 const soldOut = computed(() => form.selectedVariant?.availableForSale === false)
 const lowStock = computed(() => isLowStock(form.selectedVariant ?? undefined))
-const subscription = computed(() => hasSellingPlans(props.product))
 
 const choosable = computed(() => form.options.filter(option => option.values.length > 1))
 const selection = computed(() => choosable.value
@@ -122,24 +121,13 @@ const openCart = () => {
           {{ selection.join(' · ') }}
         </p>
 
-        <div
-          v-if="subscription || props.product.isGiftCard"
-          class="mt-3 flex flex-wrap justify-center gap-2"
-        >
-          <UBadge
-            v-if="subscription"
-            color="neutral"
-            variant="soft"
-            :label="$t('product.subscription')"
-          />
-
-          <UBadge
-            v-if="props.product.isGiftCard"
-            color="neutral"
-            variant="soft"
-            :label="$t('product.giftCard')"
-          />
-        </div>
+        <UBadge
+          v-if="props.product.isGiftCard"
+          color="neutral"
+          variant="soft"
+          :label="$t('product.giftCard')"
+          class="mt-3"
+        />
       </div>
 
       <dl
