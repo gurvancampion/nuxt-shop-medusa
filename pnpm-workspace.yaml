@@ -6,8 +6,8 @@ allowBuilds:
   vue-demi: false
 
 minimumReleaseAgeExclude:
+  - '@nuxt/ui'
   - '@nuxtjs/shopify'
-  - '@nuxt/ui@4.13.0'
 
 overrides:
   '@nuxt/devtools': ^4.2.0
