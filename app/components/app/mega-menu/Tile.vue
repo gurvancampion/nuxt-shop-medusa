@@ -56,7 +56,7 @@ const { active: hoverActive, loaded: hoverLoaded, listeners: hoverListeners } = 
 
     <NuxtLink
       :to="props.to"
-      class="mt-3.5 block text-[17px]/[1.25] font-medium"
+      class="mt-3.5 block rounded-md text-[17px]/[1.25] font-medium"
     >
       {{ props.title }}
     </NuxtLink>

@@ -85,6 +85,18 @@
     cursor: pointer;
   }
 
+  /* Our own links and controls get the focus ring of Nuxt UI components instead of the browser's. The color is set
+     at rest so it doesn't transition in, and a component's own classes still win since they come later */
+  *,
+  ::before,
+  ::after {
+    @apply outline-primary/25;
+  }
+
+  :focus-visible {
+    @apply outline-3;
+  }
+
   /* Until Nuxt UI v5 ships `--ui-font-heading` */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);

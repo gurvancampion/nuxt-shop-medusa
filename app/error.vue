@@ -100,7 +100,7 @@ useHead({
 
             <NuxtLink
               :to="localePath('/collections/all')"
-              class="text-sm font-medium whitespace-nowrap underline underline-offset-4"
+              class="rounded-md text-sm font-medium whitespace-nowrap underline underline-offset-4"
             >
               {{ $t('error.viewAll') }}
             </NuxtLink>

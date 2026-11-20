@@ -159,7 +159,8 @@ const onLightboxSelect = (index: number) => {
       prev-icon="i-lucide-chevron-left"
       next-icon="i-lucide-chevron-right"
       :ui="{
-        root: 'size-full',
+        // Focusable for the arrow keys. Its ring is inset since the gallery clips its edges, and drawn by `after:` over the slides
+        root: 'size-full after:pointer-events-none after:absolute after:inset-0 after:z-1 after:-outline-offset-3 focus-visible:after:outline-3',
         viewport: 'size-full',
         container: 'h-full',
         item: 'h-full bg-elevated',

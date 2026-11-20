@@ -124,7 +124,7 @@ onBeforeUnmount(() => detachQuantityInput?.())
           <div
             role="group"
             :aria-label="$t('product.quantity')"
-            class="inline-flex h-10 items-center p-0.5 rounded-full bg-elevated transition-opacity"
+            class="inline-flex h-10 items-center p-0.5 rounded-full bg-elevated transition-opacity has-[input:focus-visible]:outline-3"
             :class="{ 'opacity-50': pending }"
           >
             <UButton

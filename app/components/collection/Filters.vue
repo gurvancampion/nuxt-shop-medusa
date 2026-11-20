@@ -118,9 +118,9 @@ const afterSubmit = (event: SubmitEvent) => {
   if (event.submitter) close()
 }
 
-const summary = 'flex h-18 cursor-pointer list-none items-center justify-between gap-4 px-8 text-[15px] font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden'
+const summary = 'flex h-18 cursor-pointer list-none items-center justify-between gap-4 px-8 text-[15px] font-medium transition-colors hover:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 [&::-webkit-details-marker]:hidden'
 const priceInput = { base: 'h-12 text-[15px] ring-accented' }
-const control = 'size-5 shrink-0 cursor-pointer appearance-none border border-(--ui-text-dimmed) transition-colors checked:border-inverted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const control = 'size-5 shrink-0 cursor-pointer appearance-none border border-(--ui-text-dimmed) transition-colors checked:border-inverted focus-visible:outline-3'
 </script>
 
 <template>

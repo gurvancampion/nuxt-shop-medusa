@@ -58,11 +58,12 @@ const formProduct = computed(() => ({
     @click="open"
     v-on="hoverListeners"
   >
-    <div class="relative aspect-square overflow-hidden rounded-lg bg-elevated">
+    <!-- The image link's ring is drawn by the frame, which would clip it -->
+    <div class="relative aspect-square overflow-hidden rounded-lg bg-elevated has-[>a:focus-visible]:outline-3">
       <NuxtLink
         :to="url"
         :aria-label="`${$t('product.view')}: ${props.product.title}`"
-        class="block size-full"
+        class="block size-full focus-visible:outline-none"
       >
         <NuxtImg
           v-if="image"
@@ -120,6 +121,7 @@ const formProduct = computed(() => ({
 
     <NuxtLink
       :to="url"
+      class="rounded-md"
       :class="props.inline ? 'mt-3.5 flex justify-between gap-3' : 'mt-4 block'"
     >
       <h3 class="text-[15px] font-medium text-highlighted">

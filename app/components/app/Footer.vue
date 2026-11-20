@@ -47,8 +47,9 @@ const columns = computed<FooterColumn[]>(() => [{
 </script>
 
 <template>
+  <!-- White focus rings on the dark footer, like Nuxt UI's dark mode -->
   <UFooter
-    class="bg-inverted text-dimmed"
+    class="bg-inverted text-dimmed [--ui-border-inverted:white] [--ui-primary:white]"
     :ui="{
       top: 'pt-20 pb-0 lg:pt-20 lg:pb-0',
       container: 'relative mt-16 flex flex-wrap items-center justify-between gap-4 py-6 text-[13px] before:absolute before:inset-x-6 before:top-0 before:h-px before:bg-default/12 lg:gap-4 lg:py-6',
@@ -105,7 +106,7 @@ const columns = computed<FooterColumn[]>(() => [{
         <ULink
           to="https://ui.nuxt.com"
           target="_blank"
-          class="text-dimmed transition-colors hover:text-inverted"
+          class="rounded-md text-dimmed transition-colors hover:text-inverted"
           raw
         >Nuxt UI</ULink>.
         {{ $t('footer.message') }}

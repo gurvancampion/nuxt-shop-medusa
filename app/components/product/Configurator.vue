@@ -225,7 +225,7 @@ const openCart = () => {
             decrement-icon="i-lucide-minus"
             :increment="stepper"
             :decrement="stepper"
-            :ui="{ root: 'w-26 shrink-0', base: 'px-10 text-[15px] pointer-events-none', increment: 'pe-0', decrement: 'ps-0' }"
+            :ui="{ root: 'w-26 shrink-0 rounded-md has-focus-visible:outline-3', base: 'px-10 text-[15px] pointer-events-none', increment: 'pe-0', decrement: 'ps-0' }"
           />
 
           <UButton
