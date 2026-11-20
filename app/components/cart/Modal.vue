@@ -71,7 +71,8 @@ onScopeDispose(useRouter().afterEach(() => {
     :description="$t('cart.description')"
     :ui="{
       content: 'sm:max-w-115',
-      header: 'h-(--ui-header-height) min-h-0 shrink-0 border-b border-default ps-6 pe-4',
+      // A transparent border like the site header, so the close button lines up with the menu toggle
+      header: 'h-(--ui-header-height) min-h-0 shrink-0 border-b border-transparent ps-6 pe-4',
       title: 'flex items-center gap-2.5 text-xl',
       description: 'sr-only',
       body: 'flex flex-col overflow-y-auto',

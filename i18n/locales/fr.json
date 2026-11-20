@@ -332,7 +332,9 @@
     "createdDescending": "Date, de la plus récente à la plus ancienne"
   },
   "header": {
-    "home": "Nuxt Shop Template, accueil"
+    "home": "Nuxt Shop Template, accueil",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu"
   },
   "megaMenu": {
     "label": "Menu {title}",

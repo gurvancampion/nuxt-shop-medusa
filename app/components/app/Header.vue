@@ -28,12 +28,14 @@ const mobileItems = computed(() => (items.value ?? []).map(toNavigation))
 
 <template>
   <!-- A view transition of its own, so it stays put while the page under it changes -->
+  <!-- Its border and the menu's divider stay, transparent, so the header and the menu header line up -->
   <UHeader
     :ui="{
-      root: 'border-none bg-default backdrop-blur-none [view-transition-name:header]',
+      root: 'border-transparent bg-default backdrop-blur-none [view-transition-name:header]',
       container: 'max-w-none',
       left: 'flex-1',
       right: 'flex-1 gap-0.5',
+      content: 'divide-transparent',
       header: 'px-6',
       body: 'px-4 sm:px-4'
     }"
@@ -73,6 +75,13 @@ const mobileItems = computed(() => (items.value ?? []).map(toNavigation))
       <AccountMenu />
 
       <CartModal />
+    </template>
+
+    <template #toggle="{ open, toggle }">
+      <AppMenuToggle
+        :open="open"
+        @click="toggle"
+      />
     </template>
 
     <template #body>
