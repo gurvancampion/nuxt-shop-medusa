@@ -39,16 +39,45 @@ const items = computed(() => {
     ...types.value.map(item => ({ label: item.title, to: localePath(`/collections/${item.handle}`), active: item.handle === props.handle }))
   ]
 })
+
+// The row scrolls on phones, so its edges fade where more tabs are hidden
+const wrapper = useTemplateRef('wrapper')
+const root = computed(() => wrapper.value?.querySelector('nav'))
+
+// Centers the current tab, like Shoes on `/collections/shoes` that starts past the edge
+function revealActive() {
+  const link = root.value?.querySelector<HTMLElement>('[aria-current="page"]')
+  if (!root.value || !link) return
+
+  const rootRect = root.value.getBoundingClientRect()
+  const linkRect = link.getBoundingClientRect()
+
+  root.value.scrollBy({ left: linkRect.left + linkRect.width / 2 - (rootRect.left + rootRect.width / 2) })
+}
+
+// Registered before `useScrollShadow` so its first measure already sees the centered tab
+onMounted(revealActive)
+watch(() => items.value.findIndex(item => item.active), revealActive, { flush: 'post' })
+
+const { style } = useScrollShadow(root, { orientation: 'horizontal' })
 </script>
 
 <template>
-  <UNavigationMenu
+  <!-- The bottom border sits on a wrapper so the fade doesn't reach it -->
+  <div
     v-if="items.length > 1"
-    :items="items"
-    variant="link"
-    color="neutral"
-    highlight
-    highlight-color="primary"
-    :aria-label="$t('collection.tabs.label')"
-  />
+    ref="wrapper"
+    class="shadow-[inset_0_-1px_0_var(--ui-border)]"
+  >
+    <UNavigationMenu
+      :items="items"
+      variant="link"
+      color="neutral"
+      highlight
+      highlight-color="primary"
+      :aria-label="$t('collection.tabs.label')"
+      :style="style"
+      class="shadow-none"
+    />
+  </div>
 </template>
