@@ -3,7 +3,7 @@ import type { RouteLocationResolved } from 'vue-router'
 // Runs the queries of a product or collection page as soon as a visitor rests the pointer on a link, touches it or
 // focuses it, usually a few hundred milliseconds before the click. The page then reads them from the browser cache of
 // `useStorefront()`, so it renders and its view transition starts without waiting on Shopify.
-// Nuxt already prefetches the code of every visible link, this adds the data and the first images
+// Nuxt prefetches the code of the same links, this adds the data and the first images
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
   const warmImage = useWarmImage()

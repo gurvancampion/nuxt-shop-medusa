@@ -113,9 +113,17 @@ export default defineNuxtConfig({
 
   devServer: httpsPlugin.api.getDevServerConfig(),
 
-  // View transitions between pages, which Nuxt skips when the visitor prefers reduced motion
   experimental: {
-    viewTransition: true
+    // View transitions between pages, which Nuxt skips when the visitor prefers reduced motion
+    viewTransition: true,
+
+    // Links prefetch their page's code on hover, focus or touch instead of once visible, where a collection's dozens
+    // of cards competed with its largest image
+    defaults: {
+      nuxtLink: {
+        prefetchOn: { visibility: false, interaction: true }
+      }
+    }
   },
 
   compatibilityDate: '2026-08-09',
