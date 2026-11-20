@@ -6,6 +6,7 @@ const { countries, languages, select } = await useLocaleSelect()
 const { locale: current } = useI18n()
 
 const open = ref(false)
+const focus = useDrawerFocus(open)
 
 // The drawer rises to the footer's height, so it reads as the footer turning into the settings
 const footerHeight = ref<number>()
@@ -27,8 +28,12 @@ watch(open, (value) => {
 
 onBeforeUnmount(() => window.removeEventListener('resize', measure))
 
-// `DrawerContent` passes extra attributes to the element, so the height can live on the drawer itself
-const content = computed(() => (footerHeight.value ? { style: { '--footer-height': `${footerHeight.value}px` } } : {}) as DrawerProps['content'])
+// Besides the focus handlers, `DrawerContent` passes extra attributes to the element, so the height can live on the
+// drawer itself
+const content = computed(() => ({
+  ...focus,
+  ...(footerHeight.value ? { style: { '--footer-height': `${footerHeight.value}px` } } : {})
+}) as DrawerProps['content'])
 
 const country = computed(() => countries.value.find(item => item.active)?.locale)
 const language = computed(() => languages.value.find(item => item.active)?.locale)

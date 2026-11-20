@@ -19,6 +19,7 @@ const search = useRouteSearch()
 
 const form = useId()
 const open = ref(false)
+const focus = useDrawerFocus(open)
 
 const options = computed(() => ({
   filters: props.filters,
@@ -54,6 +55,7 @@ const navigate = (next: string) => navigateTo(`${route.path}${next}`, { replace:
       :handle="false"
       :title="$t('filters.label')"
       :description="$t('filters.description')"
+      :content="focus"
       :ui="{ content: 'sm:max-w-120' }"
     >
       <template #content>

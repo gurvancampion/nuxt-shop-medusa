@@ -14,6 +14,8 @@ const openDrawer = (event: MouseEvent) => {
   open.value = true
 }
 
+const focus = useDrawerFocus(open)
+
 onMounted(() => window.Shopify?.actions?.openCart?.configure({
   handler: async () => {
     open.value = true
@@ -69,6 +71,7 @@ onScopeDispose(useRouter().afterEach(() => {
     :handle="false"
     close
     :description="$t('cart.description')"
+    :content="focus"
     :ui="{
       content: 'sm:max-w-115',
       // A transparent border like the site header, so the close button lines up with the menu toggle

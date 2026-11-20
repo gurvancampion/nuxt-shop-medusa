@@ -139,7 +139,8 @@ const control = 'size-5 shrink-0 cursor-pointer appearance-none border border-(-
       :value="term"
     >
 
-    <div class="flex h-(--ui-header-height) shrink-0 items-center gap-4 border-b border-default px-8">
+    <!-- A transparent border like the cart header, so both drawers line up with the site header -->
+    <div class="flex h-(--ui-header-height) shrink-0 items-center gap-4 border-b border-transparent px-8">
       <h2
         :id="`${id}-title`"
         class="flex-1 text-xl font-medium"
