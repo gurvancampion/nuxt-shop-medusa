@@ -20,7 +20,11 @@ onMounted(() => window.Shopify?.actions?.openCart?.configure({
   }
 }))
 
-watch(() => route.path, () => open.value = false)
+// Every navigation closes the drawer, also a link to the current URL or one that only changes the query, which
+// leave the path as it was and would otherwise keep the drawer open
+onScopeDispose(useRouter().afterEach(() => {
+  open.value = false
+}))
 </script>
 
 <template>
