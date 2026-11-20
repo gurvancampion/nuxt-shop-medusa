@@ -177,6 +177,22 @@ useJsonLd('product', () => {
   }, toBreadcrumbList(breadcrumb.value, absolute, url)]
 })
 
+// The same price and stock for link previews and shopping feeds. `useSeoMeta` has no product keys, so they go through
+// `useHead`, and `og:type` replaces the `website` set in `app.vue`
+useHead(() => variant.value
+  ? {
+      meta: [
+        { property: 'og:type', content: 'product' },
+        { property: 'og:price:amount', content: variant.value.price.amount },
+        { property: 'og:price:currency', content: variant.value.price.currencyCode },
+        { property: 'og:availability', content: variant.value.availableForSale ? 'instock' : 'oos' },
+        { property: 'product:price:amount', content: variant.value.price.amount },
+        { property: 'product:price:currency', content: variant.value.price.currencyCode },
+        { property: 'product:availability', content: variant.value.availableForSale ? 'in stock' : 'out of stock' }
+      ]
+    }
+  : {})
+
 const info = computed(() => [
   ...product.value?.description ? [{ label: $t('product.description'), slot: 'description' as const, value: 'description' }] : [],
   ...details.value.length ? [{ label: $t('product.details'), slot: 'details' as const, value: 'details' }] : []
