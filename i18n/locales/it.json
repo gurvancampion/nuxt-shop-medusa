@@ -340,6 +340,7 @@
     "createdDescending": "Data, dal più recente"
   },
   "header": {
+    "skipToContent": "Vai al contenuto",
     "home": "Nuxt Shop Template, home page",
     "openMenu": "Apri il menu",
     "closeMenu": "Chiudi il menu"

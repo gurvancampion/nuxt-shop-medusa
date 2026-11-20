@@ -77,6 +77,7 @@ const onFocusOut = (event: FocusEvent) => {
     :next="carouselArrow"
     fade
     loop
+    tabindex="-1"
     class="group h-[calc(100svh-var(--ui-header-height))] min-h-120 bg-accented"
     :ui="{
       viewport: 'h-full',
@@ -130,7 +131,7 @@ const onFocusOut = (event: FocusEvent) => {
           :to="slide.link.to"
           target="_blank"
           raw
-          class="mt-3 self-center text-[15px] font-medium text-inverted underline decoration-current/50 underline-offset-4 transition-[text-decoration-color] hover:decoration-current"
+          class="mt-3 self-center rounded-md px-1 text-[15px] font-medium text-inverted underline decoration-current/50 underline-offset-4 transition-[text-decoration-color] outline-inverted/25 hover:decoration-current focus-visible:outline-3"
         >
           {{ slide.link.label }}
         </ULink>
