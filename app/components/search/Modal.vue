@@ -58,6 +58,10 @@ const loadSuggestions = () => {
   if (status.value === 'idle' || status.value === 'error') execute()
 }
 
+// The palette and its fuzzy matching weigh more than the rest of the header, so they load once the page is idle.
+// iOS only raises the keyboard when the input gets focus within the tap, so they can't wait for the first search.
+onNuxtReady(() => prefetchComponents('SearchPalette'))
+
 watch(open, value => value && loadSuggestions())
 
 const openSearch = (event: MouseEvent) => {
@@ -96,8 +100,9 @@ watch(() => route.fullPath, () => open.value = false)
         :types="['QUERY', 'PRODUCT', 'COLLECTION', 'ARTICLE']"
         :search-action="localePath('/search')"
       >
-        <!-- Loaded with the first search, the palette and its fuzzy matching weigh more than the rest of the header -->
-        <LazySearchPalette
+        <!-- By name, so it renders the global component prefetched on idle. <LazySearchPalette> would get its own async wrapper -->
+        <component
+          :is="'SearchPalette'"
           :suggestions="suggestions"
           :loading-suggestions="status === 'idle' || status === 'pending'"
           @close="open = false"
