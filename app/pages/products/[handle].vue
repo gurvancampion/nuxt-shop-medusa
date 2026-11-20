@@ -203,17 +203,20 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
     >
       <!-- The buy panel stays pinned beside the page while the gallery, the details and the recommendations scroll -->
       <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_1fr]">
+        <!-- A row above the photos on smaller screens, laid over the top of the gallery on desktop. Its own transition
+        layer, so the image growing from the card doesn't cover it until the end -->
+        <UBreadcrumb
+          :items="breadcrumb"
+          color="neutral"
+          separator-icon="i-lucide-slash"
+          class="flex h-14 items-center px-6 [view-transition-name:product-breadcrumb] lg:z-10 lg:col-start-1 lg:row-start-1 lg:self-start"
+          :ui="{ link: 'lg:text-default' }"
+        />
+
         <ProductGallery
           :product="product"
           class="h-105 sm:h-140 lg:col-start-1 lg:row-start-1 lg:h-[calc(100vh-var(--ui-header-height))] lg:min-h-160"
-        >
-          <!-- Its own transition layer, so the image growing from the card doesn't cover it until the end -->
-          <UBreadcrumb
-            :items="breadcrumb"
-            separator-icon="i-lucide-slash"
-            class="absolute top-5 left-6 right-6 [view-transition-name:product-breadcrumb]"
-          />
-        </ProductGallery>
+        />
 
         <aside
           :aria-label="$t('product.configure', { title: product.title })"
