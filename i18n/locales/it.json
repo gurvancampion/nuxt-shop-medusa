@@ -221,6 +221,7 @@
     },
     "view": "Vedi prodotto",
     "recommendations": "Potrebbe interessarti anche",
+    "complementary": "Si abbina bene a",
     "configure": "Configura {title}",
     "price": "Prezzo",
     "inStock": "Disponibile",

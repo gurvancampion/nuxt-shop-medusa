@@ -190,6 +190,9 @@ const openCart = () => {
         />
         {{ availability.label }}
       </p>
+
+      <!-- What the product page adds under the options, like the products the store pairs with this one -->
+      <slot />
     </div>
 
     <div class="sticky bottom-0 z-10 border-t border-default bg-default/94 px-10 pt-4 pb-6 backdrop-blur-sm">

@@ -49,10 +49,15 @@ export const productRecommendationsVariables = (handle: string, localization: Lo
 // The filters, sort and cursor of a collection URL, as `loadCollection` and `loadAllProducts` read them
 export const collectionSearch = (fullPath: string) => normalizeCollectionSearch(parseURL(fullPath).search)
 
+// The related products under the page and the ones the store pairs with it in Search & Discovery, beside the add to cart
+// button, in one request
 export const PRODUCT_RECOMMENDATIONS_QUERY = `#graphql
   query FetchProductRecommendations($handle: String!, $language: LanguageCode, $country: CountryCode)
   @inContext(language: $language, country: $country) {
     productRecommendations(productHandle: $handle) {
+      ...ProductFields
+    }
+    complementary: productRecommendations(productHandle: $handle, intent: COMPLEMENTARY) {
       ...ProductFields
     }
   }

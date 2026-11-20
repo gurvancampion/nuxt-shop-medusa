@@ -221,6 +221,7 @@
     },
     "view": "Voir le produit",
     "recommendations": "Vous aimerez peut-être aussi",
+    "complementary": "Se marie bien avec",
     "configure": "Configurer {title}",
     "price": "Prix",
     "inStock": "En stock",

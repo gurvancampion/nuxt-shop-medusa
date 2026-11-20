@@ -43,11 +43,13 @@ if (!product.value) {
   })
 }
 
-const { data: recommendations } = await useStorefrontData(localizedKey('product-recommendations', handle), PRODUCT_RECOMMENDATIONS_QUERY, {
+const { data: recommended } = await useStorefrontData(localizedKey('product-recommendations', handle), PRODUCT_RECOMMENDATIONS_QUERY, {
   variables: computed(() => productRecommendationsVariables(handle.value, localization.value)),
-  transform: data => data?.productRecommendations,
   cache: 'long'
 })
+
+const recommendations = computed(() => recommended.value?.productRecommendations)
+const complementary = computed(() => recommended.value?.complementary ?? [])
 
 const variant = computed(() => product.value?.selectedOrFirstAvailableVariant)
 
@@ -245,7 +247,12 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
               :query="route.query"
               :loading="status === 'pending'"
               class="lg:min-h-[calc(100vh-var(--ui-header-height))]"
-            />
+            >
+              <ProductComplementary
+                :products="complementary"
+                class="mt-8"
+              />
+            </ProductConfigurator>
           </div>
         </aside>
 
