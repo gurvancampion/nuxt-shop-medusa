@@ -202,7 +202,7 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
       :on-select="select"
     >
       <!-- The buy panel stays pinned beside the page while the gallery, the details and the recommendations scroll -->
-      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:grid-rows-[auto_auto_1fr]">
+      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:grid-rows-[auto_auto_1fr]">
         <!-- A row above the photos on smaller screens, laid over the top of the gallery on desktop. Its own transition
         layer, so the image growing from the card doesn't cover it until the end -->
         <UBreadcrumb
