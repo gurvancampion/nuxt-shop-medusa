@@ -46,7 +46,7 @@ const classify = (path?: string): Pick<MenuItem, 'kind' | 'handle'> => {
 }
 
 /**
- * The link to the page of a menu item that opens a panel or its sub-items instead of navigating,
+ * The link to the page of a menu item, listed first in its panel or among its sub-items,
  * `undefined` when it points nowhere, like a `#` placeholder
  */
 export const useMenuItemLink = () => {

@@ -5,7 +5,7 @@ const props = defineProps<{
 
 const itemLink = useMenuItemLink()
 
-// The menu item only opens this panel, so its own page is linked from here
+// A tap only opens this panel, so its own page is linked from here
 const links = computed(() => {
   const link = itemLink(props.item)
 

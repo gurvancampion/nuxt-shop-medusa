@@ -33,10 +33,18 @@ const { data, status } = useStorefrontData(localizedKey('mega-menu', 'blog', () 
   cache: 'long'
 })
 
-const links = computed(() => [
-  ...props.item.children,
-  { label: t('megaMenu.allBlogs'), to: localePath('/blogs') }
-])
+const itemLink = useMenuItemLink()
+
+// A tap only opens this panel, so the blog itself is linked from here
+const links = computed(() => {
+  const link = itemLink(props.item)
+
+  return [
+    ...(link ? [link] : []),
+    ...props.item.children,
+    { label: t('megaMenu.allBlogs'), to: localePath('/blogs') }
+  ]
+})
 </script>
 
 <template>
