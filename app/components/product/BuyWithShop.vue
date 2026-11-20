@@ -12,7 +12,7 @@ const { language, country } = useLocalization()
 
 // The permalink only carries variants and quantities, so gift cards, which take a recipient, and subscriptions, which
 // take a selling plan, go through the cart
-const visible = computed(() => !props.product.isGiftCard && !hasSellingPlans(props.product))
+const visible = computed(() => !props.product.isGiftCard && !props.product.requiresSellingPlan)
 
 // A cart permalink that `@nuxtjs/shopify` redirects to the store's checkout. `channel` lets it through when the online
 // store is password protected, and `locale` opens checkout in the page's market instead of the one the buyer's IP gives

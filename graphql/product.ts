@@ -131,6 +131,7 @@ export const PRODUCT_FORM_FRAGMENT = `#graphql
     handle
     title
     isGiftCard
+    requiresSellingPlan
     encodedVariantExistence
     encodedVariantAvailability
     images(first: 1) {
