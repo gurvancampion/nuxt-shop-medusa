@@ -49,6 +49,10 @@ const formatPriceRange = (min: Money, max: Money, locale: AgentLocale) => min.am
   ? formatPrice(min, locale)
   : `${formatPrice(min, locale)} to ${formatPrice(max, locale)}`
 
+// The API names the country in the market's language, like `Deutschland`, and mock.shop doesn't name it at all
+const countryName = (country: { isoCode: CountryCode, name?: string | null }) =>
+  new Intl.DisplayNames(['en'], { type: 'region' }).of(country.isoCode) || country.name || country.isoCode
+
 const getProduct = async (event: H3Event, locale: AgentLocale, handle: string) => {
   const { data } = await useStorefront(event).request(`#graphql
     query AgentProduct($handle: String!, $language: LanguageCode, $country: CountryCode)
@@ -232,8 +236,6 @@ const getHome = async (event: H3Event, locale: AgentLocale) => {
   if (!data) return null
 
   const { country } = data.localization
-  // The API names the country in the market's language, like `Deutschland`, and mock.shop doesn't name it at all
-  const countryName = new Intl.DisplayNames(['en'], { type: 'region' }).of(country.isoCode) || country.name || country.isoCode
 
   return {
     title: data.shop.name,
@@ -243,7 +245,7 @@ const getHome = async (event: H3Event, locale: AgentLocale) => {
       '',
       data.shop.description && `> ${data.shop.description}`,
       data.shop.description && '',
-      `Prices on this version of the store are in ${country.currency.isoCode} for ${countryName}.`,
+      `Prices on this version of the store are in ${country.currency.isoCode} for ${countryName(country)}.`,
       '',
       '## Collections',
       '',
@@ -255,6 +257,68 @@ const getHome = async (event: H3Event, locale: AgentLocale) => {
       'Every page is available in each market under its locale prefix, with that market\'s language, prices and availability.',
       '',
       ...getMarkets().map(({ code, prefix }) => `- [${code}](${prefix || '/'})`)
+    ])
+  }
+}
+
+// `/search.md?q=hoodie` lists the products the search page shows for `hoodie`, most relevant first
+const getSearch = async (event: H3Event, locale: AgentLocale) => {
+  const { q } = getQuery(event)
+  // Line breaks would end the heading the term is written into
+  const term = String((Array.isArray(q) ? q[0] : q) ?? '').replace(/\s+/g, ' ').trim()
+
+  if (!term) {
+    return {
+      title: 'Search',
+      markdown: document([
+        '# Search',
+        '',
+        `Add the terms to search for in \`q\`, like \`${locale.prefix}/search.md?q=hoodie\`.`
+      ])
+    }
+  }
+
+  const { data } = await useStorefront(event).request(`#graphql
+    query AgentSearch($term: String!, $language: LanguageCode, $country: CountryCode)
+    @inContext(language: $language, country: $country) {
+      localization {
+        country {
+          isoCode
+          name
+          currency {
+            isoCode
+          }
+        }
+      }
+      search(query: $term, types: [PRODUCT], first: 100, sortKey: RELEVANCE) {
+        totalCount
+        nodes {
+          ... on Product {
+            ...AgentProductListFields
+          }
+        }
+      }
+    }
+  `, {
+    variables: { term, language: locale.language, country: locale.country }
+  })
+
+  if (!data) return null
+
+  const { country } = data.localization
+  const products = data.search.nodes.filter(node => 'handle' in node)
+  const { totalCount } = data.search
+
+  return {
+    title: `Results for “${term}”`,
+    markdown: document([
+      `# Results for “${term}”`,
+      '',
+      totalCount
+        ? `${totalCount} ${totalCount === 1 ? 'product matches' : 'products match'}, priced in ${country.currency.isoCode} for ${countryName(country)}.${totalCount > products.length ? ` The ${products.length} most relevant are listed.` : ''}`
+        : `No products match. Browse [all products](${locale.prefix}/collections/all) instead.`,
+      '',
+      ...formatProductList(products, locale)
     ])
   }
 }
@@ -501,6 +565,7 @@ export default defineAgentContentSource({
 
     if (!type) return getHome(event, locale)
     if (type === 'blogs' && !handle) return getBlogs(event, locale)
+    if (type === 'search' && !handle) return getSearch(event, locale)
     if (!handle) return null
 
     switch (type) {
