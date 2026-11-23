@@ -47,7 +47,7 @@ export const isLowStock = (variant?: ProductVariantFieldsFragment, threshold = 5
   return variant.availableForSale && quantity > 0 && quantity <= threshold
 }
 
-// Shared with `plugins/prefetch.client.ts`, which loads the same image candidates ahead of a click
+// Shared by the images and `useWarmImage()`, so an image loaded ahead of time is the candidate the page picks
 export const PRODUCT_IMAGE_SIZES = 'xs:100vw sm:100vw md:100vw lg:70vw xl:70vw 2xl:70vw'
 export const PRODUCT_CARD_IMAGE_SIZES = 'xs:50vw md:50vw lg:25vw'
 

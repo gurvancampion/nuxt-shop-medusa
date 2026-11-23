@@ -16,8 +16,7 @@ const props = withDefaults(defineProps<{
 
 const localePath = useLocalePath()
 
-// Only the card the visitor opened shares its image with the product page, two elements can't share a transition name
-const transition = useProductTransition()
+const opened = useOpenedProduct()
 
 const url = computed(() => localePath(`/products/${props.product.handle}`))
 const image = computed(() => flattenConnection(props.product.images)[0])
@@ -37,7 +36,7 @@ const discount = computed(() => discountPercentage(price.value, compareAtPrice.v
 const open = (event: MouseEvent) => {
   const element = (event.currentTarget as HTMLElement).querySelector('img')
 
-  transition.value = {
+  opened.value = {
     handle: props.product.handle,
     url: image.value?.url,
     src: element?.complete && element.naturalWidth ? element.currentSrc : undefined
@@ -75,7 +74,6 @@ const formProduct = computed(() => ({
           :sizes="PRODUCT_CARD_IMAGE_SIZES"
           :loading="props.loading"
           :fetchpriority="props.fetchpriority"
-          :style="{ viewTransitionName: transition?.handle === props.product.handle ? productTransitionName(props.product.handle) : undefined }"
           class="size-full object-cover transition-transform duration-600 ease-soft group-hover:scale-105"
         />
 

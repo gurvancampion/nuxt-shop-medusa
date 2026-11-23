@@ -18,10 +18,13 @@ const selectedOptions = computed(() => getSelectedProductOptions({ searchParams:
 
 const { params: localization } = useLocalization()
 
-const { data: product, error, status } = await useStorefrontData(localizedKey('product', handle), PRODUCT_QUERY, {
+// The selected options are part of the key, like they are of the payload a navigation loads, so a payload that fails
+// to load can't leave the data of the previous variant in place
+const optionsKey = computed(() => selectedOptions.value.map(({ name, value }) => `${name}=${value}`).join('&'))
+
+const { data: product, error, status } = await useStorefrontData(localizedKey('product', handle, optionsKey), PRODUCT_QUERY, {
   variables: computed(() => productVariables(handle.value, route.query, localization.value)),
   transform: data => data?.product,
-  watch: [selectedOptions],
   cache: 'long'
 })
 
@@ -221,13 +224,12 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
     >
       <!-- The buy panel stays pinned beside the page while the gallery, the details and the recommendations scroll -->
       <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:grid-rows-[auto_auto_1fr]">
-        <!-- A row above the photos on smaller screens, laid over the top of the gallery on desktop. Its own transition
-        layer, so the image growing from the card doesn't cover it until the end -->
+        <!-- A row above the photos on smaller screens, laid over the top of the gallery on desktop -->
         <UBreadcrumb
           :items="breadcrumb"
           color="neutral"
           separator-icon="i-lucide-slash"
-          class="flex h-14 items-center px-6 [view-transition-name:product-breadcrumb] lg:z-10 lg:col-start-1 lg:row-start-1 lg:self-start"
+          class="flex h-14 items-center px-6 lg:z-10 lg:col-start-1 lg:row-start-1 lg:self-start"
           :ui="{ link: 'lg:text-default' }"
         />
 

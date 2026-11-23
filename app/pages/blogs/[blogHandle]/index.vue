@@ -17,7 +17,9 @@ const search = useRouteSearch()
 
 const key = localizedKey('blog', handle)
 
-const { data, error, status } = await useAsyncData(key, async () => {
+// The URL search is part of the key, like it is of the payload a navigation loads, so a payload that fails to load
+// can't leave the data of the previous URL in place
+const { data, error, status } = await useAsyncData(localizedKey('blog', handle, search), async () => {
   const dataSearch = search.value
   const params = new URLSearchParams(dataSearch)
   const before = params.get('before')
@@ -80,8 +82,6 @@ const { data, error, status } = await useAsyncData(key, async () => {
     dataSearch,
     blog: data?.blog
   }
-}, {
-  watch: [search]
 })
 
 if (error.value) throw toQueryError(error.value)

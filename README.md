@@ -131,7 +131,7 @@ The homepage of each market and the product, collection, page, policy and blog p
 
 On Vercel, these pages are cached with ISR and rendered again in the background every hour, so visitors never wait for a render. The Storefront API responses they read are cached for an hour too, so a change in Shopify can take up to about two hours to show. Each query string is cached on its own, tracking parameters like `utm_source` or `gclid` included, so each of them costs one render. On another host, the pages are cached on the CDN for a minute and refreshed in the background instead.
 
-When a visitor hovers, focuses or touches a link to a product or a collection, `app/plugins/prefetch.client.ts` runs that page's Storefront API queries ahead of the click. Both the plugin and the pages read these queries from `app/utils/page-data.ts`. Change a page's query in that file so the prefetch keeps matching what the page requests.
+On Vercel, a navigation reads the data of the next page from its `_payload.json`, which is cached next to the page. Links load it when a visitor hovers, focuses or touches them, with the page's code and its largest image.
 
 ## Development Server
 

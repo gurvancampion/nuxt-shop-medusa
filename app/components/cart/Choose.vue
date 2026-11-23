@@ -62,8 +62,8 @@ const prefetch = () => {
 watch(open, value => value && prefetch())
 
 // The image the card shows, already decoded. The click that opens the modal sets it, and the gallery starts from it too
-const transition = useProductTransition()
-const placeholder = computed(() => transition.value?.handle === props.product.handle ? transition.value.src : undefined)
+const opened = useOpenedProduct()
+const placeholder = computed(() => opened.value?.handle === props.product.handle ? opened.value.src : undefined)
 
 // From lg the gallery is as tall as its first image at the column's width
 const image = computed(() => flattenConnection(props.product.images)[0])

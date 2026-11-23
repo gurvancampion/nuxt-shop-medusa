@@ -30,7 +30,6 @@ const navigation = computed(() => props.items.map((item, index) => {
 }))
 
 // The item whose link was clicked, kept closed while the pointer stays on it so its panel does not open again over its page.
-// The page change runs a view transition that makes the pointer leave and enter the link again, so only a move out of it counts.
 let clicked: string | undefined
 
 const release = () => {

@@ -33,15 +33,15 @@ if (type.value && (!typeCollection.value || type.value === handle.value)) {
 
 const key = localizedKey('collection', handle, type)
 
-const { data, error, status } = await useAsyncData(key, () => loadCollection(storefront, {
+// The URL search is part of the key, like it is of the payload a navigation loads, so a payload that fails to load
+// can't leave the data of the previous URL in place
+const { data, error, status } = await useAsyncData(localizedKey('collection', handle, type, search), () => loadCollection(storefront, {
   handle: handle.value,
   type: type.value,
   search: search.value,
   perPage,
   localization: localization.value
-}), {
-  watch: [search]
-})
+}))
 
 if (error.value) throw toQueryError(error.value)
 

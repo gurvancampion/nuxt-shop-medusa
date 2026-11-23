@@ -20,6 +20,7 @@ const search = useRouteSearch()
 const form = useId()
 const open = ref(false)
 const focus = useDrawerFocus(open)
+const drawer = useLazyDrawer(open)
 
 const options = computed(() => ({
   filters: props.filters,
@@ -49,7 +50,9 @@ const navigate = (next: string) => navigateTo(`${route.path}${next}`, { replace:
 
     <slot />
 
-    <UDrawer
+    <component
+      :is="drawer"
+      v-if="drawer"
       v-model:open="open"
       direction="right"
       :handle="false"
@@ -66,7 +69,7 @@ const navigate = (next: string) => navigateTo(`${route.path}${next}`, { replace:
           @close="open = false"
         />
       </template>
-    </UDrawer>
+    </component>
 
     <!-- Without JavaScript the toolbar button links here and `:target` shows the same panel -->
     <aside

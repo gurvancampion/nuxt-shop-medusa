@@ -15,6 +15,7 @@ const openDrawer = (event: MouseEvent) => {
 }
 
 const focus = useDrawerFocus(open)
+const drawer = useLazyDrawer(open)
 
 onMounted(() => window.Shopify?.actions?.openCart?.configure({
   handler: async () => {
@@ -65,7 +66,9 @@ onScopeDispose(useRouter().afterEach(() => {
     </Transition>
   </UButton>
 
-  <UDrawer
+  <component
+    :is="drawer"
+    v-if="drawer"
     v-model:open="open"
     direction="right"
     :handle="false"
@@ -113,5 +116,5 @@ onScopeDispose(useRouter().afterEach(() => {
         />
       </LazyCartSummary>
     </template>
-  </UDrawer>
+  </component>
 </template>

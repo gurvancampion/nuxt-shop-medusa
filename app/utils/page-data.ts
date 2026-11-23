@@ -4,9 +4,7 @@ import type { ProductFilter } from '#shopify/storefront'
 import { getSelectedProductOptions, normalizeCollectionSearch, parseCollectionParams } from '@shopify/hydrogen'
 import { parseURL } from 'ufo'
 
-// The queries of the product and collection pages. `plugins/prefetch.client.ts` runs the same ones as soon as a visitor
-// points at a link, so the page reads them from the browser cache of `useStorefront()` instead of waiting on Shopify.
-// That cache is keyed by the query and its variables, so both sides have to build them here
+// The queries of the product and collection pages and the variables they're sent with
 
 type Storefront = ReturnType<typeof useStorefront>
 type Localization = LocalizationParams

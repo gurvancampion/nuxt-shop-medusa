@@ -9,13 +9,13 @@ const { t } = useI18n()
 
 const key = localizedKey('collection', 'all')
 
-const { data, error, status } = await useAsyncData(key, () => loadAllProducts(storefront, {
+// The URL search is part of the key, like it is of the payload a navigation loads, so a payload that fails to load
+// can't leave the data of the previous URL in place
+const { data, error, status } = await useAsyncData(localizedKey('collection', 'all', search), () => loadAllProducts(storefront, {
   search: search.value,
   perPage,
   localization: localization.value
-}), {
-  watch: [search]
-})
+}))
 
 if (error.value) throw toQueryError(error.value)
 

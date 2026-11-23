@@ -36,12 +36,12 @@ const media = computed(() => {
   return [...items.slice(start, end < 0 ? undefined : end), ...items.slice(0, shared)]
 })
 
-// The image of the card the visitor opened, already decoded, so the view transition morphs into a full image
-// instead of an empty gallery while the larger one loads
-const transition = useProductTransition()
+// The image of the card the visitor opened, already decoded, so the gallery shows a full image instead of an empty one
+// while the larger one loads
+const openedProduct = useOpenedProduct()
 const placeholder = computed(() => {
   const lead = media.value[0]
-  const opened = transition.value
+  const opened = openedProduct.value
 
   return lead && opened?.src && opened.handle === props.product.handle && opened.url?.split('?')[0] === mediaUrl(lead)?.split('?')[0]
     ? opened.src
@@ -182,7 +182,6 @@ const onLightboxSelect = (index: number) => {
         :fetchpriority="index === 0 ? 'high' : 'low'"
         :preload="index === 0"
         :placeholder="index === 0 ? placeholder : undefined"
-        :style="index === 0 ? { viewTransitionName: productTransitionName(props.product.handle) } : undefined"
         :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
       />
     </UCarousel>
@@ -195,7 +194,6 @@ const onLightboxSelect = (index: number) => {
       loading="eager"
       preload
       :placeholder="placeholder"
-      :style="{ viewTransitionName: productTransitionName(props.product.handle) }"
     />
 
     <!-- Keyboard and screen reader access to the lightbox, a click on the image does the same -->

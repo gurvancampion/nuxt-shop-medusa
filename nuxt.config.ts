@@ -128,12 +128,12 @@ export default defineNuxtConfig({
   devServer: httpsPlugin.api.getDevServerConfig(),
 
   experimental: {
-    // View transitions between pages, which Nuxt skips when the visitor prefers reduced motion
-    viewTransition: true,
+    // The first load reads its data from the HTML, a navigation to an ISR page from its `_payload.json`, which the CDN
+    // caches next to the page. A link prefetches it with the page's code, so the data is in the browser on click
+    payloadExtraction: 'client',
 
-    // ISR routes would load their data from a `_payload.json` before each navigation, while the pages already read it
-    // from the Storefront API queries `app/plugins/prefetch.client.ts` runs on hover
-    payloadExtraction: false,
+    // A prefetched link also preloads the image of its page's largest paint, like the gallery's first image
+    prefetchPreloadTags: true,
 
     // Links prefetch their page's code on hover, focus or touch instead of once visible, where a collection's dozens
     // of cards competed with its largest image
@@ -152,10 +152,15 @@ export default defineNuxtConfig({
 
   hooks: {
     // Lazy chunks, like the search palette, the mega menu panels or the cards that hydrate on scroll, load when they're
-    // needed instead of being prefetched with every page, where they competed with the largest image on slow connections
+    // needed instead of being prefetched with every page, where they competed with the largest image on slow connections.
+    // The chunks of the page aren't preloaded either: their 90 or so `modulepreload` tags downloaded 360 KB of scripts
+    // before the largest image on a phone. The entry imports them once it runs, so the page hydrates a little later
     'build:manifest'(manifest) {
       for (const chunk of Object.values(manifest)) {
-        if (chunk.resourceType === 'script') chunk.prefetch = false
+        if (chunk.resourceType !== 'script') continue
+
+        chunk.prefetch = false
+        if (!chunk.isEntry) chunk.preload = false
       }
     },
 
@@ -219,7 +224,20 @@ export default defineNuxtConfig({
   i18n: {
     strategy: 'prefix_except_default',
     baseUrl: siteUrl,
-    detectBrowserLanguage: false
+    detectBrowserLanguage: false,
+    experimental: {
+      // One route per page for every market, like `/:locale(de-de|fr-fr|...)/products/:handle`, instead of a copy per
+      // market. The 45 markets made the routes 19 KB of every page's scripts
+      compactRoutes: true
+    }
+  },
+
+  // The icons of the app ship with its code, a page rendered in the browser would otherwise fetch the ones its server
+  // render didn't need from the Iconify API, like the gallery's fullscreen button
+  icon: {
+    clientBundle: {
+      scan: true
+    }
   },
 
   // `@nuxt/image` 2 has no `xs` screen, which made it drop the phone sizes of every image

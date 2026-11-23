@@ -27,3 +27,22 @@ export const useDrawerFocus = (open: Ref<boolean>) => {
 
   return { onOpenAutoFocus, onCloseAutoFocus }
 }
+
+// `UDrawer` and vaul-vue, loaded once the page is idle or the drawer opens instead of with the page, which takes them
+// out of the code the header needs to hydrate. Rendered with `<component :is>` once loaded, it replaces a trigger it
+// holds in the same render, without the empty frame of an async component
+export const useLazyDrawer = (open: Ref<boolean>) => {
+  const drawer = shallowRef<typeof import('@nuxt/ui/components/Drawer.vue').default>()
+
+  const load = () => import('@nuxt/ui/components/Drawer.vue').then((module) => {
+    drawer.value = module.default
+  }).catch(() => {})
+
+  onNuxtReady(load)
+
+  watch(open, (value) => {
+    if (value && !drawer.value) load()
+  })
+
+  return drawer
+}
