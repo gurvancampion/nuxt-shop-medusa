@@ -67,7 +67,13 @@ export default defineNuxtModule({
           }
         }
       `).catch((error) => {
-        logger.warn('Failed to fetch available locales from Shopify. Using default `en-US`.', error)
+        const message = 'Failed to fetch available locales from Shopify.'
+
+        if (!nuxt.options.dev && !nuxt.options._prepare) {
+          throw new Error(`${message} Check API access and run the build again.`, { cause: error })
+        }
+
+        logger.warn(`${message} Using default \`en-US\`.`, error)
 
         return null
       })
