@@ -115,7 +115,7 @@ Type:        File, images only
 Storefront:  Read access
 ```
 
-Then pick a portrait image for each collection of the hero, at least 1500 pixels wide. A 9:16 image fits the hero best. Collections without one keep their landscape image.
+Then pick a portrait image for each collection of the hero, at least 1500 pixels wide. A 9:16 image fits the hero best. Collections without one keep their landscape image. The search uses it for its square thumbnails too.
 
 ### SEO and agents
 

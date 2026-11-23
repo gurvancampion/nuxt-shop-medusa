@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import type { AvatarProps, CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
+import type { CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
+import type { createPredictiveSearchServerHandlers, PredictiveSearchDataFromHandlers } from '@shopify/hydrogen'
 import type { MoneyV2 } from '#shopify/storefront'
+import type { PREDICTIVE_SEARCH_COLLECTION_FRAGMENT } from '#shared/search'
 
 import { formatMoney, getPredictiveSearchItemUrl, getSearchResultUrl } from '@shopify/hydrogen'
 import { usePredictiveSearch, usePredictiveSearchActions } from '@shopify/hydrogen/vue'
@@ -8,6 +10,9 @@ import { usePredictiveSearch, usePredictiveSearchActions } from '@shopify/hydrog
 interface SearchItem extends CommandPaletteItem {
   price?: string
 }
+
+/** The predictive search results with the fields that `PREDICTIVE_SEARCH_COLLECTION_FRAGMENT` adds */
+type SearchData = PredictiveSearchDataFromHandlers<ReturnType<typeof createPredictiveSearchServerHandlers<{ fragments: { collection: typeof PREDICTIVE_SEARCH_COLLECTION_FRAGMENT } }>>>
 
 const props = defineProps<{
   suggestions?: FetchSearchSuggestionsQuery | null
@@ -23,7 +28,7 @@ const routeTemplates = useRuntimeConfig().public._shopify?.routeTemplates ?? {}
 const localePath = useLocalePath()
 const { locale } = useI18n()
 
-const result = usePredictiveSearch(state => state.result)
+const result = usePredictiveSearch<SearchData, SearchData>(state => state.result)
 const loading = usePredictiveSearch(state => state.status === 'loading')
 const error = usePredictiveSearch(state => state.error)
 
@@ -35,9 +40,17 @@ const term = computed(() => searchTerm.value.trim())
 type Image = { url: string, altText?: string | null } | null | undefined
 type Price = Pick<MoneyV2, 'amount' | 'currencyCode'>
 
-// Every row leads with a 40px tile, so icons go through the avatar too
-const toAvatar = (image: Image, icon?: string): AvatarProps => ({ src: image?.url, alt: image?.altText ?? '', icon, size: 'xl' })
+// Every row leads with a 40px tile, so icons go through the avatar too. Shopify only fits an image in the requested
+// size, so without the crop a landscape image came back 45px tall and looked blurry once stretched to fill the square
+const toAvatar = (image: Image, icon?: string) => ({ src: image?.url, alt: image?.altText ?? '', icon, size: 'xl' as const, modifiers: { crop: 'center' } })
 const toPrice = (price?: Price) => price ? formatMoney(price, { locale: locale.value }).toString() : undefined
+
+// The square tile only shows the middle of a landscape collection image, so the portrait image of the home hero goes first
+const collectionImage = ({ image, portraitImage }: { image?: Image, portraitImage?: { reference?: { image?: Image } | object | null } | null }): Image => {
+  const reference = portraitImage?.reference
+
+  return (reference && 'image' in reference ? reference.image : undefined) ?? image
+}
 
 const suggestionGroups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
   const { products, collections, articles } = props.suggestions ?? {}
@@ -60,7 +73,7 @@ const suggestionGroups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
       items: collections?.nodes.map(collection => ({
         label: collection.title,
         to: localePath(`/collections/${collection.handle}`),
-        avatar: toAvatar(collection.image),
+        avatar: toAvatar(collectionImage(collection)),
         onSelect: () => emit('close')
       }))
     },
@@ -125,7 +138,7 @@ const groups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
       items: collections.map(collection => ({
         label: collection.title,
         to: getPredictiveSearchItemUrl(collection, link),
-        avatar: toAvatar(collection.image),
+        avatar: toAvatar(collectionImage(collection)),
         onSelect: () => emit('close')
       }))
     },

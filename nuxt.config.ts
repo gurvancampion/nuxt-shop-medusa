@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { localHttps } from '@shopify/hydrogen/vite'
 
 import { CART_FRAGMENT } from './shared/cart'
+import { PREDICTIVE_SEARCH_COLLECTION_FRAGMENT } from './shared/search'
 
 const httpsPlugin = localHttps({
   enabled: process.env.npm_lifecycle_event === 'dev:https'
@@ -297,6 +298,12 @@ export default defineNuxtConfig({
   shopify: {
     cart: {
       fragment: CART_FRAGMENT
+    },
+
+    predictiveSearch: {
+      fragments: {
+        collection: PREDICTIVE_SEARCH_COLLECTION_FRAGMENT
+      }
     },
 
     clients: {

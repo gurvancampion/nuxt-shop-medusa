@@ -32,6 +32,16 @@ const { data: suggestions, status, execute } = useStorefrontData(localizedKey('s
         image {
           ...ImageFields
         }
+        # Like the predictive search results, see shared/search.ts
+        portraitImage: metafield(namespace: "custom", key: "portrait_image") {
+          reference {
+            ... on MediaImage {
+              image {
+                ...ImageFields
+              }
+            }
+          }
+        }
       }
     }
     articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
