@@ -8,6 +8,7 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@nuxt/ui'
   - '@nuxtjs/shopify'
+  - nuxt-agent-discovery
 
 overrides:
   '@nuxt/devtools': ^4.2.0

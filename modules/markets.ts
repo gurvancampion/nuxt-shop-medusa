@@ -36,14 +36,19 @@ export default defineNuxtModule({
 
     setLanguageOptions(nuxt)
 
-    // Each market's homepage is cached like `/`, a `/*` rule would also cache the cart and the search
+    // Each market's pages are cached like the default market's. A `/*/products/**` rule would match them all, but the
+    // Vercel preset passes its `*` to the page as a `_1` query parameter, which then ends up in every link the page builds
     nuxt.hook('nitro:config', (config) => {
-      const home = config.routeRules?.['/']
-
-      if (!home?.isr) return
+      const pages = Object.entries(config.routeRules ?? {}).filter(([path, rules]) => rules.isr && !path.startsWith('/llms'))
 
       for (const { code } of nuxt.options.i18n.locales as LocaleObject[]) {
-        if (code !== nuxt.options.i18n.defaultLocale) config.routeRules![`/${code}`] = { ...config.routeRules![`/${code}`], isr: home.isr }
+        if (code === nuxt.options.i18n.defaultLocale) continue
+
+        for (const [path, rules] of pages) {
+          const localized = path === '/' ? `/${code}` : `/${code}${path}`
+
+          config.routeRules![localized] = { ...config.routeRules![localized], isr: rules.isr }
+        }
       }
     })
 
