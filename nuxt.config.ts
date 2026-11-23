@@ -107,12 +107,15 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // On Vercel, the homepage and the catalog are ISR pages rendered again every hour. The Storefront API responses they
-    // read are cached for an hour too, so a change in Shopify shows up within about two hours. Elsewhere, the CDN keeps
-    // them for a minute, see `server/plugins/cache.ts`
+    // On Vercel, the homepage and the catalog are ISR pages rendered again every hour, and so are `llms.txt` and
+    // `llms-full.txt`. The Storefront API responses the pages read are cached for an hour too, so a change in Shopify
+    // shows up within about two hours. Elsewhere, the CDN keeps them for a minute, see `server/plugins/cache.ts`
     ...process.env.VERCEL && {
-      // The homepage is cached once, whatever its query. `modules/markets.ts` gives each market's homepage this rule
+      // The homepage and the `llms.txt` files are cached once, whatever their query. `modules/markets.ts` gives each
+      // market's homepage this rule
       '/': { isr: { expiration: 60 * 60, allowQuery: [] } },
+      '/llms.txt': { isr: { expiration: 60 * 60, allowQuery: [] } },
+      '/llms-full.txt': { isr: { expiration: 60 * 60, allowQuery: [] } },
       // Products select their options and collections their filters, sort and page in the query, so each query string
       // is cached on its own. Tracking parameters like `utm_source` or `gclid` get their own render too
       ...Object.fromEntries(['', '/*'].flatMap(prefix => ['products/**', 'collections/**', 'pages/**', 'policies/**', 'blogs', 'blogs/**']
@@ -258,7 +261,8 @@ export default defineNuxtConfig({
       title: 'Full catalog',
       description: 'Every page of the storefront as markdown in a single file.'
     },
-    // Prices and stock change, so the documents are rendered per request instead of at build time
+    // Prices and stock change, so the documents are rendered at runtime instead of at build time, then cached like the
+    // homepage, see `routeRules`
     prerender: false
   },
 

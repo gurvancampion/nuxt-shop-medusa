@@ -1,8 +1,9 @@
-// The homepage and catalog pages are the same HTML for every visitor. On Vercel, they're ISR pages rendered again every
-// hour, see `routeRules`. Elsewhere, the CDN keeps them for a minute and refreshes them in the background.
+// The homepage, the catalog pages, `llms.txt` and `llms-full.txt` are the same for every visitor. On Vercel, they're ISR
+// pages rendered again every hour, see `routeRules`. Elsewhere, the CDN keeps them for a minute and refreshes them in the
+// background.
 // The TTL is set here rather than in `routeRules`, which Vercel applies at the edge to every response of a path, the
 // error pages included
-const CACHEABLE = /^(?:\/[a-z]{2}-[a-z]{2})?(?:\/(?:products|collections|pages|policies|blogs)(?:[/?]|$)|\/?(?:\?|$))/
+const CACHEABLE = /^(?:\/[a-z]{2}-[a-z]{2})?(?:\/(?:products|collections|pages|policies|blogs)(?:[/?]|$)|\/llms(?:-full)?\.txt(?:\?|$)|\/?(?:\?|$))/
 
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
