@@ -37,7 +37,7 @@ const percentage = computed(() => discountPercentage(props.price, props.compareA
 
     <s
       v-if="discounted"
-      class="text-dimmed"
+      class="text-muted"
     >
       {{ compareAtPrice }}
     </s>

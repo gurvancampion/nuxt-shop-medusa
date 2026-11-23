@@ -91,7 +91,7 @@ const lg = computed(() => props.size === 'lg')
         <dd class="flex items-baseline gap-2 tabular-nums">
           <s
             v-if="savings > 0"
-            class="text-dimmed font-normal"
+            class="text-muted font-normal"
             :class="lg ? 'text-[15px]' : 'text-sm'"
           >
             <span class="sr-only">{{ $t('cart.discount.before') }}</span>
