@@ -1,7 +1,13 @@
 <script setup lang="ts">
+import type { PredictiveSearchType } from '#shopify/storefront'
+
 import { PredictiveSearchProvider } from '@shopify/hydrogen/vue'
 
 const open = ref(false)
+
+// Outside the template, so every render passes the same array. The provider replaces its store, and drops the results,
+// whenever it gets a new one, which emptied the list as soon as the palette started to close
+const types: PredictiveSearchType[] = ['QUERY', 'PRODUCT', 'COLLECTION', 'ARTICLE']
 const localePath = useLocalePath()
 const route = useRoute()
 
@@ -108,7 +114,7 @@ watch(() => route.fullPath, () => open.value = false)
   >
     <template #content>
       <PredictiveSearchProvider
-        :types="['QUERY', 'PRODUCT', 'COLLECTION', 'ARTICLE']"
+        :types="types"
         :search-action="localePath('/search')"
       >
         <!-- By name, so it renders the global component prefetched on idle. <LazySearchPalette> would get its own async wrapper -->
