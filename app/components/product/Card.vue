@@ -9,9 +9,12 @@ const props = withDefaults(defineProps<{
   quickAdd?: boolean
   /** Title and price on one row instead of stacked and centered */
   inline?: boolean
+  /** The width of the image in the grid the card is in */
+  sizes?: string
 }>(), {
   loading: 'lazy',
-  quickAdd: true
+  quickAdd: true,
+  sizes: PRODUCT_CARD_IMAGE_SIZES
 })
 
 const localePath = useLocalePath()
@@ -71,7 +74,8 @@ const formProduct = computed(() => ({
           :alt="image.altText ?? props.product.title"
           :width="image.width ?? undefined"
           :height="image.height ?? undefined"
-          :sizes="PRODUCT_CARD_IMAGE_SIZES"
+          :sizes="props.sizes"
+          densities="x1 x2 x3"
           :loading="props.loading"
           :fetchpriority="props.fetchpriority"
           class="size-full object-cover transition-transform duration-600 ease-soft group-hover:scale-105"
@@ -84,7 +88,8 @@ const formProduct = computed(() => ({
           alt=""
           :width="hoverImage.width ?? undefined"
           :height="hoverImage.height ?? undefined"
-          :sizes="PRODUCT_CARD_IMAGE_SIZES"
+          :sizes="props.sizes"
+          densities="x1 x2 x3"
           class="absolute inset-0 size-full object-cover opacity-0 transition duration-600 ease-soft group-hover:scale-105"
           :class="{ 'group-hover:opacity-100 group-has-focus-visible:opacity-100': hoverLoaded }"
           @load="hoverLoaded = true"

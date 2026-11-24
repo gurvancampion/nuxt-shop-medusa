@@ -311,6 +311,7 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
               :key="item.id"
               hydrate-on-visible
               :product="item"
+              :sizes="PRODUCT_RECOMMENDATION_IMAGE_SIZES"
             />
           </div>
         </section>
