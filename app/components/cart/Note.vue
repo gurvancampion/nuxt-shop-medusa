@@ -1,27 +1,42 @@
 <script setup lang="ts">
-const note = useCart(state => state.data.note ?? '')
+const savedNote = useCart(state => state.data.note ?? '')
 const pending = useCart(state => state.pending.note)
 const errors = useCart(state => state.errors.note.userErrors)
 
 const { formProps, register } = useCartForm()
 
-const draft = ref(note.value)
+const note = ref(savedNote.value)
 
-watch([note, pending], () => {
-  if (!pending.value) draft.value = note.value
+watch([savedNote, pending], () => {
+  if (!pending.value) note.value = savedNote.value
 })
 
-const unchanged = computed(() => draft.value === note.value)
+const unchanged = computed(() => note.value === savedNote.value)
 
 const skipUnchanged = (event: SubmitEvent) => {
   if (unchanged.value) event.preventDefault()
 }
+
+/**
+ * Write a note to the store on the cart, like delivery instructions or a gift message. Use when the user wants to tell
+ * the store something about their order.
+ * @tool
+ */
+async function saveNote() {
+  // An unchanged note leaves the button disabled, so an agent's call stops before this
+  await until(() => !!pending.value, 1000)
+  await until(() => !pending.value, 10000)
+
+  return errors.value[0]?.message ?? (savedNote.value ? 'Saved the note.' : 'Removed the note.')
+}
 </script>
 
 <template>
+  <!-- `saveNote` runs after the cart's own handler, which sends the note to Shopify -->
   <form
     v-bind="formProps({ beforeSubmit: skipUnchanged })"
     class="w-full"
+    @submit="saveNote"
   >
     <UFormField
       :ui="{ label: 'text-default' }"
@@ -29,9 +44,9 @@ const skipUnchanged = (event: SubmitEvent) => {
       :error="errors[0]?.message"
     >
       <UTextarea
-        v-model="draft"
+        v-model="note"
         data-vaul-no-drag
-        v-bind="register('note', { defaultValue: note })"
+        v-bind="register('note', { defaultValue: savedNote })"
         :placeholder="$t('cart.note.placeholder')"
         :rows="3"
         class="w-full"

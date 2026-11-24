@@ -1,6 +1,6 @@
 import type { ProductFilter } from '@shopify/hydrogen'
 
-import { formatMoney, getFilterRemovalUrl, getSearchResultUrl, getSortByValue, isFilterInputActive, parseCollectionParams } from '@shopify/hydrogen'
+import { formatMoney, getFilterRemovalUrl, getSearchResultUrl, getSortByValue, isFilterInputActive, parseCollectionParams, serializeCollectionParams } from '@shopify/hydrogen'
 import { useCollection } from '@shopify/hydrogen/vue'
 
 export interface BrowseOptions {
@@ -91,6 +91,17 @@ export const useStoreCollections = async () => {
     transform: data => data.collections.nodes,
     cache: 'long'
   })
+}
+
+/** The query parameter the filters form submits for a filter value, from the value's `input` */
+export const filterParam = (input: string) => {
+  try {
+    const [entry] = serializeCollectionParams({ filters: [JSON.parse(input) as ProductFilter], sortKey: undefined, reverse: false })
+
+    return entry && { name: entry[0], value: entry[1] }
+  } catch {
+    return undefined
+  }
 }
 
 export const useRouteSearch = () => {

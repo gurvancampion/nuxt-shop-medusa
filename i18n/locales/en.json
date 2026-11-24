@@ -353,5 +353,23 @@
     "allBlogs": "All blogs",
     "collection": "Collection",
     "readArticle": "Read article"
+  },
+  "agent": {
+    "working": "An agent is using this page",
+    "stop": "Stop",
+    "tools": {
+      "navigate": "Opening a page",
+      "select_options": "Choosing options",
+      "add_to_cart": "Adding to your cart",
+      "apply_discount": "Applying a discount code",
+      "save_note": "Saving the cart note",
+      "filter_products": "Filtering products",
+      "set_market": "Changing the country and language",
+      "new_address": "Opening the address form",
+      "edit_address": "Opening the address form",
+      "save_address": "Filling in the address",
+      "edit_profile": "Opening the profile form",
+      "save_profile": "Filling in your name"
+    }
   }
 }

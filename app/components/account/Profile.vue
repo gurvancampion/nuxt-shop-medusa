@@ -31,7 +31,12 @@ const reset = () => {
   state.lastName = props.customer.lastName ?? undefined
 }
 
-const edit = () => {
+/**
+ * Open the form to change the name on the account. Use when the user wants to update their first or last name, then
+ * fill it in with save_profile.
+ * @tool
+ */
+const editProfile = () => {
   reset()
 
   saved.value = false
@@ -57,7 +62,12 @@ const fields = computed(() => [
   }
 ])
 
-const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
+/**
+ * Fill in the name on the account for the user to save. Use when the user gives a new first or last name, once the
+ * form is open.
+ * @tool confirm
+ */
+const saveProfile = async ({ data }: FormSubmitEvent<Schema>) => {
   const { data: customer } = await updateProfile(data)
 
   if (!customer) return
@@ -85,7 +95,7 @@ watch(() => props.customer, reset, { immediate: true })
         size="lg"
         icon="i-lucide-pencil"
         :label="$t('account.profile.edit')"
-        @click="edit"
+        @click="editProfile"
       />
     </div>
 
@@ -95,7 +105,7 @@ watch(() => props.customer, reset, { immediate: true })
       :state="state"
       :aria-label="$t('account.profile.edit')"
       class="border-t border-default pt-6"
-      @submit="onSubmit"
+      @submit="saveProfile"
     >
       <div class="grid gap-x-4 gap-y-5 md:grid-cols-2">
         <UFormField

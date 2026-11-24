@@ -50,6 +50,18 @@ export default defineNuxtConfig({
     'nuxt-agent-discovery'
   ],
 
+  app: {
+    head: {
+      // The WebMCP origin trial offers the agent tools in Chrome without a flag. The token only works on
+      // `shop-template.nuxt.dev` and expires on March 30, 2027, a deployment on another domain needs its own:
+      // https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241
+      meta: [{
+        'http-equiv': 'origin-trial',
+        'content': 'AoiBvp9wOKAm993IF8F47fO89n2YuAXW/7cbrknAoqDS3ts19YiGY4Fe7beDsdROvJxZSP/HRu7Hlb3sPsflVQQAAABWeyJvcmlnaW4iOiJodHRwczovL3Nob3AtdGVtcGxhdGUubnV4dC5kZXY6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0='
+      }]
+    }
+  },
+
   css: ['~/assets/main.css'],
 
   site: {
@@ -135,6 +147,11 @@ export default defineNuxtConfig({
 
     // A prefetched link also preloads the image of its page's largest paint, like the gallery's first image
     prefetchPreloadTags: true,
+
+    // Agents in the browser can use the store through WebMCP tools: Shopify's, which Hydrogen loads, for the catalog, the
+    // cart and the checkout, and the app's own, which the components that offer them register with `@tool` or
+    // `useAgentTool`, like choosing a product's options, filtering a collection or applying a discount code
+    webmcp: true,
 
     // Links prefetch their page's code on hover, focus or touch instead of once visible, where a collection's dozens
     // of cards competed with its largest image

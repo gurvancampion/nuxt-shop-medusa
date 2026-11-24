@@ -3,7 +3,7 @@ import type { LocationQuery } from 'vue-router'
 
 import type { ProductFormData } from '~/utils/product-form'
 
-import { canAddToCart } from '@shopify/hydrogen'
+import { canAddToCart, formatMoney } from '@shopify/hydrogen'
 
 const props = withDefaults(defineProps<{
   product: ProductFormFieldsFragment
@@ -97,6 +97,110 @@ const openCart = () => {
 
   emit('submit')
 }
+
+const { locale } = useI18n()
+const formRef = useTemplateRef('addForm')
+
+// The quick add modal of a recommended product opens over the product page, whose own configurator then leaves the
+// tools to it: an agent's call goes to the first configurator that offers them
+const modals = useState('configurator-modals', () => 0)
+
+if (props.compact) {
+  onMounted(() => modals.value++)
+  onBeforeUnmount(() => modals.value--)
+}
+
+const covered = computed(() => !props.compact && modals.value > 0)
+
+// The selected options are in the URL of the product page, which loads the variant they lead to. A selection without a
+// variant has nothing to load
+const missing = () => form.options.some(option => option.values.some(value => value.selected && !value.exists))
+
+const settled = () => !props.loading && (missing() || !!form.selectedVariant?.selectedOptions.every(({ name, value }) =>
+  form.options.find(option => option.name === name)?.values.find(candidate => candidate.selected)?.name === value))
+
+// What an agent reads after choosing options or adding the product: every choice, what's chosen and what it costs
+const describe = () => ({
+  product: props.product.title,
+  options: Object.fromEntries(choosable.value.map(option => [option.name, option.values.map(value => value.name)])),
+  selected: Object.fromEntries(choosable.value.map(option => [option.name, option.values.find(value => value.selected)?.name ?? null])),
+  price: formatMoney(price.value, { locale: locale.value }).toString(),
+  available: addable.value
+})
+
+useAgentTool(defineAgentTool<{ options: Record<string, string> }>({
+  name: 'select_options',
+  description: 'Choose options of the product on screen, like its size or color, and get the price and availability of that choice. Use when the user picks a variant, before adding the product to the cart.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      options: {
+        type: 'object',
+        additionalProperties: { type: 'string' },
+        description: 'Option names and the values to choose, like {"Size": "M"}.'
+      }
+    },
+    required: ['options']
+  },
+  async execute({ options }) {
+    const choices = Object.entries(options).map(([name, value]) => {
+      const option = form.options.find(option => option.name.toLowerCase() === name.toLowerCase())
+      const match = option?.values.find(candidate => candidate.name.toLowerCase() === value.toLowerCase())
+
+      if (!option || !match) throw new Error(`"${name}: ${value}" isn't an option of this product. ${JSON.stringify(describe().options)}`)
+
+      return [option.name, match.name] as const
+    })
+
+    // One option at a time, like the visitor does. A choice the others don't allow yet gets a second try once they're set
+    const rejected = choices.filter(choice => form.selectOption(...choice).status === 'invalid')
+
+    for (const choice of rejected) {
+      const result = form.selectOption(...choice)
+
+      if (result.status === 'invalid') throw new Error(result.reason)
+    }
+
+    await until(settled)
+
+    return describe()
+  }
+}), {
+  enabled: () => !covered.value
+})
+
+// Submits the form like the button does, so the cart drawer opens and shows the new line to the visitor
+useAgentTool(defineAgentTool<{ quantity?: number }>({
+  name: 'add_to_cart',
+  description: 'Add the product on screen to the cart, with the options selected on the page. Use when the user wants to buy it, after choosing its options.',
+  inputSchema: {
+    type: 'object',
+    properties: {
+      quantity: { type: 'integer', minimum: 1, maximum: 10, description: 'How many to add, 1 by default.' }
+    }
+  }
+}), {
+  enabled: () => addable.value && !covered.value,
+  async execute({ quantity: count = 1 }) {
+    if (!Number.isInteger(count) || count < 1 || count > maxQuantity.value) throw new Error(`The quantity must be a whole number from 1 to ${maxQuantity.value}.`)
+
+    quantity.value = count
+
+    await nextTick()
+
+    const added = summary.value
+
+    formRef.value?.requestSubmit(formRef.value.querySelector<HTMLButtonElement>('[name="add-to-cart"]'))
+
+    await until(() => form.pending.value, 1000)
+
+    if (!await until(() => !form.pending.value, 10000)) return `Still adding ${added} to the cart, read the cart to check.`
+
+    if (errors.value.length) throw new Error(errors.value.map(error => error.message).join(' '))
+
+    return `Added ${added} to the cart.`
+  }
+})
 </script>
 
 <template>
@@ -184,7 +288,10 @@ const openCart = () => {
     </div>
 
     <div class="sticky bottom-0 z-10 border-t border-default bg-default/94 px-10 pt-4 pb-6 backdrop-blur-sm">
-      <form v-bind="form.formProps({ beforeSubmit: openCart })">
+      <form
+        ref="addForm"
+        v-bind="form.formProps({ beforeSubmit: openCart })"
+      >
         <input
           type="hidden"
           v-bind="form.register('merchandiseId', {})"

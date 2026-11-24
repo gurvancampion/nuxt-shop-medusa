@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { ProductFilter } from '@shopify/hydrogen'
-
-import { formatMoney, isFilterInputActive, serializeCollectionParams } from '@shopify/hydrogen'
+import { formatMoney, isFilterInputActive } from '@shopify/hydrogen'
 import { useCollectionForm } from '@shopify/hydrogen/vue'
 
 const props = defineProps<{
@@ -30,19 +28,9 @@ const { formProps } = useCollectionForm()
 
 const loading = computed(() => state.value.status === 'loading')
 
-const toParam = (input: string) => {
-  try {
-    const [entry] = serializeCollectionParams({ filters: [JSON.parse(input) as ProductFilter], sortKey: undefined, reverse: false })
-
-    return entry && { name: entry[0], value: entry[1] }
-  } catch {
-    return undefined
-  }
-}
-
 const groups = computed(() => props.filters.map((filter) => {
   const values = filter.values
-    .map(value => ({ ...value, param: toParam(value.input), active: isFilterInputActive(state.value.filters, value.input) }))
+    .map(value => ({ ...value, param: filterParam(value.input), active: isFilterInputActive(state.value.filters, value.input) }))
     .filter(value => value.param && (value.count > 0 || value.active))
 
   return { ...filter, values, active: values.filter(value => value.active).length }

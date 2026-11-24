@@ -176,6 +176,7 @@ usePageSeo({
       :default-sort="defaultSort"
       :term="term"
       :count="results.totalCount"
+      :products="products"
     >
       <CollectionProducts
         :products="products"

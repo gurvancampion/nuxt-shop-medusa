@@ -25,7 +25,7 @@
     "@nuxtjs/sitemap": "^9.1.0",
     "@shopify/hydrogen": "^2026.10.3",
     "node-html-markdown": "^2.0.0",
-    "nuxt": "^4.6.4",
+    "nuxt": "^4.7.0",
     "nuxt-agent-discovery": "^0.8.3",
     "nuxt-llms": "^0.3.2",
     "tailwindcss": "^4.3.5",

@@ -353,5 +353,23 @@
     "allBlogs": "Tous les blogs",
     "collection": "Collection",
     "readArticle": "Lire l'article"
+  },
+  "agent": {
+    "working": "Un agent utilise cette page",
+    "stop": "Arrêter",
+    "tools": {
+      "navigate": "Ouverture d'une page",
+      "select_options": "Choix des options",
+      "add_to_cart": "Ajout à votre panier",
+      "apply_discount": "Application d'un code de réduction",
+      "save_note": "Enregistrement de la note du panier",
+      "filter_products": "Filtrage des produits",
+      "set_market": "Changement du pays et de la langue",
+      "new_address": "Ouverture du formulaire d'adresse",
+      "edit_address": "Ouverture du formulaire d'adresse",
+      "save_address": "Saisie de l'adresse",
+      "edit_profile": "Ouverture du formulaire du profil",
+      "save_profile": "Saisie de votre nom"
+    }
   }
 }

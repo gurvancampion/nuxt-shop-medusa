@@ -22,6 +22,24 @@ const open = computed({
 
 const editing = computed(() => form.value === true ? undefined : form.value)
 
+/**
+ * Open the form to add a new address to the account. Use when the user wants to save another shipping address, then
+ * fill it in with save_address.
+ * @tool
+ */
+function newAddress() {
+  form.value = true
+}
+
+/**
+ * Open the form to change one of the saved addresses. Use when the user wants to correct or update an address, then
+ * fill it in with save_address.
+ * @tool
+ */
+function editAddress(address: AddressFieldsFragment) {
+  form.value = address
+}
+
 const addresses = computed(() => [...props.addresses].sort((a, b) =>
   Number(b.id === props.defaultAddressId) - Number(a.id === props.defaultAddressId)))
 </script>
@@ -45,7 +63,7 @@ const addresses = computed(() => [...props.addresses].sort((a, b) =>
         :label="$t('account.addresses.add')"
         :aria-expanded="form === true"
         aria-controls="account-address-form"
-        @click="form = true"
+        @click="newAddress"
       />
     </div>
 
@@ -66,7 +84,7 @@ const addresses = computed(() => [...props.addresses].sort((a, b) =>
         :key="address.id"
         :address="address"
         :is-default="address.id === defaultAddressId"
-        @edit="form = address"
+        @edit="editAddress(address)"
         @changed="emit('updated')"
       />
     </div>

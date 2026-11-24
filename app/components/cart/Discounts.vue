@@ -13,7 +13,7 @@ const errorsAt = useCart(state => state.errors.discountCodesUpdatedAt)
 
 const { formProps, register } = useCartForm()
 
-const draft = ref('')
+const discountCode = ref('')
 
 /** The code being applied, to catch Shopify's answer for it */
 const applying = ref<{ code: string, at: number }>()
@@ -24,21 +24,30 @@ const rejected = ref<{ code: string, message: string }>()
 const removeForm = useTemplateRef('removeForm')
 const removeButton = useTemplateRef('removeButton')
 
-const validate = (event: SubmitEvent) => {
-  const code = draft.value.trim()
+/** Why the last submission didn't reach Shopify, for an agent that submitted the form */
+let skipped: string | undefined
 
-  if (!code || discountCodes.value.some(discount => discount.code.toLowerCase() === code.toLowerCase())) {
+const validate = (event: SubmitEvent) => {
+  const code = discountCode.value.trim()
+
+  skipped = !code
+    ? 'Enter a discount code first.'
+    : discountCodes.value.some(discount => discount.code.toLowerCase() === code.toLowerCase())
+      ? `"${code}" is already on the cart.`
+      : undefined
+
+  if (skipped) {
     event.preventDefault()
     return
   }
 
-  applying.value = { code: draft.value, at: Date.now() }
+  applying.value = { code: discountCode.value, at: Date.now() }
   rejected.value = undefined
 }
 
-const reset = () => draft.value = ''
+const reset = () => discountCode.value = ''
 
-watch(draft, (value) => {
+watch(discountCode, (value) => {
   if (value) rejected.value = undefined
 })
 
@@ -66,6 +75,33 @@ const reasonOf = (code: string) => {
   const group = errors.value.get(code)
 
   return (group?.userErrors[0] ?? group?.warnings.find(warning => warning.code !== 'DISCOUNT_NOT_FOUND'))?.message
+}
+
+/**
+ * Apply a discount code to the cart. Use when the user has a promo, gift or discount code to use on their order.
+ * @tool
+ */
+async function applyDiscount() {
+  if (skipped || !applying.value) return skipped
+
+  const code = applying.value.code.trim()
+  const same = (value: string) => value.toLowerCase() === code.toLowerCase()
+  const sending = () => [...pending.value].some(same)
+
+  // Shopify's answer, then the watcher above, which takes back a code Shopify doesn't know
+  await until(sending, 1000)
+  await until(() => !sending(), 10000)
+  await nextTick()
+
+  if (rejected.value && same(rejected.value.code)) return rejected.value.message
+
+  const discount = discountCodes.value.find(discount => same(discount.code))
+
+  if (!discount) return `"${code}" wasn't added to the cart.`
+
+  return discount.applicable
+    ? `Applied "${discount.code}".`
+    : `"${discount.code}" is on the cart but doesn't apply yet: ${reasonOf(discount.code) ?? 'the cart doesn\'t meet its conditions'}.`
 }
 
 const lg = computed(() => props.size === 'lg')
@@ -141,12 +177,14 @@ const id = useId()
       </li>
     </ul>
 
+    <!-- `applyDiscount` runs after the cart's own handler, which checks the code and sends it to Shopify -->
     <form
       v-bind="formProps({ beforeSubmit: validate, afterSubmit: reset })"
       class="flex gap-2"
+      @submit="applyDiscount"
     >
       <UInput
-        v-model="draft"
+        v-model="discountCode"
         data-vaul-no-drag
         v-bind="register('discountCode', { defaultValue: '' })"
         :placeholder="$t('cart.discount.placeholder')"

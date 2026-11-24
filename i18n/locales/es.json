@@ -353,5 +353,23 @@
     "allBlogs": "Todos los blogs",
     "collection": "Colección",
     "readArticle": "Leer artículo"
+  },
+  "agent": {
+    "working": "Un agente está usando esta página",
+    "stop": "Detener",
+    "tools": {
+      "navigate": "Abriendo una página",
+      "select_options": "Eligiendo opciones",
+      "add_to_cart": "Añadiendo a tu carrito",
+      "apply_discount": "Aplicando un código de descuento",
+      "save_note": "Guardando la nota del carrito",
+      "filter_products": "Filtrando productos",
+      "set_market": "Cambiando el país y el idioma",
+      "new_address": "Abriendo el formulario de dirección",
+      "edit_address": "Abriendo el formulario de dirección",
+      "save_address": "Rellenando la dirección",
+      "edit_profile": "Abriendo el formulario del perfil",
+      "save_profile": "Rellenando tu nombre"
+    }
   }
 }

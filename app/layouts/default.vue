@@ -36,5 +36,8 @@ function skipToContent(event: MouseEvent) {
 
     <!-- Server rendered, its code only loads once it scrolls into view -->
     <LazyAppFooter hydrate-on-visible />
+
+    <!-- What an agent is doing on the page through WebMCP, with a way to stop it -->
+    <AppAgentActivity />
   </div>
 </template>

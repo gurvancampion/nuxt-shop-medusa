@@ -81,6 +81,7 @@ useJsonLd('collection', () => ({
       :sort-options="sortOptions"
       :default-sort="defaultSort"
       :count="count"
+      :products="products"
     >
       <CollectionProducts
         :products="products"

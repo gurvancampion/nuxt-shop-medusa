@@ -49,7 +49,12 @@ const reset = () => {
   state.defaultAddress = props.isDefault || undefined
 }
 
-const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
+/**
+ * Fill in the address form for the user to save. Use when the user gives an address to add or change, once the form
+ * is open.
+ * @tool confirm
+ */
+const saveAddress = async ({ data }: FormSubmitEvent<Schema>) => {
   const { defaultAddress, ...address } = data
 
   const { data: saved } = props.address
@@ -101,7 +106,7 @@ watch([open, () => props.address?.id], async ([value]) => {
       :schema="schema"
       :state="state"
       class="grid gap-x-4 gap-y-5 md:grid-cols-2"
-      @submit="onSubmit"
+      @submit="saveAddress"
     >
       <UFormField
         :label="$t('account.addresses.fields.firstName')"
