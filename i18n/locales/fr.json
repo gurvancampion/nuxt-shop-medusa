@@ -369,7 +369,35 @@
       "edit_address": "Ouverture du formulaire d'adresse",
       "save_address": "Saisie de l'adresse",
       "edit_profile": "Ouverture du formulaire du profil",
-      "save_profile": "Saisie de votre nom"
+      "save_profile": "Saisie de votre nom",
+      "search_catalog": "Recherche dans la boutique",
+      "get_product": "Lecture d'un produit",
+      "show_variant": "Ouverture d'un produit",
+      "browse_store": "Parcours des collections",
+      "get_cart": "Lecture de votre panier",
+      "create_cart": "Mise à jour de votre panier",
+      "update_cart": "Mise à jour de votre panier",
+      "cancel_cart": "Vidage de votre panier",
+      "proceed_to_checkout": "Ouverture du paiement",
+      "ask_business": "Question à la boutique",
+      "manage_orders": "Ouverture de vos commandes",
+      "get_ucp_profile": "Lecture du profil de la boutique",
+      "list_targets": "Lecture de la page",
+      "list_discounts": "Recherche des réductions"
     }
+  },
+  "assistant": {
+    "title": "Assistant",
+    "open": "Ouvrir l'assistant",
+    "clear": "Effacer la conversation",
+    "placeholder": "Question produit ou commande ?",
+    "intro": "Je peux chercher dans la boutique, comparer des produits, remplir votre panier et filtrer ce que vous voyez. Que cherchez-vous ?",
+    "tool": "Utilisation de {name}",
+    "suggestions": {
+      "search": "Trouve-moi un sweat vert",
+      "returns": "Quelle est votre politique de retour ?",
+      "cart": "Qu'y a-t-il dans mon panier ?"
+    },
+    "stopped": "Arrêté par le visiteur."
   }
 }

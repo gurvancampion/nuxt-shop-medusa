@@ -12,6 +12,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@ai-sdk/mcp": "^2.0.104",
+    "@ai-sdk/vue": "^4.0.181",
     "@comark/vue": "^0.9.2",
     "@iconify-json/lucide": "^1.2.153",
     "@iconify-json/simple-icons": "^1.2.103",
@@ -24,6 +26,8 @@
     "@nuxtjs/shopify": "^2.2.0",
     "@nuxtjs/sitemap": "^9.1.0",
     "@shopify/hydrogen": "^2026.10.3",
+    "ai": "^7.0.181",
+    "botid": "^1.5.13",
     "node-html-markdown": "^2.0.0",
     "nuxt": "^4.7.0",
     "nuxt-agent-discovery": "^0.8.3",

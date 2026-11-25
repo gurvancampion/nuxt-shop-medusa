@@ -369,7 +369,35 @@
       "edit_address": "Opening the address form",
       "save_address": "Filling in the address",
       "edit_profile": "Opening the profile form",
-      "save_profile": "Filling in your name"
+      "save_profile": "Filling in your name",
+      "search_catalog": "Searching the store",
+      "get_product": "Reading a product",
+      "show_variant": "Opening a product",
+      "browse_store": "Browsing collections",
+      "get_cart": "Reading your cart",
+      "create_cart": "Updating your cart",
+      "update_cart": "Updating your cart",
+      "cancel_cart": "Emptying your cart",
+      "proceed_to_checkout": "Opening the checkout",
+      "ask_business": "Asking the store",
+      "manage_orders": "Opening your orders",
+      "get_ucp_profile": "Reading the store profile",
+      "list_targets": "Reading the page",
+      "list_discounts": "Looking for discounts"
     }
+  },
+  "assistant": {
+    "title": "Assistant",
+    "open": "Open the assistant",
+    "clear": "Clear the conversation",
+    "placeholder": "Ask about products or orders",
+    "intro": "I can search the store, compare products, fill your cart and filter what you see. What are you looking for?",
+    "tool": "Using {name}",
+    "suggestions": {
+      "search": "Find me a green hoodie",
+      "returns": "What's your return policy?",
+      "cart": "What's in my cart?"
+    },
+    "stopped": "The visitor stopped this."
   }
 }

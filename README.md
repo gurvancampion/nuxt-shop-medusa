@@ -16,6 +16,7 @@ Shopify storefront with products, collections, search with filters, cart, custom
 - **Markets and i18n**: Languages and countries come from your store's markets, with the template's own text translated by Nuxt i18n
 - **SEO**: Canonical and `hreflang` links, Open Graph tags, JSON-LD, and a sitemap and `robots.txt` for every market
 - **Markdown for agents**: Every product, collection, page, policy and article as markdown, with an `llms.txt` index
+- **Shopping assistant**: A chat that searches the store, fills the cart and filters what the visitor sees through the page's WebMCP tools, in browsers that support WebMCP
 - **Analytics and consent**: Shopify analytics and a cookie banner through the Customer Privacy API
 - **Image optimization**: Product images served through the Shopify provider of Nuxt Image
 - **Typed GraphQL**: Storefront and Customer Account operations typed by the module's codegen, with a GraphQL explorer in development
@@ -124,6 +125,19 @@ Canonical, `hreflang`, sitemap and `robots.txt` URLs need the public URL of your
 The sitemap and `robots.txt` come from [@nuxtjs/sitemap](https://nuxtseo.com/docs/sitemap) and [@nuxtjs/robots](https://nuxtseo.com/docs/robots), with one sitemap per market. Products, collections, pages, articles and policies are read from Shopify's sitemap API in `server/api/__sitemap__/urls.ts`. The cart, account and search pages, and collections with a sort or more than one filter, are disallowed and marked `noindex`. Change those paths in the `robots` key of `nuxt.config.ts`. Vercel preview deployments are marked `noindex` entirely.
 
 Every product, collection, page, policy and article is also available as markdown through [nuxt-agent-discovery](https://github.com/benjamincanac/nuxt-agent-discovery). Append `.md` to a URL, send `Accept: text/markdown`, or start from `/llms.txt`. Prices follow the market of the URL, so `/de-de/products/sweatpants.md` is in euros.
+
+### WebMCP and the assistant
+
+[WebMCP](https://webmachinelearning.github.io/webmcp/) lets a page offer tools to AI agents in the browser. The template offers its own through Nuxt's `experimental.webmcp`, like choosing a product's options, adding it to the cart, filtering a collection or applying a discount code, and Hydrogen adds Shopify's tools for the catalog, the cart and the checkout.
+
+> [!IMPORTANT]
+> WebMCP is experimental and only available in Chrome, behind a flag or an origin trial. Anywhere else, no tool registers and the assistant's button stays hidden.
+
+To try them locally, enable `chrome://flags/#enable-webmcp-testing` in Chrome and relaunch it, or start it with `--enable-features=WebMCP`.
+
+To offer them to your visitors without the flag, [register your domain for the WebMCP origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241) and replace the token in `app.head` of `nuxt.config.ts`. The template's token only works on `shop-template.nuxt.dev`, and tokens expire, so renew yours before it does.
+
+The assistant's model runs in `server/api/assistant.post.ts`, through the [Vercel AI Gateway](https://vercel.com/ai-gateway), and the page's tools run in the visitor's tab. On Vercel, the gateway authenticates with your project's OIDC token. Elsewhere, and in development, set `AI_GATEWAY_API_KEY` in `.env`. Every conversation is billed to your gateway account. On Vercel, [BotID](https://vercel.com/docs/botid) rejects requests that don't come from a browser. Each conversation is capped at 40 messages and each reply at 12 tool calls, and the limits of a request are in `shared/utils/assistant.ts`. For a store in production, add a [rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on `/api/assistant` in the Vercel Firewall as well.
 
 ### Caching and prefetching
 

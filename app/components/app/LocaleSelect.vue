@@ -99,7 +99,7 @@ useAgentTool(defineAgentTool<{ country?: string, language?: string }>({
     // The store reloads in the new market, so it waits for the agent to have this answer
     setTimeout(() => change(market.locale as Locale), 250)
 
-    return `Switching the store to ${countryName} in ${languageName}${currency ? `, with prices in ${currency}` : ''}. The page reloads, so read it again before acting on it.`
+    return `Switching the store to ${countryName} in ${languageName}${currency ? `, with prices in ${currency}` : ''}. The page reloads now, so wait for it before using any other tool.`
   }
 }))
 </script>

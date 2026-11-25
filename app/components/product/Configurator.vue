@@ -92,8 +92,31 @@ onMounted(() => {
   if (quantityInput.value?.inputRef) quantityInput.value.inputRef.readOnly = true
 })
 
+const assistant = useAssistant()
+
+// Whether the add comes from an agent while the assistant's panel is open, which already shows what it did
+let quiet = false
+
+// The assistant's floating button sits above the buy bar pinned to the bottom of the product page
+const buyBar = useTemplateRef('buyBar')
+
+if (!props.compact) {
+  let observer: ResizeObserver | undefined
+
+  onMounted(() => {
+    observer = new ResizeObserver(([entry]) => assistant.offset.value = entry?.borderBoxSize[0]?.blockSize ?? 0)
+
+    if (buyBar.value) observer.observe(buyBar.value)
+  })
+
+  onBeforeUnmount(() => {
+    observer?.disconnect()
+    assistant.offset.value = 0
+  })
+}
+
 const openCart = () => {
-  open.value = true
+  if (!quiet) open.value = true
 
   emit('submit')
 }
@@ -125,6 +148,7 @@ const describe = () => ({
   options: Object.fromEntries(choosable.value.map(option => [option.name, option.values.map(value => value.name)])),
   selected: Object.fromEntries(choosable.value.map(option => [option.name, option.values.find(value => value.selected)?.name ?? null])),
   price: formatMoney(price.value, { locale: locale.value }).toString(),
+  ...isDiscounted(price.value, compareAtPrice.value) && { compareAtPrice: formatMoney(compareAtPrice.value, { locale: locale.value }).toString() },
   available: addable.value
 })
 
@@ -169,7 +193,8 @@ useAgentTool(defineAgentTool<{ options: Record<string, string> }>({
   enabled: () => !covered.value
 })
 
-// Submits the form like the button does, so the cart drawer opens and shows the new line to the visitor
+// Submits the form like the button does, so the cart drawer opens and shows the new line to the visitor, unless the
+// assistant's panel already does
 useAgentTool(defineAgentTool<{ quantity?: number }>({
   name: 'add_to_cart',
   description: 'Add the product on screen to the cart, with the options selected on the page. Use when the user wants to buy it, after choosing its options.',
@@ -190,7 +215,10 @@ useAgentTool(defineAgentTool<{ quantity?: number }>({
 
     const added = summary.value
 
+    // The cart drawer would cover the assistant's panel
+    quiet = assistant.open.value
     formRef.value?.requestSubmit(formRef.value.querySelector<HTMLButtonElement>('[name="add-to-cart"]'))
+    quiet = false
 
     await until(() => form.pending.value, 1000)
 
@@ -287,7 +315,10 @@ useAgentTool(defineAgentTool<{ quantity?: number }>({
       <slot />
     </div>
 
-    <div class="sticky bottom-0 z-10 border-t border-default bg-default/94 px-10 pt-4 pb-6 backdrop-blur-sm">
+    <div
+      ref="buyBar"
+      class="sticky bottom-0 z-10 border-t border-default bg-default/94 px-10 pt-4 pb-6 backdrop-blur-sm"
+    >
       <form
         ref="addForm"
         v-bind="form.formProps({ beforeSubmit: openCart })"

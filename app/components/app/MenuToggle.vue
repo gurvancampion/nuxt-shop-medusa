@@ -22,7 +22,7 @@ const line = 'origin-center [transform-box:fill-box] transition-[translate,rotat
     square
     :aria-label="open ? $t('header.closeMenu') : $t('header.openMenu')"
     :aria-expanded="open"
-    class="lg:hidden -me-1.5"
+    class="lg:hidden -me-2.5"
   >
     <!-- Two lines in the Lucide grid, like the other header icons -->
     <svg

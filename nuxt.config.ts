@@ -47,7 +47,8 @@ export default defineNuxtConfig({
     '@nuxt/ui',
     '@comark/vue',
     'nuxt-llms',
-    'nuxt-agent-discovery'
+    'nuxt-agent-discovery',
+    'botid/nuxt'
   ],
 
   app: {

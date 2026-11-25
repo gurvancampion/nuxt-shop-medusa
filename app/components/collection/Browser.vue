@@ -42,7 +42,8 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 const choices = computed(() => props.filters.filter(filter => filter.type !== 'PRICE_RANGE'))
 
-// What an agent reads after filtering: the filters on offer with the applied ones, the sort and the first products
+// What an agent reads after filtering: the filters on offer with the applied ones, the sort and the products on screen
+// with their discounts
 const describe = () => {
   const { filters: applied } = parseCollectionParams(new URLSearchParams(props.dataSearch))
   const sortParam = new URLSearchParams(props.dataSearch).get('sort_by') ?? props.defaultSort
@@ -55,18 +56,30 @@ const describe = () => {
     price: applied.find(filter => filter.price)?.price,
     sort: props.sortOptions.find(option => option.value === sortParam)?.label,
     sortOptions: props.sortOptions.map(option => option.label),
-    products: props.products?.slice(0, 10).map(product => ({
-      title: product.title,
-      path: localePath(`/products/${product.handle}`),
-      price: `${hasPriceRange(product) ? 'from ' : ''}${formatMoney(displayPrice(product), { locale: locale.value })}`,
-      available: !isSoldOut(product)
-    }))
+    // The first ones on screen, enough to answer without filling the conversation after a few pages of load more
+    onScreen: props.products?.length,
+    products: props.products?.slice(0, 24).map((product) => {
+      const price = displayPrice(product)
+      // A price range compares the cheapest prices of different variants, `list_discounts` reads each variant instead
+      const compareAtPrice = hasPriceRange(product) ? undefined : displayCompareAtPrice(product)
+
+      return {
+        title: product.title,
+        path: localePath(`/products/${product.handle}`),
+        price: `${hasPriceRange(product) ? 'from ' : ''}${formatMoney(price, { locale: locale.value })}`,
+        ...compareAtPrice && {
+          compareAtPrice: formatMoney(compareAtPrice, { locale: locale.value }).toString(),
+          discount: `${discountPercentage(price, compareAtPrice)}%`
+        },
+        available: !isSoldOut(product)
+      }
+    })
   }
 }
 
 useAgentTool(defineAgentTool<{ filters?: Record<string, string[]>, minPrice?: number, maxPrice?: number, sort?: string }>({
   name: 'filter_products',
-  description: 'Filter and sort the products on screen, like by color, size, availability or price, and read the filters on offer. Use when the user narrows down what they are looking for in a collection or in search results.',
+  description: 'Filter and sort the products on screen, like by color, size, availability or price, and read them with their discounts and the filters on offer. Use when the user narrows down what they are looking for in a collection or in search results, or asks what is on sale.',
   inputSchema: {
     type: 'object',
     properties: {

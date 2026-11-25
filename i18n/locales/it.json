@@ -369,7 +369,35 @@
       "edit_address": "Apertura del modulo dell'indirizzo",
       "save_address": "Compilazione dell'indirizzo",
       "edit_profile": "Apertura del modulo del profilo",
-      "save_profile": "Compilazione del nome"
+      "save_profile": "Compilazione del nome",
+      "search_catalog": "Ricerca nel negozio",
+      "get_product": "Lettura di un prodotto",
+      "show_variant": "Apertura di un prodotto",
+      "browse_store": "Esplorazione delle collezioni",
+      "get_cart": "Lettura del carrello",
+      "create_cart": "Aggiornamento del carrello",
+      "update_cart": "Aggiornamento del carrello",
+      "cancel_cart": "Svuotamento del carrello",
+      "proceed_to_checkout": "Apertura del pagamento",
+      "ask_business": "Domanda al negozio",
+      "manage_orders": "Apertura dei tuoi ordini",
+      "get_ucp_profile": "Lettura del profilo del negozio",
+      "list_targets": "Lettura della pagina",
+      "list_discounts": "Ricerca degli sconti"
     }
+  },
+  "assistant": {
+    "title": "Assistente",
+    "open": "Apri l'assistente",
+    "clear": "Cancella la conversazione",
+    "placeholder": "Chiedi di prodotti o ordini",
+    "intro": "Posso cercare nel negozio, confrontare prodotti, riempire il carrello e filtrare quello che vedi. Cosa stai cercando?",
+    "tool": "Uso di {name}",
+    "suggestions": {
+      "search": "Trovami una felpa verde",
+      "returns": "Qual è la vostra politica di reso?",
+      "cart": "Cosa c'è nel mio carrello?"
+    },
+    "stopped": "Interrotto dal visitatore."
   }
 }

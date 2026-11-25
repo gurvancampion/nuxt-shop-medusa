@@ -369,7 +369,35 @@
       "edit_address": "Abriendo el formulario de dirección",
       "save_address": "Rellenando la dirección",
       "edit_profile": "Abriendo el formulario del perfil",
-      "save_profile": "Rellenando tu nombre"
+      "save_profile": "Rellenando tu nombre",
+      "search_catalog": "Buscando en la tienda",
+      "get_product": "Leyendo un producto",
+      "show_variant": "Abriendo un producto",
+      "browse_store": "Explorando colecciones",
+      "get_cart": "Leyendo tu carrito",
+      "create_cart": "Actualizando tu carrito",
+      "update_cart": "Actualizando tu carrito",
+      "cancel_cart": "Vaciando tu carrito",
+      "proceed_to_checkout": "Abriendo el pago",
+      "ask_business": "Preguntando a la tienda",
+      "manage_orders": "Abriendo tus pedidos",
+      "get_ucp_profile": "Leyendo el perfil de la tienda",
+      "list_targets": "Leyendo la página",
+      "list_discounts": "Buscando descuentos"
     }
+  },
+  "assistant": {
+    "title": "Asistente",
+    "open": "Abrir el asistente",
+    "clear": "Borrar la conversación",
+    "placeholder": "Pregunta por productos o pedidos",
+    "intro": "Puedo buscar en la tienda, comparar productos, llenar tu carrito y filtrar lo que ves. ¿Qué buscas?",
+    "tool": "Usando {name}",
+    "suggestions": {
+      "search": "Búscame una sudadera verde",
+      "returns": "¿Cuál es vuestra política de devoluciones?",
+      "cart": "¿Qué hay en mi carrito?"
+    },
+    "stopped": "El visitante lo detuvo."
   }
 }

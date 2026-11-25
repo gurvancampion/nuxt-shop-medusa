@@ -369,7 +369,35 @@
       "edit_address": "Adressformular wird geöffnet",
       "save_address": "Adresse wird ausgefüllt",
       "edit_profile": "Profilformular wird geöffnet",
-      "save_profile": "Name wird ausgefüllt"
+      "save_profile": "Name wird ausgefüllt",
+      "search_catalog": "Shop wird durchsucht",
+      "get_product": "Produkt wird gelesen",
+      "show_variant": "Produkt wird geöffnet",
+      "browse_store": "Kollektionen werden durchsucht",
+      "get_cart": "Warenkorb wird gelesen",
+      "create_cart": "Warenkorb wird aktualisiert",
+      "update_cart": "Warenkorb wird aktualisiert",
+      "cancel_cart": "Warenkorb wird geleert",
+      "proceed_to_checkout": "Kasse wird geöffnet",
+      "ask_business": "Shop wird gefragt",
+      "manage_orders": "Bestellungen werden geöffnet",
+      "get_ucp_profile": "Shopprofil wird gelesen",
+      "list_targets": "Seite wird gelesen",
+      "list_discounts": "Angebote werden gesucht"
     }
+  },
+  "assistant": {
+    "title": "Assistent",
+    "open": "Assistenten öffnen",
+    "clear": "Unterhaltung löschen",
+    "placeholder": "Fragen zu Produkt oder Bestellung",
+    "intro": "Ich kann den Shop durchsuchen, Produkte vergleichen, deinen Warenkorb füllen und die Ansicht filtern. Wonach suchst du?",
+    "tool": "{name} wird verwendet",
+    "suggestions": {
+      "search": "Finde mir einen grünen Hoodie",
+      "returns": "Wie sind eure Rückgabebedingungen?",
+      "cart": "Was ist in meinem Warenkorb?"
+    },
+    "stopped": "Vom Besucher gestoppt."
   }
 }
