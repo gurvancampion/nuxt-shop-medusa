@@ -42,6 +42,17 @@ export default defineAppConfig({
       }
     },
 
+    // A large status over a quiet title, sized to the content instead of the full height default
+    error: {
+      slots: {
+        root: 'min-h-0 px-6 pt-28 pb-30',
+        statusCode: 'font-heading text-7xl sm:text-8xl leading-none tracking-[-0.02em] font-medium text-highlighted',
+        statusMessage: 'mt-3.5 text-xl/[1.4] sm:text-xl/[1.4] font-medium text-toned',
+        message: 'mt-3 max-w-130 text-[15px]/[1.6] text-pretty',
+        links: 'mt-9'
+      }
+    },
+
     breadcrumb: {
       slots: {
         link: 'text-[13px]',

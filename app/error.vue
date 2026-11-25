@@ -58,31 +58,12 @@ useHead({
   <UApp>
     <CartProvider>
       <NuxtLayout>
-        <section class="flex flex-col items-center px-6 pt-28 pb-30 text-center">
-          <h1 class="font-medium">
-            <span class="block text-7xl sm:text-8xl leading-none tracking-[-0.02em] text-highlighted">
-              {{ status }}
-            </span>
-
-            <span class="mt-3.5 block text-xl/[1.4] text-toned">
-              {{ title }}
-            </span>
-          </h1>
-
-          <p
-            v-if="message"
-            class="mt-3 max-w-130 text-[15px]/[1.6] text-muted text-pretty"
-          >
-            {{ message }}
-          </p>
-
-          <UButton
-            size="xl"
-            :label="$t('error.home')"
-            class="mt-9 min-w-60"
-            @click="clearError({ redirect: localePath('/') })"
-          />
-        </section>
+        <UError
+          as="section"
+          :error="{ status, statusText: title, message }"
+          :redirect="localePath('/')"
+          :clear="{ size: 'xl', label: $t('error.home'), class: 'min-w-60' }"
+        />
 
         <UContainer
           v-if="bestsellers?.length"
