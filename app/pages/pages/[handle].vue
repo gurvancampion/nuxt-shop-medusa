@@ -1,8 +1,4 @@
 <script setup lang="ts">
-definePageMeta({
-  validate: route => typeof route.params.handle === 'string'
-})
-
 const route = useRoute()
 const { t } = useI18n()
 
@@ -26,23 +22,9 @@ const { data: page, error } = await useStorefrontData(localizedKey('page', handl
   cache: 'long'
 })
 
-if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+if (error.value) throw toFatalError(error.value)
 
-if (!page.value) {
-  throw createError({
-    status: 404,
-    statusText: `${t('error.notFound')}: ${route.fullPath}`,
-    message: t('error.page'),
-    fatal: true
-  })
-}
+if (!page.value) throw notFound(t('error.page'))
 
 usePageSeo({
   title: () => page.value?.seo?.title || page.value?.title,

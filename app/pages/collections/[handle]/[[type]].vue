@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import { getSortByValue } from '@shopify/hydrogen'
 
-definePageMeta({
-  validate: route => typeof route.params.handle === 'string' && ['string', 'undefined'].includes(typeof route.params.type)
-})
-
 const { shopify: { collection: { perPage } } } = useAppConfig()
 const { params: localization } = useLocalization()
 const storefront = useStorefront()
@@ -22,14 +18,7 @@ const { data: storeCollections } = await useStoreCollections()
 const types = useCollectionTypes(storeCollections, menu)
 const typeCollection = computed(() => type.value ? types.value.find(item => item.handle === type.value) : undefined)
 
-if (type.value && (!typeCollection.value || type.value === handle.value)) {
-  throw createError({
-    status: 404,
-    statusText: `${t('error.notFound')}: ${route.fullPath}`,
-    message: t('error.collection'),
-    fatal: true
-  })
-}
+if (type.value && (!typeCollection.value || type.value === handle.value)) throw notFound(t('error.collection'))
 
 const key = localizedKey('collection', handle, type)
 
@@ -50,14 +39,7 @@ watch(error, (value) => {
   if (value) showError(toQueryError(value))
 })
 
-if (!data.value?.collection) {
-  throw createError({
-    status: 404,
-    statusText: `${t('error.notFound')}: ${route.fullPath}`,
-    message: t('error.collection'),
-    fatal: true
-  })
-}
+if (!data.value?.collection) throw notFound(t('error.collection'))
 
 const collection = computed(() => data.value?.collection)
 

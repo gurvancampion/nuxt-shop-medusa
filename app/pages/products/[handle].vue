@@ -5,10 +5,6 @@ import { getSelectedProductOptions } from '@shopify/hydrogen'
 
 import { ProductProvider } from '~/utils/product-form'
 
-definePageMeta({
-  validate: route => typeof route.params.handle === 'string'
-})
-
 const localePath = useLocalePath()
 const router = useRouter()
 const route = useRoute()
@@ -23,31 +19,17 @@ const { params: localization } = useLocalization()
 const optionsKey = computed(() => selectedOptions.value.map(({ name, value }) => `${name}=${value}`).join('&'))
 
 const { data: product, error, status } = await useStorefrontData(localizedKey('product', handle, optionsKey), PRODUCT_QUERY, {
-  variables: computed(() => productVariables(handle.value, route.query, localization.value)),
+  variables: computed(() => ({ handle: handle.value, selectedOptions: selectedOptions.value, ...localization.value })),
   transform: data => data?.product,
   cache: 'long'
 })
 
-if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+if (error.value) throw toFatalError(error.value)
 
-if (!product.value) {
-  throw createError({
-    status: 404,
-    statusText: `${$t('error.notFound')}: ${route.fullPath}`,
-    message: $t('error.product'),
-    fatal: true
-  })
-}
+if (!product.value) throw notFound($t('error.product'))
 
 const { data: recommended } = await useStorefrontData(localizedKey('product-recommendations', handle), PRODUCT_RECOMMENDATIONS_QUERY, {
-  variables: computed(() => productRecommendationsVariables(handle.value, localization.value)),
+  variables: computed(() => ({ handle: handle.value, ...localization.value })),
   cache: 'long'
 })
 

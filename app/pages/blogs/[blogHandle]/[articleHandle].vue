@@ -1,10 +1,4 @@
 <script setup lang="ts">
-definePageMeta({
-  validate: route =>
-    typeof route.params.blogHandle === 'string'
-    && typeof route.params.articleHandle === 'string'
-})
-
 const localePath = useLocalePath()
 const route = useRoute()
 const { t, localeProperties } = useI18n()
@@ -57,23 +51,9 @@ const articleData = computed(() => blog.value?.articleByHandle)
 // The board shows two recent articles next to each other, never the one being read
 const more = computed(() => blog.value?.articles.nodes.filter(item => item.handle !== article.value).slice(0, 2) ?? [])
 
-if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+if (error.value) throw toFatalError(error.value)
 
-if (!articleData.value) {
-  throw createError({
-    status: 404,
-    statusText: `${t('error.notFound')}: ${route.fullPath}`,
-    message: t('error.article'),
-    fatal: true
-  })
-}
+if (!articleData.value) throw notFound(t('error.article'))
 
 usePageSeo({
   title: () => articleData.value?.seo?.title || articleData.value?.title,

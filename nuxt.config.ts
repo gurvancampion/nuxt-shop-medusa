@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs'
 import { localHttps } from '@shopify/hydrogen/vite'
 
 import { CART_FRAGMENT } from './shared/cart'
@@ -30,8 +29,6 @@ const mock = !store.publicAccessToken
 
 // `MOCK_SHOP_CATALOG` picks another catalog of the mock.shop directory, like `vesna` or `furniture`
 const mockCatalog = process.env.MOCK_SHOP_CATALOG || undefined
-
-const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.resolve('@nuxtjs/shopify')), 'utf8'))
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -88,12 +85,6 @@ export default defineNuxtConfig({
       }
     },
     colorMode: false
-  },
-
-  appConfig: {
-    shopify: {
-      version
-    }
   },
 
   runtimeConfig: {

@@ -57,7 +57,7 @@ const reset = () => {
 const saveAddress = async ({ data }: FormSubmitEvent<Schema>) => {
   const { defaultAddress, ...address } = data
 
-  const { data: saved } = props.address
+  const saved = props.address
     ? await updateAddress({ addressId: props.address.id, address, defaultAddress })
     : await createAddress({ address, defaultAddress })
 

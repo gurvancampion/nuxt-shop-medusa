@@ -1,7 +1,6 @@
-import type { LocationQuery } from 'vue-router'
 import type { ProductFilter } from '#shopify/storefront'
 
-import { getSelectedProductOptions, normalizeCollectionSearch, parseCollectionParams } from '@shopify/hydrogen'
+import { normalizeCollectionSearch, parseCollectionParams } from '@shopify/hydrogen'
 import { parseURL } from 'ufo'
 
 // The queries of the product and collection pages and the variables they're sent with
@@ -31,18 +30,6 @@ export const PRODUCT_QUERY = `#graphql
     }
   }
 `
-
-// The variables of `PRODUCT_QUERY` for a product URL, with the options its query selects
-export const productVariables = (handle: string, query: LocationQuery, localization: Localization) => ({
-  handle,
-  selectedOptions: getSelectedProductOptions({ searchParams: toSearchParams(query) }),
-  ...localization
-})
-
-export const productRecommendationsVariables = (handle: string, localization: Localization) => ({
-  handle,
-  ...localization
-})
 
 // The filters, sort and cursor of a collection URL, as `loadCollection` and `loadAllProducts` read them
 export const collectionSearch = (fullPath: string) => normalizeCollectionSearch(parseURL(fullPath).search)

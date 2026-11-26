@@ -24,28 +24,16 @@ const { data: order, error } = await useCustomerAccountData(key, `#graphql
     }
   }
 `, {
-  variables: computed(() => customerOrderInputSchema.parse({
-    id: id.value
-  })),
+  variables: computed(() => ({ id: `gid://shopify/Order/${id.value}` })),
   transform: data => data?.order
 })
 
 if (error.value?.status === 401) {
   await login({ returnTo: route.fullPath })
 } else if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message || $t('account.toast.error.get'),
-    fatal: true
-  })
+  throw toFatalError(error.value, $t('account.toast.error.get'))
 } else if (!order.value) {
-  throw createError({
-    status: 404,
-    statusText: `${$t('error.notFound')}: ${route.fullPath}`,
-    message: $t('account.orders.notFound'),
-    fatal: true
-  })
+  throw notFound($t('account.orders.notFound'))
 }
 
 const items = computed(() => flattenConnection(order.value?.lineItems))

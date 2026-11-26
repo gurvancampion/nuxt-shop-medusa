@@ -1,8 +1,4 @@
 <script setup lang="ts">
-definePageMeta({
-  validate: route => typeof route.params.handle === 'string'
-})
-
 const localePath = useLocalePath()
 const route = useRoute()
 
@@ -20,23 +16,9 @@ const links = computed(() => [
   })) ?? []
 ])
 
-if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+if (error.value) throw toFatalError(error.value)
 
-if (!policy.value) {
-  throw createError({
-    status: 404,
-    statusText: `${$t('error.notFound')}: ${route.fullPath}`,
-    message: $t('error.policy'),
-    fatal: true
-  })
-}
+if (!policy.value) throw notFound($t('error.policy'))
 
 usePageSeo({
   title: () => policy.value?.title,

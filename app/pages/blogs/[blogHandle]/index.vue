@@ -1,8 +1,4 @@
 <script setup lang="ts">
-definePageMeta({
-  validate: route => typeof route.params.blogHandle === 'string'
-})
-
 const localePath = useLocalePath()
 const route = useRoute()
 const { t } = useI18n()
@@ -93,14 +89,7 @@ watch(error, (value) => {
 
 const blog = computed(() => data.value?.blog)
 
-if (!blog.value) {
-  throw createError({
-    status: 404,
-    statusText: `${t('error.notFound')}: ${route.fullPath}`,
-    message: t('error.blog'),
-    fatal: true
-  })
-}
+if (!blog.value) throw notFound(t('error.blog'))
 
 const { nodes: articles, pageInfo, loading: loadingPage } = useLoadMore({
   scope: key,

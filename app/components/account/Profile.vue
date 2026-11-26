@@ -68,7 +68,7 @@ const fields = computed(() => [
  * @tool confirm
  */
 const saveProfile = async ({ data }: FormSubmitEvent<Schema>) => {
-  const { data: customer } = await updateProfile(data)
+  const customer = await updateProfile(data)
 
   if (!customer) return
 

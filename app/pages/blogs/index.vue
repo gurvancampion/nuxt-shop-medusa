@@ -36,14 +36,7 @@ const { data: blogs, error } = await useStorefrontData(localizedKey('blogs'), `#
   cache: 'long'
 })
 
-if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+if (error.value) throw toFatalError(error.value)
 
 type Blog = NonNullable<typeof blogs.value>[number]
 

@@ -17,12 +17,7 @@ const { data: customer, error } = await useCustomerAccountData('account-profile'
 if (error.value?.status === 401) {
   await login({ returnTo: route.fullPath })
 } else if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message || t('account.toast.error.get'),
-    fatal: true
-  })
+  throw toFatalError(error.value, t('account.toast.error.get'))
 }
 
 useSeoMeta({

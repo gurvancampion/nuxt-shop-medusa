@@ -17,19 +17,14 @@ const { data: customer, error } = await useCustomerAccountData('account-orders',
     }
   }
 `, {
-  variables: customerOrdersInputSchema.parse({ first: 50 }),
+  variables: { first: 50 },
   transform: data => data?.customer
 })
 
 if (error.value?.status === 401) {
   await login({ returnTo: route.fullPath })
 } else if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message || $t('account.toast.error.get'),
-    fatal: true
-  })
+  throw toFatalError(error.value, $t('account.toast.error.get'))
 }
 
 const orders = computed(() => flattenConnection(customer.value?.orders))

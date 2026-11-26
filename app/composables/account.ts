@@ -1,15 +1,10 @@
+import type { z } from 'zod'
 import type { BadgeProps } from '#ui/types'
 import type { AddressFieldsFragment, CustomerFieldsFragment } from '#shopify/customer-account'
 
-type UserError = {
-  field?: string[] | null
-  message: string
-}
-
-type MutationResult<T> = {
-  data?: T
-  userErrors: UserError[]
-}
+// What the forms submit, already parsed by their schema
+type CustomerUpdate = z.output<typeof customerUpdateInputSchema>
+type CustomerAddress = z.output<typeof customerAddressInputSchema>
 
 export const orderFinancialColors: Record<string, BadgeProps['color']> = {
   PAID: 'success',
@@ -49,42 +44,34 @@ export const useAccount = () => {
     color
   })
 
+  // The result of the mutation, or nothing once the visitor has been told what failed
   const mutate = async <T>(
-    run: () => Promise<{ result?: T | null, userErrors?: UserError[] | null } | undefined>,
+    run: () => Promise<{ result?: T | null, userErrors?: { message: string }[] | null } | undefined>,
     messages: { success?: string, error: string }
-  ): Promise<MutationResult<T>> => {
+  ): Promise<T | undefined> => {
     loading.value = true
 
     try {
       const payload = await run()
+      const userError = payload?.userErrors?.[0]
 
-      const userErrors = payload?.userErrors ?? []
+      if (userError || !payload?.result) {
+        notify(userError?.message ?? t(messages.error), 'error')
 
-      if (userErrors.length) {
-        notify(userErrors[0]?.message ?? t(messages.error), 'error')
-
-        return { userErrors }
-      }
-
-      if (!payload?.result) {
-        notify(t(messages.error), 'error')
-
-        return { userErrors: [] }
+        return
       }
 
       if (messages.success) notify(t(messages.success), 'success')
 
-      return { data: payload.result, userErrors: [] }
+      return payload.result
     } catch {
       notify(t(messages.error), 'error')
-
-      return { userErrors: [] }
     } finally {
       loading.value = false
     }
   }
 
-  const updateProfile = (input: unknown) => mutate<CustomerFieldsFragment>(async () => {
+  const updateProfile = (input: CustomerUpdate) => mutate<CustomerFieldsFragment>(async () => {
     const { data } = await customerAccount.request(`#graphql
       mutation UpdateCustomer($input: CustomerUpdateInput!) {
         customerUpdate(input: $input) {
@@ -97,7 +84,7 @@ export const useAccount = () => {
         }
       }
     `, {
-      variables: { input: customerUpdateInputSchema.parse(input) }
+      variables: { input }
     })
 
     return {
@@ -109,9 +96,7 @@ export const useAccount = () => {
     error: 'account.profile.toast.error'
   })
 
-  const createAddress = (input: unknown) => mutate<AddressFieldsFragment>(async () => {
-    const { address, defaultAddress } = customerAddressCreateInputSchema.parse(input)
-
+  const createAddress = ({ address, defaultAddress }: { address: CustomerAddress, defaultAddress?: boolean }) => mutate<AddressFieldsFragment>(async () => {
     const { data } = await customerAccount.request(`#graphql
       mutation CreateCustomerAddress($address: CustomerAddressInput!, $defaultAddress: Boolean) {
         customerAddressCreate(address: $address, defaultAddress: $defaultAddress) {
@@ -136,9 +121,7 @@ export const useAccount = () => {
     error: 'account.addresses.toast.error'
   })
 
-  const updateAddress = (input: unknown) => mutate<AddressFieldsFragment>(async () => {
-    const { addressId, address, defaultAddress } = customerAddressUpdateInputSchema.parse(input)
-
+  const updateAddress = ({ addressId, address, defaultAddress }: { addressId: string, address?: CustomerAddress, defaultAddress?: boolean }) => mutate<AddressFieldsFragment>(async () => {
     const { data } = await customerAccount.request(`#graphql
       mutation UpdateCustomerAddress($addressId: ID!, $address: CustomerAddressInput, $defaultAddress: Boolean) {
         customerAddressUpdate(addressId: $addressId, address: $address, defaultAddress: $defaultAddress) {
@@ -165,9 +148,7 @@ export const useAccount = () => {
 
   const setDefaultAddress = (addressId: string) => updateAddress({ addressId, defaultAddress: true })
 
-  const deleteAddress = (input: unknown) => mutate<string>(async () => {
-    const { addressId } = customerAddressDeleteInputSchema.parse(input)
-
+  const deleteAddress = (addressId: string) => mutate<string>(async () => {
     const { data } = await customerAccount.request(`#graphql
       mutation DeleteCustomerAddress($addressId: ID!) {
         customerAddressDelete(addressId: $addressId) {
