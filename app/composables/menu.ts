@@ -75,13 +75,14 @@ export const useMenu = async (handle: string) => {
   const localePath = useLocalePath()
   const router = useRouter()
 
-  // The path of a link to the store itself, or `undefined` for an external link
+  // The path of a link to the store itself, or `undefined` for an external link.
+  // Shopify prefixes the URLs of a translated menu with its own subfolder, like `/fr/collections`, which `localePath` replaces
   const storePath = (url: string, shopHost: string) => {
     const { protocol, host } = parseURL(url)
 
     if (hasProtocol(url) && !(/^https?:$/.test(protocol ?? '') && (host === shopHost || host?.endsWith('.myshopify.com')))) return
 
-    return withoutHost(url)
+    return withoutHost(url).replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/|$)/i, '') || '/'
   }
 
   const toItem = (item: RawMenuItem, shopHost: string): MenuItem => {
