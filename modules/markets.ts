@@ -23,7 +23,19 @@ const setLanguageOptions = (nuxt: Nuxt, language?: string, country?: string, loc
   const defaultLocale = toLocale(language ?? 'en', country ?? 'US')
 
   nuxt.options.i18n.defaultLocale = locales.some(locale => locale.code === defaultLocale) ? defaultLocale : locales[0]!.code
-  nuxt.options.i18n.locales = locales
+
+  // A bare `hreflang` like `de` would otherwise point at the first market of its language, like `de-au`. It points at
+  // the default market for its language, and at the market of the language's own country for the others, like `de-de`
+  const defaultLanguage = nuxt.options.i18n.defaultLocale.split('-')[0]
+
+  nuxt.options.i18n.locales = locales.map((locale) => {
+    const [language, country] = locale.code.split('-')
+
+    return {
+      ...locale,
+      isCatchallLocale: locale.code === nuxt.options.i18n.defaultLocale || (language === country && language !== defaultLanguage)
+    }
+  })
 }
 
 export default defineNuxtModule({
