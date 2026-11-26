@@ -60,15 +60,15 @@ const columns = computed<FooterColumn[]>(() => [{
   >
     <template #top>
       <UContainer>
+        <!-- Remaps the text colors of inactive links rather than overriding `link`, so active links keep their primary color -->
         <UFooterColumns
           :columns="columns"
           :ui="{
             root: 'lg:grid lg:grid-cols-[minmax(0,6fr)_repeat(3,minmax(0,2fr))] xl:grid-cols-[minmax(0,6fr)_repeat(3,minmax(0,2fr))] lg:gap-12 xl:gap-12',
             left: 'mb-12 lg:mb-0',
-            center: 'grid grid-flow-row auto-cols-auto grid-cols-2 gap-12 lg:contents',
+            center: 'grid grid-flow-row auto-cols-auto grid-cols-2 gap-12 lg:contents [--ui-text-muted:var(--ui-text-dimmed)] [--ui-text:var(--ui-text-inverted)]',
             label: 'text-sm font-medium text-inverted',
             list: 'mt-4 space-y-2.5',
-            link: 'text-dimmed hover:text-inverted',
             linkLabelExternalIcon: 'hidden'
           }"
         >
