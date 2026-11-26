@@ -7,26 +7,8 @@ const { t, localeProperties } = useI18n()
 const localePath = useLocalePath()
 const { params: localization } = useLocalization()
 
-const { data, status } = useStorefrontData(localizedKey('mega-menu', 'blog', () => props.item.handle), `#graphql
-  query MegaMenuArticles($handle: String!, $language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    blog(handle: $handle) {
-      articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
-        nodes {
-          id
-          handle
-          title
-          excerpt
-          publishedAt
-        }
-      }
-    }
-  }
-`, {
-  variables: computed(() => ({
-    handle: props.item.handle ?? '',
-    ...localization.value
-  })),
+const { data, status } = useStorefrontData(localizedKey('mega-menu', 'blog', () => props.item.handle), MEGA_MENU_ARTICLES_QUERY, {
+  variables: computed(() => megaMenuArticlesVariables(props.item, localization.value)),
   transform: data => data?.blog,
   lazy: true,
   getCachedData: keepCachedData,

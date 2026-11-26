@@ -8,21 +8,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 const { params: localization } = useLocalization()
 
-const { data } = useStorefrontData(localizedKey('mega-menu', 'collections'), `#graphql
-  query MegaMenuCollections($language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    collections(first: 12) {
-      nodes {
-        id
-        handle
-        title
-        image {
-          ...ImageFields
-        }
-      }
-    }
-  }
-`, {
+const { data } = useStorefrontData(localizedKey('mega-menu', 'collections'), MEGA_MENU_COLLECTIONS_QUERY, {
   variables: localization,
   transform: data => data?.collections.nodes ?? [],
   lazy: true,

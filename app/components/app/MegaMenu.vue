@@ -8,6 +8,16 @@ const active = defineModel<string>('active', { default: '' })
 
 const route = useRoute()
 const itemLink = useMenuItemLink()
+const storefront = useStorefront()
+const { params: localization } = useLocalization()
+
+// Once the page is idle, the code and the data of every panel load, so a panel opens with its content instead of waiting
+// for Shopify. The header only shows the mega menu from the `lg` breakpoint
+const idle = useWhenIdle()
+
+watch(idle, () => {
+  if (window.matchMedia('(min-width: 64rem)').matches) prefetchMegaMenu(storefront, props.items, localization.value)
+}, { once: true })
 
 // Collections, all products and blogs get a panel with their content, other links only when they have sub-items
 const hasPanel = (item: MenuItem) => item.kind !== 'link' || item.children.length > 0

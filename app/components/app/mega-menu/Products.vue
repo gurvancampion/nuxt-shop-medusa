@@ -11,66 +11,8 @@ const { params: localization } = useLocalization()
 
 const all = computed(() => props.item.kind === 'products')
 
-const { data } = useStorefrontData(localizedKey('mega-menu', 'products', () => props.item.handle ?? 'all'), `#graphql
-  query MegaMenuProducts($handle: String!, $all: Boolean!, $language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    collection(handle: $handle) @skip(if: $all) {
-      title
-      products(first: 6) {
-        nodes {
-          ...MegaMenuProductFields
-        }
-      }
-    }
-    products(first: 6, sortKey: BEST_SELLING) @include(if: $all) {
-      nodes {
-        ...MegaMenuProductFields
-      }
-    }
-    collections(first: 12) {
-      nodes {
-        handle
-        title
-      }
-    }
-  }
-
-  fragment MegaMenuProductFields on Product {
-    id
-    handle
-    title
-    images(first: 2) {
-      edges {
-        node {
-          id
-          ...ImageFields
-        }
-      }
-    }
-    options(first: 250) {
-      optionValues {
-        variant: firstSelectableVariant {
-          image {
-            id
-          }
-        }
-      }
-    }
-    priceRange {
-      minVariantPrice {
-        ...PriceFields
-      }
-      maxVariantPrice {
-        ...PriceFields
-      }
-    }
-  }
-`, {
-  variables: computed(() => ({
-    handle: props.item.handle ?? 'all',
-    all: all.value,
-    ...localization.value
-  })),
+const { data } = useStorefrontData(localizedKey('mega-menu', 'products', () => props.item.handle ?? 'all'), MEGA_MENU_PRODUCTS_QUERY, {
+  variables: computed(() => megaMenuProductsVariables(props.item, localization.value)),
   // The payload keeps each product's two images, not the variants that tell its hover image apart
   transform: data => ({
     title: data?.collection?.title,
