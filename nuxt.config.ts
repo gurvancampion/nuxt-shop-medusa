@@ -134,7 +134,7 @@ export default defineNuxtConfig({
         .map(path => [path, { isr: { expiration: 60 * 60, passQuery: true } }]))
     },
     '/account/**': { headers: { 'cache-control': 'no-store' } },
-    '/*/account/**': { headers: { 'cache-control': 'no-store' } }
+    '/:locale/account/**': { headers: { 'cache-control': 'no-store' } }
   },
 
   devServer: httpsPlugin.api.getDevServerConfig(),
