@@ -3,11 +3,11 @@ const { open, supported, offset, toggle } = useAssistant()
 </script>
 
 <template>
-  <!-- Hidden while the panel is open, which has its own close button -->
+  <!-- Hidden while the panel is open, which has its own close button. Sticky rather than fixed, so it stops above the footer -->
   <div
     v-if="supported && !open"
-    class="fixed end-6 z-40 transition-[bottom] duration-200"
-    :style="{ bottom: `calc(${offset}px + 1.5rem)` }"
+    class="sticky z-40 h-0 transition-[bottom] duration-200"
+    :style="{ bottom: `${offset}px` }"
   >
     <UTooltip
       :text="$t('assistant.open')"
@@ -20,7 +20,7 @@ const { open, supported, offset, toggle } = useAssistant()
         :aria-label="$t('assistant.open')"
         aria-haspopup="dialog"
         variant="solid"
-        class="size-11 justify-center rounded-full ring ring-default"
+        class="absolute end-6 bottom-6 size-11 justify-center rounded-full"
         @click="toggle"
       />
     </UTooltip>

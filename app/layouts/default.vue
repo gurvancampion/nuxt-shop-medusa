@@ -51,13 +51,13 @@ function skipToContent(event: MouseEvent) {
         <slot />
       </UMain>
 
+      <AppAssistantButton />
+
       <!-- Server rendered, its code only loads once it scrolls into view -->
       <LazyAppFooter hydrate-on-visible />
 
       <!-- What an agent is doing on the page through WebMCP, with a way to stop it -->
       <AppAgentActivity />
-
-      <AppAssistantButton />
     </div>
 
     <!-- Its code loads on the first open -->
