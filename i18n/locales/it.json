@@ -390,6 +390,7 @@
     "placeholder": "Chiedi di prodotti o ordini",
     "intro": "Posso cercare nel negozio, confrontare prodotti, riempire il carrello e filtrare quello che vedi. Cosa stai cercando?",
     "tool": "Uso di {name}",
+    "thinking": "Sto pensando...",
     "suggestions": {
       "search": "Trovami una felpa verde",
       "returns": "Qual è la vostra politica di reso?",

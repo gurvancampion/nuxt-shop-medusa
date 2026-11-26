@@ -390,6 +390,7 @@
     "placeholder": "Question produit ou commande ?",
     "intro": "Je peux chercher dans la boutique, comparer des produits, remplir votre panier et filtrer ce que vous voyez. Que cherchez-vous ?",
     "tool": "Utilisation de {name}",
+    "thinking": "Réflexion...",
     "suggestions": {
       "search": "Trouve-moi un sweat vert",
       "returns": "Quelle est votre politique de retour ?",

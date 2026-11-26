@@ -390,6 +390,7 @@
     "placeholder": "Ask about products or orders",
     "intro": "I can search the store, compare products, fill your cart and filter what you see. What are you looking for?",
     "tool": "Using {name}",
+    "thinking": "Thinking...",
     "suggestions": {
       "search": "Find me a green hoodie",
       "returns": "What's your return policy?",

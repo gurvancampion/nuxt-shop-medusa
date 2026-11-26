@@ -159,6 +159,38 @@ const toolText = (part: ToolUIPart | DynamicToolUIPart) => {
   return `${text}: ${part.errorText === STOPPED ? t('assistant.stopped') : part.errorText}`
 }
 
+// Each call gets an icon, like the thinking indicator, so their labels line up
+const TOOL_ICONS: Record<string, string> = {
+  navigate: 'i-lucide-arrow-up-right',
+  select_options: 'i-lucide-sliders-horizontal',
+  add_to_cart: 'i-lucide-shopping-bag',
+  apply_discount: 'i-lucide-tag',
+  list_discounts: 'i-lucide-tag',
+  save_note: 'i-lucide-pencil',
+  filter_products: 'i-lucide-list-filter',
+  set_market: 'i-lucide-globe',
+  new_address: 'i-lucide-map-pin',
+  edit_address: 'i-lucide-map-pin',
+  save_address: 'i-lucide-map-pin',
+  edit_profile: 'i-lucide-user-round',
+  save_profile: 'i-lucide-user-round',
+  search_catalog: 'i-lucide-search',
+  get_product: 'i-lucide-shirt',
+  show_variant: 'i-lucide-shirt',
+  browse_store: 'i-lucide-layout-grid',
+  get_cart: 'i-lucide-shopping-bag',
+  create_cart: 'i-lucide-shopping-bag',
+  update_cart: 'i-lucide-shopping-bag',
+  cancel_cart: 'i-lucide-trash-2',
+  proceed_to_checkout: 'i-lucide-credit-card',
+  ask_business: 'i-lucide-store',
+  get_ucp_profile: 'i-lucide-store',
+  manage_orders: 'i-lucide-package',
+  list_targets: 'i-lucide-file-text'
+}
+
+const toolIcon = (part: ToolUIPart | DynamicToolUIPart) => TOOL_ICONS[getToolName(part)] ?? 'i-lucide-wrench'
+
 const suggestions = computed(() => [t('assistant.suggestions.search'), t('assistant.suggestions.returns'), t('assistant.suggestions.cart')])
 
 // The panel stays mounted once opened, so the prompt's `autofocus` only fires the first time
@@ -243,10 +275,26 @@ const prose = {
         class="gap-2 px-0"
         :user="{ ui: { container: 'max-w-full', text: 'text-sm/6' } }"
       >
+        <template #indicator>
+          <!-- The indicator is a message of its own, under a reply it sits as close as the reply's tool calls -->
+          <div
+            class="flex items-center gap-1.5 text-muted"
+            :class="messages.at(-1)?.role === 'assistant' && '-mt-3!'"
+          >
+            <AppAssistantIndicator />
+
+            <UChatShimmer
+              :text="$t('assistant.thinking')"
+              class="text-sm"
+            />
+          </div>
+        </template>
+
         <template #part="{ part, message, streaming }">
           <UChatTool
             v-if="isToolUIPart(part)"
             :text="toolText(part)"
+            :icon="toolIcon(part)"
             :streaming="isToolStreaming(part, streaming)"
             :error="part.state === 'output-error'"
           />

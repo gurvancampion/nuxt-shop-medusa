@@ -390,6 +390,7 @@
     "placeholder": "Pregunta por productos o pedidos",
     "intro": "Puedo buscar en la tienda, comparar productos, llenar tu carrito y filtrar lo que ves. ¿Qué buscas?",
     "tool": "Usando {name}",
+    "thinking": "Pensando...",
     "suggestions": {
       "search": "Búscame una sudadera verde",
       "returns": "¿Cuál es vuestra política de devoluciones?",

@@ -390,6 +390,7 @@
     "placeholder": "Fragen zu Produkt oder Bestellung",
     "intro": "Ich kann den Shop durchsuchen, Produkte vergleichen, deinen Warenkorb füllen und die Ansicht filtern. Wonach suchst du?",
     "tool": "{name} wird verwendet",
+    "thinking": "Denkt nach...",
     "suggestions": {
       "search": "Finde mir einen grünen Hoodie",
       "returns": "Wie sind eure Rückgabebedingungen?",
