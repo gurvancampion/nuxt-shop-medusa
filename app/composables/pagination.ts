@@ -158,7 +158,8 @@ export const useScrollAnchor = (list: Readonly<Ref<HTMLElement | null | undefine
 
     start = undefined
 
-    if (!element || bottom === undefined || !previous?.length || next[0] === previous[0] || !next.includes(previous[0]!)) return
+    // Only a previous page leaves the items shown at the end, a new filter or sort can move them anywhere
+    if (!element || bottom === undefined || !previous?.length || next[0] === previous[0] || next.indexOf(previous[0]!) !== next.length - previous.length) return
 
     // Lazy components like the product cards render a few ticks after the list, all of them before the next frame
     await new Promise(resolve => requestAnimationFrame(resolve))
