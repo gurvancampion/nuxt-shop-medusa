@@ -25,12 +25,3 @@ export const MENU_ITEM_FRAGMENT = `#graphql
     }
   }
 `
-
-export const MENU_FRAGMENT = `#graphql
-  fragment MenuFields on Menu {
-    title
-    items {
-      ...MenuItemFields
-    }
-  },
-`

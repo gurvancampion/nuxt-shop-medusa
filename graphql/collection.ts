@@ -13,19 +13,3 @@ export const COLLECTION_FRAGMENT = `#graphql
     }
   }
 `
-
-export const COLLECTION_CONNECTION_FRAGMENT = `#graphql
-  fragment CollectionConnectionFields on CollectionConnection {
-    edges {
-      node {
-        ...CollectionFields
-      }
-    }
-    pageInfo {
-      hasNextPage
-      hasPreviousPage
-      startCursor
-      endCursor
-    }
-  }
-`

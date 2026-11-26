@@ -17,7 +17,6 @@
     "policies": "Policies"
   },
   "breadcrumb": {
-    "collections": "Collections",
     "products": "Products",
     "blogs": "Blogs"
   },
@@ -207,7 +206,6 @@
     "next": "Load more"
   },
   "price": {
-    "from": "from",
     "to": "to"
   },
   "product": {
@@ -260,7 +258,6 @@
     "description": "The legal terms that apply when you shop with us."
   },
   "filters": {
-    "title": "Filters",
     "label": "Filters & Sort",
     "description": "Filter and sort the products.",
     "applied": "Applied filters",
