@@ -119,10 +119,12 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    '/**': {
-      // Enables payload extraction for prefetching; `server/plugins/cache-control.ts` keeps responses private
-      cache: { maxAge: 60 * 60, headersOnly: true }
-    },
+    // The homepage, the catalog and the `llms.txt` files stay in the browser for two minutes, so a link prefetched on hover
+    // is ready on click, and on the CDN for an hour, see `server/plugins/cache.ts`. The `cache` rule also makes a
+    // navigation read the next page's data from its `_payload.json`. `modules/markets.ts` gives each market's pages the
+    // rules of the default market's
+    ...Object.fromEntries(['/', '/products/**', '/collections/**', '/pages/**', '/policies/**', '/blogs', '/blogs/**', '/llms.txt', '/llms-full.txt']
+      .map(path => [path, { cache: { maxAge: 2 * 60, headersOnly: true } }])),
     '/account/**': { headers: { 'cache-control': 'no-store' } },
     '/*/account/**': { headers: { 'cache-control': 'no-store' } }
   },
@@ -130,7 +132,7 @@ export default defineNuxtConfig({
   devServer: httpsPlugin.api.getDevServerConfig(),
 
   experimental: {
-    // The first load reads its data from the HTML, a navigation to an ISR page from its `_payload.json`, which the CDN
+    // The first load reads its data from the HTML, a navigation to a cached page from its `_payload.json`, which the CDN
     // caches next to the page. A link prefetches it with the page's code, so the data is in the browser on click
     payloadExtraction: 'client',
 
@@ -316,7 +318,7 @@ export default defineNuxtConfig({
       storefront: {
         mock: mock && (mockCatalog || true),
 
-        // On Vercel, the Storefront API responses are shared between instances through the runtime cache, so an ISR page
+        // On Vercel, the Storefront API responses are shared between instances through the runtime cache, so a page
         // rendered again on a cold instance doesn't call Shopify
         ...process.env.VERCEL && { cache: { server: { driver: 'vercel-runtime-cache' } } }
       }

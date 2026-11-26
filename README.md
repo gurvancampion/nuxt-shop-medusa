@@ -143,9 +143,9 @@ The assistant's model runs in `server/api/assistant.post.ts`, through the [Verce
 
 The homepage of each market and the product, collection, page, policy and blog pages are the same HTML for every visitor. Their cookies never reach the server: the cart count and the account menu load in the browser. The rules live in `nuxt.config.ts` and `server/plugins/cache.ts`.
 
-On Vercel, these pages are cached with ISR and rendered again in the background every hour, so visitors never wait for a render. The Storefront API responses they read are cached for an hour too, so a change in Shopify can take up to about two hours to show. Each query string is cached on its own, tracking parameters like `utm_source` or `gclid` included, so each of them costs one render. On another host, the pages are cached on the CDN for a minute and refreshed in the background instead.
+These pages are cached on the CDN for an hour and rendered again in the background, so visitors rarely wait for a render. The Storefront API responses they read are cached for an hour too, so a change in Shopify can take up to about two hours to show. Each query string is cached on its own, tracking parameters like `utm_source` or `gclid` included, so each of them costs one render. The browser keeps them for two minutes, so a page cached before a deploy doesn't point at its old code for long.
 
-On Vercel, a navigation reads the data of the next page from its `_payload.json`, which is cached next to the page. Links load it when a visitor hovers, focuses or touches them, with the page's code and its largest image.
+A navigation reads the data of the next page from its `_payload.json`, which is cached like the page. Links load it when a visitor hovers, focuses or touches them, with the page's code and its largest image, and the browser keeps it until the click.
 
 ## Development Server
 
