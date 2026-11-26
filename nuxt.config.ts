@@ -53,12 +53,19 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      // The WebMCP origin trial offers the agent tools in Chrome without a flag. The token only works on
-      // `shop-template.nuxt.dev` and expires on March 30, 2027, a deployment on another domain needs its own:
-      // https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241
+      // The WebMCP origin trial offers the agent tools in Chrome and Edge without a flag. The tokens only work on
+      // `shop-template.nuxt.dev`, a deployment on another domain needs its own from each browser's origin trials.
+      // Chrome's expires on March 30, 2027: https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241
+      // Edge's expires on January 10, 2027: https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/
+      // Each has its own `key`, unhead would otherwise keep only the last `origin-trial` meta
       meta: [{
+        'key': 'origin-trial-chrome',
         'http-equiv': 'origin-trial',
         'content': 'AoiBvp9wOKAm993IF8F47fO89n2YuAXW/7cbrknAoqDS3ts19YiGY4Fe7beDsdROvJxZSP/HRu7Hlb3sPsflVQQAAABWeyJvcmlnaW4iOiJodHRwczovL3Nob3AtdGVtcGxhdGUubnV4dC5kZXY6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTgwNjM2NDgwMH0='
+      }, {
+        'key': 'origin-trial-edge',
+        'http-equiv': 'origin-trial',
+        'content': 'A2nnToelfnbE81F97TR1Py1nRh5XarzW0cJfHkwtI/KVFKTD8H8YM1kWDO190Xmx8BzMhbZ2iBIZueR4I3syYhkAAABWeyJvcmlnaW4iOiJodHRwczovL3Nob3AtdGVtcGxhdGUubnV4dC5kZXY6NDQzIiwiZmVhdHVyZSI6IldlYk1DUCIsImV4cGlyeSI6MTc5OTU4MTU3M30='
       }]
     }
   },
