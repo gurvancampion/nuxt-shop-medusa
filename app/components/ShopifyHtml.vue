@@ -23,14 +23,7 @@ const { data, error } = await useFetch<ComarkDocument>('/api/shopify-html', {
 })
 
 // The page would otherwise render without its body, and be cached that way
-if (error.value) {
-  throw createError({
-    status: error.value.status,
-    statusText: error.value.statusText,
-    message: error.value.message,
-    fatal: true
-  })
-}
+if (error.value) throw toFatalError(error.value)
 
 // The page title is the only `h1`, so headings of the merchant start at `h2`
 const transformNode: NodeTransform = ({ tag }) => tag === 'h1' ? { tag: 'h2' } : undefined
