@@ -119,19 +119,9 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // On Vercel, the homepage and the catalog are ISR pages rendered again every hour, and so are `llms.txt` and
-    // `llms-full.txt`. The Storefront API responses the pages read are cached for an hour too, so a change in Shopify
-    // shows up within about two hours. Elsewhere, the CDN keeps them for a minute, see `server/plugins/cache.ts`
-    ...process.env.VERCEL && {
-      // The homepage and the `llms.txt` files are cached once, whatever their query. `modules/markets.ts` gives each
-      // market's pages the rules of the default market's
-      '/': { isr: { expiration: 60 * 60, allowQuery: [] } },
-      '/llms.txt': { isr: { expiration: 60 * 60, allowQuery: [] } },
-      '/llms-full.txt': { isr: { expiration: 60 * 60, allowQuery: [] } },
-      // Products select their options and collections their filters, sort and page in the query, so each query string
-      // is cached on its own. Tracking parameters like `utm_source` or `gclid` get their own render too
-      ...Object.fromEntries(['/products/**', '/collections/**', '/pages/**', '/policies/**', '/blogs', '/blogs/**']
-        .map(path => [path, { isr: { expiration: 60 * 60, passQuery: true } }]))
+    '/**': {
+      // Enables payload extraction for prefetching; `server/plugins/cache-control.ts` keeps responses private
+      cache: { maxAge: 60 * 60, headersOnly: true }
     },
     '/account/**': { headers: { 'cache-control': 'no-store' } },
     '/*/account/**': { headers: { 'cache-control': 'no-store' } }

@@ -20,23 +20,28 @@ const department = computed(() => menu.value?.find(item => item.kind === 'collec
 // Only departments without nested menu items need their products' tags
 const { data: tags } = await useDepartmentTags(() => department.value && !department.value.children.length ? props.handle : undefined)
 
+// Unlike the other links, the tabs prefetch once visible: they're few, and the payload of a collection that a market
+// rarely visits is rendered again on the first request, which made a click on a tab wait for it
+const prefetchOn = { visibility: true }
+
 const items = computed(() => {
   if (department.value) {
     const base = department.value.to
 
     return [
-      { label: t('collection.tabs.all'), to: base, active: !props.type },
+      { label: t('collection.tabs.all'), to: base, active: !props.type, prefetchOn },
       ...departmentLinks(department.value, types.value, tags.value, localePath).map(link => ({
         label: link.label,
         to: link.to,
-        active: 'handle' in link ? link.handle === props.type : false
+        active: 'handle' in link ? link.handle === props.type : false,
+        prefetchOn
       }))
     ]
   }
 
   return [
-    { label: t('collection.allProducts.title'), to: localePath('/collections/all'), active: props.handle === 'all' },
-    ...types.value.map(item => ({ label: item.title, to: localePath(`/collections/${item.handle}`), active: item.handle === props.handle }))
+    { label: t('collection.allProducts.title'), to: localePath('/collections/all'), active: props.handle === 'all', prefetchOn },
+    ...types.value.map(item => ({ label: item.title, to: localePath(`/collections/${item.handle}`), active: item.handle === props.handle, prefetchOn }))
   ]
 })
 
