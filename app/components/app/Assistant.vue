@@ -78,7 +78,9 @@ const { messages, status, error, sendMessage, stop: stopChat, addToolOutput, cle
     running.add(controller)
 
     try {
-      const output = await (await connecting).callTool({
+      // The model only reads `content`, `structuredContent` is the same result parsed and would count twice against
+      // the limits of a request
+      const { structuredContent: _, ...output } = await (await connecting).callTool({
         name: toolCall.toolName,
         arguments: toolCall.input as Record<string, unknown>,
         options: { signal: controller.signal }

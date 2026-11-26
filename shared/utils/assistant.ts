@@ -1,7 +1,8 @@
 /**
- * What a conversation with the assistant can hold, so its endpoint can't be used as a general purpose model. A page
- * offers about 17 tools, about 17 KB of definitions, and the largest result, a collection from Shopify's `browse_store`,
- * is about 22 KB
+ * What a conversation with the assistant can hold, so a request stays the size of a shopping conversation. The browser
+ * writes the whole request, so these limit its cost, not what it asks: a rate limit in the Vercel Firewall does the
+ * rest. A page offers about 17 tools, about 17 KB of definitions, and the largest result, a collection from Shopify's
+ * `browse_store`, is about 22 KB
  */
 export const ASSISTANT_LIMITS = {
   tools: 40,
