@@ -118,13 +118,14 @@ useSeoMeta({
               :key="item.id"
               class="flex items-center gap-4 border-b border-default py-4"
             >
-              <NuxtImg
+              <UAvatar
                 provider="shopify"
                 :src="item.image?.url"
                 :alt="item.image?.altText ?? item.title ?? ''"
+                icon="i-lucide-image"
                 width="144"
                 height="144"
-                class="size-18 shrink-0 rounded-lg bg-elevated object-cover"
+                class="size-18 rounded-lg"
               />
 
               <div class="min-w-0 grow">

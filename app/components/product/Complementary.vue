@@ -40,18 +40,16 @@ const items = computed(() => props.products.slice(0, props.limit).map(product =>
           :to="localePath(`/products/${product.handle}`)"
           class="flex items-center gap-3.5 rounded-md p-2 pe-5 ring ring-accented ring-inset transition-shadow duration-200 outline-primary/25 hover:ring-inverted/45 focus-visible:outline-3"
         >
-          <span class="size-14 shrink-0 overflow-hidden rounded bg-elevated">
-            <NuxtImg
-              v-if="image"
-              provider="shopify"
-              :src="image.url"
-              :alt="image.altText ?? product.title"
-              width="112"
-              height="112"
-              loading="lazy"
-              class="size-full object-cover"
-            />
-          </span>
+          <UAvatar
+            provider="shopify"
+            :src="image?.url"
+            :alt="image?.altText ?? product.title"
+            icon="i-lucide-image"
+            width="112"
+            height="112"
+            loading="lazy"
+            class="size-14 rounded"
+          />
 
           <span class="min-w-0 flex-1 truncate text-[15px] text-highlighted">{{ product.title }}</span>
 
