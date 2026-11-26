@@ -243,8 +243,9 @@ const select = (result: ValidProductSelectionResult) => router.replace(productSe
           :aria-label="$t('product.configure', { title: product.title })"
           class="lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:border-l lg:border-default"
         >
-          <!-- Scrolls on its own only when the window is too short for the options -->
-          <div class="lg:sticky lg:top-(--ui-header-height) lg:max-h-[calc(100vh-var(--ui-header-height))] lg:overflow-y-auto">
+          <!-- Scrolls on its own only when the window is too short for the options, without the bounce that would lift
+          the buy bar off the bottom -->
+          <div class="lg:sticky lg:top-(--ui-header-height) lg:max-h-[calc(100vh-var(--ui-header-height))] lg:overflow-y-auto lg:overscroll-y-none">
             <ProductConfigurator
               :product="product"
               :query="route.query"
