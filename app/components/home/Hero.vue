@@ -22,7 +22,8 @@ const carousel = useTemplateRef('carousel')
 // Each slide fills the viewport below the header
 const boxes: CoverBox[] = [{ width: '100vw', height: '(100vh - 3.75rem)' }]
 
-// The other slides' images load once the page is idle, after the first one
+// The other slides' images load once the page is idle, after the first one. They aren't lazy, which left the slides
+// further along without their image until the carousel reached them
 const idle = useWhenIdle()
 
 const selected = ref(0)
@@ -103,7 +104,6 @@ const onFocusOut = (event: FocusEvent) => {
         :portrait-image="slide.portraitImage"
         :boxes="boxes"
         :preload="index === 0"
-        :loading="index === 0 ? 'eager' : 'lazy'"
         :fetchpriority="index === 0 ? 'high' : undefined"
         class="absolute inset-0 -z-10 size-full object-cover transition-transform duration-6000 ease-out motion-reduce:transition-none"
         :class="index === selected ? 'scale-100' : 'scale-104'"
