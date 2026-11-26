@@ -18,9 +18,8 @@ const { dir } = useLocale()
 
 const status = computed(() => props.error.status ?? 500)
 
-const title = computed(() => status.value === 404
-  ? t('error.notFound')
-  : props.error.statusText || t('error.unknown'))
+// The status text of other errors is the HTTP one, in English
+const title = computed(() => status.value === 404 ? t('error.notFound') : t('error.unknown'))
 
 // Pages throw a specific message like "Product not found", while unmatched routes repeat their status text
 const message = computed(() => {
