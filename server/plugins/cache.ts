@@ -24,10 +24,11 @@ export default defineNitroPlugin((nitroApp) => {
     else setResponseHeader(event, 'cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=3600')
   })
 
-  // Nitro's error handler only replaces the header above on a 404, so a page that failed to render would be cached too
+  // Nitro's error handler only replaces the header above on a 404, so a page that failed to render would be cached too,
+  // like one Shopify throttled with a 429
   nitroApp.hooks.hook('error', (error, { event }) => {
     const status = (error as { statusCode?: number }).statusCode ?? 500
 
-    if (event && status >= 500) setResponseHeader(event, 'cache-control', 'no-store')
+    if (event && status !== 404) setResponseHeader(event, 'cache-control', 'no-store')
   })
 })

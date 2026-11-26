@@ -17,10 +17,20 @@ type ComarkDocument = Awaited<ReturnType<typeof parseMarkdown>>
 const { params: localization } = useLocalization()
 
 // The HTML of the Shopify editor, parsed on the server by `/api/shopify-html`
-const { data } = await useFetch<ComarkDocument>('/api/shopify-html', {
+const { data, error } = await useFetch<ComarkDocument>('/api/shopify-html', {
   key: localizedKey('shopify-html', () => props.type, () => props.blog, () => props.handle),
   query: computed(() => ({ type: props.type, handle: props.handle, blog: props.blog, ...localization.value }))
 })
+
+// The page would otherwise render without its body, and be cached that way
+if (error.value) {
+  throw createError({
+    status: error.value.status,
+    statusText: error.value.statusText,
+    message: error.value.message,
+    fatal: true
+  })
+}
 
 // The page title is the only `h1`, so headings of the merchant start at `h2`
 const transformNode: NodeTransform = ({ tag }) => tag === 'h1' ? { tag: 'h2' } : undefined
