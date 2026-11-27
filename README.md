@@ -7,6 +7,14 @@ Shopify storefront with products, collections, search with filters, cart, custom
 - [Live demo](https://shop-template.nuxt.dev/)
 - [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
 
+<a href="https://shop-template.nuxt.dev/" target="_blank">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://ui.nuxt.com/assets/templates/nuxt/shop-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://ui.nuxt.com/assets/templates/nuxt/shop-light.png">
+    <img alt="Nuxt Shop Template" src="https://ui.nuxt.com/assets/templates/nuxt/shop-light.png">
+  </picture>
+</a>
+
 > This template started in [nuxt-modules/shopify](https://github.com/nuxt-modules/shopify) by [@freb97](https://github.com/freb97).
 
 ## Features
@@ -112,6 +120,16 @@ On Vercel, canonical, `hreflang` and sitemap URLs use your production domain. El
 ### Shopping assistant
 
 The assistant needs [WebMCP](https://webmachinelearning.github.io/webmcp/), which only Chrome supports for now. Enable `chrome://flags/#enable-webmcp-testing` to try it, and [register your domain for the origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241) to replace the token in `app.head` of `nuxt.config.ts`.
+
+It acts through the page's tools, which come from three places:
+
+| Source | Tools |
+| --- | --- |
+| Shopify, loaded by Hydrogen | `search_catalog`, `get_product`, `show_variant`, `browse_store`, `get_cart`, `create_cart`, `update_cart`, `cancel_cart`, `proceed_to_checkout`, `ask_business`, `get_ucp_profile`, `manage_orders` |
+| The app, with `useAgentTool` or `@tool` | `list_discounts`, `set_market`, `filter_products`, `select_options`, `add_to_cart`, `apply_discount`, `save_note`, `new_address`, `edit_address`, `save_address`, `edit_profile`, `save_profile` |
+| Nuxt | `navigate`, `list_targets` |
+
+Shopify's tools and `list_discounts` are on every page, the app's other tools only on the pages whose components register them.
 
 Its model runs through the [Vercel AI Gateway](https://vercel.com/ai-gateway). On Vercel it authenticates automatically, elsewhere set `AI_GATEWAY_API_KEY` in `.env`. For a store in production, add a [rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on `/api/assistant`.
 
