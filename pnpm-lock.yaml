@@ -259,8 +259,8 @@ importers:
         specifier: ^4.7.0
         version: 4.7.0(08ee2fc44855f250eae1625bc9ff8c0e)
       nuxt-agent-discovery:
-        specifier: ^0.8.3
-        version: 0.8.3(a4f4be1ff77d4954ef9dffe3bef1c536)
+        specifier: https://pkg.pr.new/nuxt-agent-discovery@81
+        version: https://pkg.pr.new/nuxt-agent-discovery@81(a4f4be1ff77d4954ef9dffe3bef1c536)
       nuxt-llms:
         specifier: ^0.3.2
         version: 0.3.2(@nuxt/schema@4.7.0)(confbox@0.2.4)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8))
@@ -6078,8 +6078,9 @@ packages:
     resolution: {integrity: sha512-GX0gsdbGVCgnRgbeGaubfjpBXyYRWOOCVeYh08bSQvDZqxz5ndXs1OTfAt/h36G1xvI94YIspsI0sVFqAV9+RQ==}
     engines: {node: '>=20.19.0'}
 
-  nuxt-agent-discovery@0.8.3:
-    resolution: {integrity: sha512-3Ff7LHp+b01LQozuzc1O+/264F5JXSu1H/8NG6vx/cm+BpSb6+53PBQNlvshVazPQEP7BztrDLPNHofxpCqgnw==}
+  nuxt-agent-discovery@https://pkg.pr.new/nuxt-agent-discovery@81:
+    resolution: {integrity: sha512-Dfcmf/Ih8vZWuD+c+laPb8k0/1TRhSg9xW7hBM2uS3inQL+Z//TMqj4eyGX7JvB6BIrBSl4eiWWwNT4xwO7OEg==, tarball: https://pkg.pr.new/nuxt-agent-discovery@81}
+    version: 0.8.3
     peerDependencies:
       '@nuxt/content': ^3.7.0
       '@nuxtjs/mcp-toolkit': '>=0.19.0'
@@ -14050,7 +14051,7 @@ snapshots:
     dependencies:
       boolbase: 2.0.0
 
-  nuxt-agent-discovery@0.8.3(a4f4be1ff77d4954ef9dffe3bef1c536):
+  nuxt-agent-discovery@https://pkg.pr.new/nuxt-agent-discovery@81(a4f4be1ff77d4954ef9dffe3bef1c536):
     dependencies:
       '@nuxt/kit': 4.7.0(@nuxt/schema@4.7.0)(confbox@0.2.4)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.153.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8))
       defu: 6.1.7
