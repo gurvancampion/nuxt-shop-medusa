@@ -119,7 +119,7 @@ On Vercel, canonical, `hreflang` and sitemap URLs use your production domain. El
 
 ### Shopping assistant
 
-The assistant needs [WebMCP](https://webmachinelearning.github.io/webmcp/), which only Chrome supports for now. Enable `chrome://flags/#enable-webmcp-testing` to try it, and [register your domain for the origin trial](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241) to replace the token in `app.head` of `nuxt.config.ts`.
+The assistant needs [WebMCP](https://webmachinelearning.github.io/webmcp/), which only Chrome and Edge support for now. Enable `chrome://flags/#enable-webmcp-testing` to try it in Chrome, and register your domain for the origin trial of [Chrome](https://developer.chrome.com/origintrials/#/register_trial/4163014905550602241) and [Edge](https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/) to replace the tokens in `app.head` of `nuxt.config.ts`.
 
 It acts through the page's tools, which come from three places:
 
@@ -135,7 +135,7 @@ Its model runs through the [Vercel AI Gateway](https://vercel.com/ai-gateway). O
 
 ### Caching
 
-The homepage and the catalog pages are cached for an hour, and so are the Storefront API responses they read, so a change in Shopify can take up to two hours to show. See `routeRules` in `nuxt.config.ts` and `server/plugins/cache.ts`.
+The homepage and the catalog pages are cached on the CDN for an hour, and so are the Storefront API responses they read. Once that hour is over, a visit still gets the cached copy while it refreshes in the background, for up to a day. So a change in Shopify shows up within about two hours on a page with traffic, and later on a page that rarely gets visits. See `routeRules` in `nuxt.config.ts` and `server/plugins/cache.ts`.
 
 ## Development Server
 
