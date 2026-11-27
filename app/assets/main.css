@@ -97,6 +97,12 @@
     @apply outline-3;
   }
 
+  /* Some browsers draw the alt text while an image loads, which flashes over the page on a navigation. Screen readers
+     still read it */
+  img {
+    color: transparent;
+  }
+
   /* Until Nuxt UI v5 ships `--ui-font-heading` */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
