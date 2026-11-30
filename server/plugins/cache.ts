@@ -1,6 +1,6 @@
-// The homepage, the catalog pages, `llms.txt` and `llms-full.txt` are the same for every visitor. Their `cache` rule in
-// `routeRules` keeps them in the browser for two minutes, so a page cached before a deploy soon stops pointing at chunks
-// that are gone. The CDN keeps them for an hour and refreshes them in the background.
+// The homepage, the catalog pages, `llms.txt`, `llms-full.txt` and `openapi.json` are the same for every visitor. Their
+// `cache` rule in `routeRules` keeps them in the browser for two minutes, so a page cached before a deploy soon stops
+// pointing at chunks that are gone. The CDN keeps them for an hour and refreshes them in the background.
 // The CDN's TTL is set here rather than in `routeRules`, which Vercel applies at the edge to every response of a path,
 // the error pages included
 export default defineNitroPlugin((nitroApp) => {

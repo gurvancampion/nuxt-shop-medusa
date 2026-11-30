@@ -119,11 +119,11 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // The homepage, the catalog and the `llms.txt` files stay in the browser for two minutes, so a link prefetched on hover
-    // is ready on click, and on the CDN for an hour, see `server/plugins/cache.ts`. The `cache` rule also makes a
-    // navigation read the next page's data from its `_payload.json`. `modules/markets.ts` gives each market's pages the
-    // rules of the default market's
-    ...Object.fromEntries(['/', '/products/**', '/collections/**', '/pages/**', '/policies/**', '/blogs', '/blogs/**', '/llms.txt', '/llms-full.txt']
+    // The homepage, the catalog, the `llms.txt` files and `openapi.json` stay in the browser for two minutes, so a link
+    // prefetched on hover is ready on click, and on the CDN for an hour, see `server/plugins/cache.ts`. The `cache` rule
+    // also makes a navigation read the next page's data from its `_payload.json`. `modules/markets.ts` gives each
+    // market's pages the rules of the default market's
+    ...Object.fromEntries(['/', '/products/**', '/collections/**', '/pages/**', '/policies/**', '/blogs', '/blogs/**', '/llms.txt', '/llms-full.txt', '/openapi.json']
       .map(path => [path, { cache: { maxAge: 2 * 60, headersOnly: true } }])),
     '/account/**': { headers: { 'cache-control': 'no-store' } },
     '/*/account/**': { headers: { 'cache-control': 'no-store' } }
@@ -198,7 +198,16 @@ export default defineNuxtConfig({
       `${prefix}/blogs`,
       `${prefix}/blogs/*`,
       `${prefix}/blogs/*/*`
-    ]).concat('/')
+    ]).concat('/'),
+    discovery: {
+      links: [{
+        href: '/openapi.json',
+        rel: 'service-desc',
+        type: 'application/vnd.oai.openapi+json',
+        title: 'OpenAPI: the markdown pages and the UCP endpoint',
+        anchor: '/'
+      }]
+    }
   },
 
   eslint: {
