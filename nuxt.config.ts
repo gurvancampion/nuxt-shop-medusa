@@ -273,7 +273,7 @@ export default defineNuxtConfig({
       title: 'Buy for a shopper',
       description: [
         `Carts and checkout go through Shopify's Universal Commerce Protocol (UCP), an MCP server at \`POST ${siteUrl ?? ''}/api/ucp/mcp\` that takes JSON-RPC. Call \`tools/list\` for every tool and its schema, and read the [UCP profile](${siteUrl ?? ''}/.well-known/ucp) for the versions and capabilities the store supports.`,
-        'Each call needs `meta.ucp-agent.profile`, the URL of your agent\'s own UCP profile, which Shopify fetches. A tool is only offered when that profile declares its capability, like `dev.ucp.shopping.cart` for carts or `dev.ucp.common.ask` for `ask_business`.',
+        'Each call needs `params.arguments.meta.ucp-agent.profile`, the URL of your agent\'s own UCP profile, which Shopify fetches. A tool is only offered when that profile declares its capability, like `dev.ucp.shopping.cart` for carts or `dev.ucp.common.ask` for `ask_business`.',
         [
           '1. Find products with `search_catalog`, the shopper\'s words in `catalog.query` and their `address_country` and `currency` in `catalog.context`. Each product has its `handle`, so `/products/<handle>.md` is its page here, and its variants with their ID, price and availability. `get_product` narrows a product to the variant matching the options the shopper picked.',
           '2. Create a cart with `create_cart`, a variant ID in `item.id` and a `quantity` for each of `cart.line_items`. Change it with `update_cart`.',
