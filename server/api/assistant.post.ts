@@ -23,7 +23,7 @@ const isAllowedPart = (message: UIMessage, part: UIMessage['parts'][number]) => 
  */
 export default defineEventHandler(async (event) => {
   // BotID only runs on Vercel, it needs the deployment's OIDC token
-  const { isBot } = process.env.VERCEL ? await checkBotId({ advancedOptions: { headers: event.node.req.headers } }) : { isBot: false }
+  const { isBot } = process.env.VERCEL ? await checkBotId() : { isBot: false }
 
   if (isBot) throw createError({ statusCode: 403, statusMessage: 'Forbidden' })
 
