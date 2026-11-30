@@ -545,6 +545,7 @@ export default defineAgentContentSource({
 
     return [
       { route: '/', title: 'Home', section: 'Shop' },
+      { route: '/collections/all', title: 'All products', description: 'Every product of the store, best sellers first.', section: 'Collections' },
       ...data.collections.nodes.map(({ handle, title, description }) => ({ route: `/collections/${handle}`, title, description: summary(description), section: 'Collections' })),
       ...data.products.nodes.map(({ handle, title, description }) => ({ route: `/products/${handle}`, title, description: summary(description), section: 'Products' })),
       ...data.pages.nodes.map(({ handle, title }) => ({ route: `/pages/${handle}`, title, section: 'Pages' })),
