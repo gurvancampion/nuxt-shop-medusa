@@ -7,10 +7,6 @@ import { Markdown } from '@comark/vue'
 import security from '@comark/vue/plugins/security'
 import { isPartStreaming, isToolStreaming } from '@nuxt/ui/utils/ai'
 import { DefaultChatTransport, getToolName, isTextUIPart, isToolUIPart, lastAssistantMessageIsCompleteWithToolCalls } from 'ai'
-import { initBotId } from 'botid/client/core'
-
-// Vercel checks the requests to the assistant come from a browser, see `server/api/assistant.post.ts`
-initBotId({ protect: [{ path: '/api/assistant', method: 'POST' }] })
 
 const { open } = useAssistant()
 
