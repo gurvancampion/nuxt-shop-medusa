@@ -19,4 +19,4 @@ minimumReleaseAgeExclude:
   - nuxt@4.7.0
 
 overrides:
-  '@nuxt/devtools': ^4.2.0
+  '@nuxt/devtools': ^4.2.2
