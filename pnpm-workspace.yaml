@@ -1,13 +1,17 @@
 allowBuilds:
+  '@vgpu/adapter-node': false
   '@parcel/watcher': false
   '@tailwindcss/oxide': false
   esbuild: false
+  protobufjs: false
   unrs-resolver: false
   vue-demi: false
+  webgpu: false
 
 minimumReleaseAgeExclude:
   - '@nuxt/ui'
   - '@nuxtjs/shopify'
+  - img-auto-parallax
   - nuxt-agent-discovery
   - '@nuxt/kit@4.7.0'
   - '@nuxt/nitro-server@4.7.0'

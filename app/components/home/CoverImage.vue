@@ -16,6 +16,10 @@ const props = defineProps<{
   portraitImage?: ImageFieldsFragment | null
   boxes: CoverBox[]
   preload?: boolean
+  // Renders `<img-auto-parallax>`, which estimates the image's depth on the GPU and shifts its layers. It sways while
+  // idle and follows a phone's tilt, `setPointer` steers it. The element has no `<picture>`, so it only applies without
+  // a portrait image
+  parallax?: boolean
 }>()
 
 const $img = useImage()
@@ -66,7 +70,20 @@ if (props.preload) {
 </script>
 
 <template>
-  <picture>
+  <img-auto-parallax
+    v-if="props.parallax && !portrait"
+    :src="landscape.src"
+    :srcset="landscape.srcset"
+    :sizes="landscape.sizes"
+    :width="landscape.width"
+    :height="landscape.height"
+    :alt="props.image.altText ?? ''"
+    idle="sway"
+    trigger="gyro"
+    v-bind="$attrs"
+  />
+
+  <picture v-else>
     <source
       v-if="portrait"
       :media="portraitMedia"

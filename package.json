@@ -28,6 +28,7 @@
     "@shopify/hydrogen": "^2026.10.3",
     "ai": "^7.0.184",
     "botid": "^1.5.13",
+    "img-auto-parallax": "^0.2.1",
     "node-html-markdown": "^2.0.0",
     "nuxt": "^4.7.0",
     "nuxt-agent-discovery": "^0.8.3",

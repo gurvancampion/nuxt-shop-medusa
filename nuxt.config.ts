@@ -69,6 +69,13 @@ export default defineNuxtConfig({
 
   css: ['~/assets/main.css'],
 
+  // `<img-auto-parallax>` is a custom element, defined by `img-auto-parallax` once a panel shows it
+  vue: {
+    compilerOptions: {
+      isCustomElement: tag => tag === 'img-auto-parallax'
+    }
+  },
+
   site: {
     url: siteUrl,
     name: 'Nuxt Shop Template',
@@ -159,7 +166,11 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-08-09',
 
   vite: {
-    plugins: [httpsPlugin]
+    plugins: [httpsPlugin],
+    // Pre-bundling would move the package away from its bundled depth model and ONNX Runtime's `.wasm`
+    optimizeDeps: {
+      exclude: ['img-auto-parallax', 'onnxruntime-web']
+    }
   },
 
   hooks: {
