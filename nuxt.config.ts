@@ -119,12 +119,15 @@ export default defineNuxtConfig({
   },
 
   routeRules: {
-    // The homepage, the catalog, the `llms.txt` files and `openapi.json` stay in the browser for two minutes, so a link
-    // prefetched on hover is ready on click, and on the CDN for an hour, see `server/plugins/cache.ts`. The `cache` rule
-    // also makes a navigation read the next page's data from its `_payload.json`. `modules/markets.ts` gives each
-    // market's pages the rules of the default market's
-    ...Object.fromEntries(['/', '/products/**', '/collections/**', '/pages/**', '/policies/**', '/blogs', '/blogs/**', '/llms.txt', '/llms-full.txt', '/openapi.json']
+    // The homepage, the catalog, their markdown versions, the `llms.txt` files and `openapi.json` stay in the browser for
+    // two minutes, so a link prefetched on hover is ready on click, and on the CDN for an hour, see `server/plugins/cache.ts`.
+    // The `cache` rule also makes a navigation read the next page's data from its `_payload.json`. `modules/markets.ts`
+    // gives each market's pages the rules of the default market's, `/raw/**` already covers every market
+    ...Object.fromEntries(['/', '/products/**', '/collections/**', '/pages/**', '/policies/**', '/blogs', '/blogs/**', '/raw/**', '/llms.txt', '/llms-full.txt', '/openapi.json']
       .map(path => [path, { cache: { maxAge: 2 * 60, headersOnly: true } }])),
+    // Search results stay fresh, like the search page
+    '/raw/search.md': { cache: false },
+    '/raw/*/search.md': { cache: false },
     '/account/**': { headers: { 'cache-control': 'no-store' } },
     '/*/account/**': { headers: { 'cache-control': 'no-store' } }
   },

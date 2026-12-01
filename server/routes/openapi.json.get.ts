@@ -52,6 +52,9 @@ export default defineEventHandler((event) => {
   const marketPaths = /^\/(?:raw\/)?(?:\{segment\}|[a-z]{2}-[a-z]{2})(?:[/.]|$)/
   const pagePaths = Object.fromEntries(Object.entries(discovery.paths).filter(([path]) => path !== '/index' && !marketPaths.test(path)))
 
+  // The type the `Link` header and the API catalog announce
+  setResponseHeader(event, 'content-type', 'application/vnd.oai.openapi+json')
+
   return {
     openapi: '3.1.0',
     info: {

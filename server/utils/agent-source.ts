@@ -236,12 +236,14 @@ const getHome = async (event: H3Event, locale: AgentLocale) => {
   if (!data) return null
 
   const { country } = data.localization
+  // The name the pages show, mock.shop's own is `Nuxt-Module-Store`
+  const name = useAppConfig().shopify.shopName || data.shop.name
 
   return {
-    title: data.shop.name,
+    title: name,
     description: data.shop.description ?? undefined,
     markdown: document([
-      `# ${data.shop.name}`,
+      `# ${name}`,
       '',
       data.shop.description && `> ${data.shop.description}`,
       data.shop.description && '',
