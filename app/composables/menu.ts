@@ -1,5 +1,11 @@
 import type { NuxtApp } from '#app'
 
+import { hasProtocol, parseURL, withoutHost } from 'ufo'
+
+type MenuResource = NonNullable<MenuItemFieldsFragment['resource']>
+
+type RawMenuItem = MenuItemFieldsFragment & { items?: RawMenuItem[] }
+
 /**
  * What a menu item points to, so the mega menu knows which panel to render:
  * - `collection`: a single collection (`/collections/:handle`)
@@ -16,6 +22,27 @@ export interface MenuItem {
   kind: MenuItemKind
   handle?: string
   children: MenuItem[]
+}
+
+const resourcePath = (resource: MenuResource) => {
+  switch (resource.__typename) {
+    case 'Collection': return `/collections/${resource.handle}`
+    case 'Product': return `/products/${resource.handle}`
+    case 'Page': return `/pages/${resource.handle}`
+    case 'Blog': return `/blogs/${resource.handle}`
+    case 'Article': return `/blogs/${resource.blog.handle}/${resource.handle}`
+  }
+}
+
+const classify = (path?: string): Pick<MenuItem, 'kind' | 'handle'> => {
+  const [type, handle, rest] = parseURL(path ?? '').pathname.split('/').filter(Boolean)
+
+  if (type === 'collections' && !handle) return { kind: 'collections' }
+  if (type === 'collections' && handle === 'all' && !rest) return { kind: 'products' }
+  if (type === 'collections' && handle && !rest) return { kind: 'collection', handle }
+  if (type === 'blogs' && handle && !rest) return { kind: 'blog', handle }
+
+  return { kind: 'link' }
 }
 
 /**
@@ -43,9 +70,68 @@ export const useMenuItemLink = () => {
  */
 export const keepCachedData = (key: string, nuxtApp: NuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
 
-/**
- * The items of a menu, like `main-menu` for the header or `footer`. Empty until the menus are read from a data file
- */
-export const useMenu = async (_handle: string) => ({
-  data: ref<MenuItem[]>([])
-})
+export const useMenu = async (handle: string) => {
+  const { params: localization } = useLocalization()
+  const localePath = useLocalePath()
+  const router = useRouter()
+
+  // The path of a link to the store itself, or `undefined` for an external link or an item without a URL.
+  // Shopify prefixes the URLs of a translated menu with its own subfolder, like `/fr/collections`, which `localePath` replaces
+  const storePath = (url: string, shopHost: string) => {
+    if (!url) return
+
+    const { protocol, host } = parseURL(url)
+
+    if (hasProtocol(url) && !(/^https?:$/.test(protocol ?? '') && (host === shopHost || host?.endsWith('.myshopify.com')))) return
+
+    return withoutHost(url).replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/|$)/i, '') || '/'
+  }
+
+  const toItem = (item: RawMenuItem, shopHost: string): MenuItem => {
+    const resource = item.resource && resourcePath(item.resource)
+    const path = resource ?? storePath(item.url ?? '', shopHost)
+
+    let to = item.url ?? ''
+
+    if (resource) to = localePath(resource)
+    else if (path) to = router.resolve(path).matched.length ? localePath(path) : path
+
+    const target = classify(path)
+
+    // Without a page of its own, the collection list falls back to every product, like `server/middleware/collections.ts`
+    if (target.kind === 'collections') to = localePath('/collections/all')
+
+    return {
+      label: item.title,
+      to,
+      ...target,
+      children: item.items?.map(child => toItem(child, shopHost)) ?? []
+    }
+  }
+
+  return await useStorefrontData(localizedKey('menu', handle), `#graphql
+    query GetNavigation($handle: String!, $language: LanguageCode, $country: CountryCode)
+    @inContext(language: $language, country: $country) {
+      shop {
+        primaryDomain {
+          host
+        }
+      }
+      menu(handle: $handle) {
+        items {
+          ...MenuItemFields
+          items {
+            ...MenuItemFields
+            items {
+              ...MenuItemFields
+            }
+          }
+        }
+      }
+    }
+  `, {
+    variables: computed(() => ({ handle, ...localization.value })),
+    transform: data => data.menu?.items?.map(item => toItem(item, data.shop.primaryDomain.host)) ?? [],
+    cache: 'long'
+  })
+}
