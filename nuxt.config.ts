@@ -44,13 +44,29 @@ export default defineNuxtConfig({
     // Stripe, for card and wallet payments
     stripe: {},
 
-    // The shopping assistant
-    assistant: {},
+    // The shopping assistant. Its model key is `AI_GATEWAY_API_KEY`, which the AI SDK's gateway reads itself, see
+    // `server/utils/assistant.ts`
+    assistant: {
+      // A model of the AI Gateway, `NUXT_ASSISTANT_MODEL`
+      model: 'anthropic/claude-haiku-5.5',
+      // Requests one visitor can send in each window, `NUXT_ASSISTANT_RATE_LIMIT`. A reply sends one per tool call, so
+      // a question takes about 3 to 5
+      rateLimit: 30,
+      // The window, in seconds, `NUXT_ASSISTANT_RATE_LIMIT_WINDOW`
+      rateLimitWindow: 10 * 60,
+      // The reverse proxies in front of the server that append the visitor's address to `X-Forwarded-For`,
+      // `NUXT_ASSISTANT_PROXY_HOPS`. With 0 the visitor is the connection's address, behind a proxy every visitor
+      // would share one limit
+      proxyHops: 0
+    },
 
     public: {
       medusa: {},
       stripe: {},
-      assistant: {}
+      assistant: {
+        // Whether the server has a model key, set on each request by `server/plugins/assistant.ts`
+        enabled: false
+      }
     }
   },
 
@@ -90,6 +106,14 @@ export default defineNuxtConfig({
   },
 
   compatibilityDate: '2026-08-09',
+
+  nitro: {
+    storage: {
+      // The assistant's rate limit counts each visitor's requests here. It keeps the 10,000 latest visitors in the
+      // server's memory, so a deployment with several instances mounts a shared driver like Redis instead
+      assistant: { driver: 'lru-cache', max: 10_000 }
+    }
+  },
 
   hooks: {
     // Lazy chunks, like the search palette, the mega menu panels or the cards that hydrate on scroll, load when they're

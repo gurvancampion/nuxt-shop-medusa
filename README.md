@@ -134,7 +134,9 @@ It acts through the page's tools, which come from three places:
 
 Shopify's tools and `list_discounts` are on every page, the app's other tools only on the pages whose components register them.
 
-Its model runs through the [Vercel AI Gateway](https://vercel.com/ai-gateway). On Vercel it authenticates automatically, elsewhere set `AI_GATEWAY_API_KEY` in `.env`. For a store in production, add a [rate limit](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on `/api/assistant`.
+The assistant is off until you set `AI_GATEWAY_API_KEY`, the key of the [Vercel AI Gateway](https://vercel.com/ai-gateway) its model runs through, which works from any host. Without it, the page shows no button and `/api/assistant` answers 404. The key stays on the server: the browser only learns whether the assistant is on. `NUXT_ASSISTANT_MODEL` picks the model, `anthropic/claude-haiku-5.5` by default.
+
+`/api/assistant` accepts 30 requests per visitor every 10 minutes, then answers 429 with a `Retry-After` header. A reply sends one request per tool call, so a question takes about 3 to 5. Change the limit with `NUXT_ASSISTANT_RATE_LIMIT` and `NUXT_ASSISTANT_RATE_LIMIT_WINDOW` (in seconds). Visitors are told apart by their IP address, IPv6 addresses by their /64. Behind reverse proxies, set `NUXT_ASSISTANT_PROXY_HOPS` to their number so the visitor's address is read from `X-Forwarded-For`; otherwise every visitor shares one limit. The counts are kept in the server's memory, in the `assistant` storage mount of `nuxt.config.ts`: mount a shared driver like Redis there when several instances serve the store. For a store in production, also add a rate limit on `/api/assistant` at your reverse proxy.
 
 ### Caching
 
