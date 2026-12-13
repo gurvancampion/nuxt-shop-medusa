@@ -3,9 +3,10 @@ import type { H3Event } from 'h3'
 /**
  * The Medusa client of a server request, for server routes, which can't reach the app's plugin. Each request gets its
  * own, so one visitor's session can never serve another, and it sends the request's market locale, see
- * `server/plugins/market.ts`
+ * `server/plugins/market.ts`. Its name differs from the app's `useMedusa()` because the app's types also check the
+ * server routes, for `$fetch`, with the app's auto-imports
  */
-export const useMedusa = (event: H3Event) => {
+export const useServerMedusa = (event: H3Event) => {
   if (!event.context.medusa) {
     const { medusa, public: { medusa: publicMedusa } } = useRuntimeConfig(event)
 

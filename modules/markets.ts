@@ -11,6 +11,8 @@ import { createMedusaClient } from '../shared/utils/medusa'
 export interface ModuleOptions {
   /** The default market, the one without a URL prefix, like `en-gb`. By default the first country of the first region, in English */
   defaultMarket?: string
+  /** The demo backend's file, when the backend's URL came from it, see `nuxt.config.ts` */
+  demoBackendFile?: string
 }
 
 const toLocale = (language: string, country: string) => `${language}-${country}`.toLowerCase()
@@ -42,10 +44,15 @@ const setLanguageOptions = (nuxt: Nuxt, markets: Market[], defaultLocale: string
 }
 
 // A backend behind a firewall that drops the connection would otherwise hold the build for minutes
-const withTimeout = <T>(promise: Promise<T>, seconds: number) => Promise.race([
-  promise,
-  new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`no answer after ${seconds} seconds`)), seconds * 1000).unref())
-])
+const withTimeout = <T>(promise: Promise<T>, seconds: number) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`no answer after ${seconds} seconds`)), seconds * 1000)
+  })
+
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
 
 // Every region with its countries, and the store's locales
 const fetchStore = async (baseUrl: string, publishableKey?: string) => {
@@ -137,12 +144,20 @@ export default defineNuxtModule<ModuleOptions>({
         const cause = (error.cause as { code?: string } | undefined)?.code
         const message = `Failed to read the regions and locales of the Medusa backend at ${baseUrl}: ${error.message}${cause ? ` (${cause})` : ''}.`
 
-        // A production build would otherwise ship a store with the wrong markets
+        // Where the URL came from, and what to do about it
+        const advice = medusa.backendUrl
+          ? 'Check that the backend is running and that `NUXT_MEDUSA_BACKEND_URL` and `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` are right.'
+          : options.demoBackendFile
+            ? `The URL comes from \`${options.demoBackendFile}\`, which the demo backend writes when it starts and leaves behind when it stops. Start it with \`docker compose up -d --wait\`, or delete the file, or set \`NUXT_PUBLIC_MEDUSA_BACKEND_URL\` and \`NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY\` to another backend, or set \`NUXT_PUBLIC_MEDUSA_BACKEND_URL=""\` to build without one.`
+            : 'Check that the backend is running and that `NUXT_PUBLIC_MEDUSA_BACKEND_URL` and `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` are right.'
+
+        // A production build would otherwise ship a store with the wrong markets. In development and while preparing
+        // types, a backend that doesn't answer leaves the store with a single market instead
         if (!nuxt.options.dev && !nuxt.options._prepare) {
-          throw new Error(`${message} Check that the backend is running and that \`NUXT_PUBLIC_MEDUSA_BACKEND_URL\` and \`NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY\` are right, then build again.`, { cause: error })
+          throw new Error(`${message} ${advice} Then build again.`, { cause: error })
         }
 
-        logger.warn(`${message} Using a single \`en-us\` market.`)
+        logger.warn(`${message} Using a single \`en-us\` market. ${advice}`)
       })
 
       if (store) {

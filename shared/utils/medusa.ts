@@ -19,7 +19,11 @@ export interface MedusaClientOptions {
    * `x-medusa-locale` header instead, on the server and in the browser
    */
   locale?: () => string | undefined
-  /** Where the customer's token is kept. Without it the client keeps no token, and every request is anonymous */
+  /**
+   * Where the customer's token is kept. Without it the client keeps no token, and every request is anonymous. Its
+   * `setItem` and `removeItem` must write before they return: the SDK calls them without waiting after registration,
+   * sign-in and sign-out. `getItem` may be async, the SDK waits for it before each request
+   */
   storage?: MedusaTokenStorage
 }
 

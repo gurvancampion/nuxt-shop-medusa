@@ -82,25 +82,27 @@ export const useLocaleSelect = async () => {
   const toFlag = (isoCode: string) => String.fromCodePoint(...[...isoCode.toUpperCase()]
     .map(char => 0x1F1A5 + char.charCodeAt(0)))
 
-  // Medusa names countries in English, so the names come from the browser's and the server's own translations
-  const regionName = (isoCode: string) => new Intl.DisplayNames([currentLanguage.value], { type: 'region' }).of(isoCode) ?? isoCode
+  // The countries that have a market in the current language. Medusa names countries in English, so the names come
+  // from the browser's and the server's own translations
+  const countries = computed<LocaleSelectCountry[]>(() => {
+    const regionNames = new Intl.DisplayNames([currentLanguage.value], { type: 'region' })
 
-  // The countries that have a market in the current language
-  const countries = computed<LocaleSelectCountry[]>(() => markets
-    .filter(item => item.language === currentLanguage.value)
-    .map((item) => {
-      const code = item.countryCode.toUpperCase()
+    return markets
+      .filter(item => item.language === currentLanguage.value)
+      .map((item) => {
+        const code = item.countryCode.toUpperCase()
 
-      return {
-        code,
-        label: regionName(code),
-        flag: toFlag(code),
-        currency: `${item.currencyCode.toUpperCase()} ${currencySymbol(item.currencyCode, item.code)}`,
-        active: item.countryCode === currentCountry.value,
-        locale: item.code as Locale
-      }
-    })
-    .sort((a, b) => a.label.localeCompare(b.label, currentLanguage.value)))
+        return {
+          code,
+          label: regionNames.of(code) ?? code,
+          flag: toFlag(code),
+          currency: `${item.currencyCode.toUpperCase()} ${currencySymbol(item.currencyCode, item.code)}`,
+          active: item.countryCode === currentCountry.value,
+          locale: item.code as Locale
+        }
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, currentLanguage.value))
+  })
 
   // The languages that have a market in the current country, named in their own language
   const languages = computed<LocaleSelectLanguage[]>(() => markets

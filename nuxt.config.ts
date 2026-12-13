@@ -7,19 +7,22 @@ const siteUrl = process.env.NUXT_PUBLIC_SITE_URL
   || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : undefined)
 
 // The Medusa backend's URL and publishable key. They're needed at build time, when `modules/markets.ts` reads the
-// regions and locales, and at runtime, where the same variables can change them. Without either, the URL and key the
-// demo backend writes on every start, see `api/README.md`
+// regions and locales, and at runtime, where the same variables can change them. When neither variable is set, even to
+// an empty value, they come from the file the demo backend writes on every start, see `api/README.md`. Stopping the
+// demo leaves the file in place: `nuxt dev` then warns and uses a single market, a production build fails
+const demoBackendFile = 'api/.demo/storefront.env'
+
 const demoBackend = (() => {
-  if (process.env.NUXT_PUBLIC_MEDUSA_BACKEND_URL || process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY) return {}
+  if (process.env.NUXT_PUBLIC_MEDUSA_BACKEND_URL !== undefined || process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY !== undefined) return undefined
 
   try {
-    return parseEnv(readFileSync(new URL('./api/.demo/storefront.env', import.meta.url), 'utf8'))
+    return parseEnv(readFileSync(new URL(`./${demoBackendFile}`, import.meta.url), 'utf8'))
   } catch {
-    return {}
+    return undefined
   }
 })()
 
-const medusaBackendUrl = process.env.NUXT_PUBLIC_MEDUSA_BACKEND_URL || demoBackend.MEDUSA_BACKEND_URL || ''
+const medusaBackendUrl = process.env.NUXT_PUBLIC_MEDUSA_BACKEND_URL || demoBackend?.MEDUSA_BACKEND_URL || ''
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -89,7 +92,7 @@ export default defineNuxtConfig({
         // The URL the browser reaches the backend on, `NUXT_PUBLIC_MEDUSA_BACKEND_URL`
         backendUrl: medusaBackendUrl,
         // The publishable key, linked to the storefront's sales channel, `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
-        publishableKey: process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || demoBackend.MEDUSA_PUBLISHABLE_KEY || ''
+        publishableKey: process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || demoBackend?.MEDUSA_PUBLISHABLE_KEY || ''
       },
       stripe: {},
       assistant: {
@@ -143,6 +146,22 @@ export default defineNuxtConfig({
       // dropped and those visitors start again from zero. A deployment with several instances can mount a shared driver
       // like Redis instead, where the limit is approximate under simultaneous requests, see `server/utils/assistant.ts`
       assistant: { driver: 'lru-cache', max: 10_000 }
+    },
+
+    hooks: {
+      // The Medusa SDK's ES modules are compiled to ES6 with TypeScript's `this && this.__awaiter` helpers, which made
+      // the server build warn about `this` once per helper, over a hundred times. Rollup already rewrites them to
+      // `undefined`, which is what they mean in a module. Every other warning still shows
+      'rollup:before'(_nitro, config) {
+        const onwarn = config.onwarn
+
+        config.onwarn = (warning, warn) => {
+          if (warning.code === 'THIS_IS_UNDEFINED' && warning.id?.includes('/@medusajs/js-sdk/')) return
+
+          if (onwarn) onwarn(warning, warn)
+          else warn(warning)
+        }
+      }
     }
   },
 
@@ -271,7 +290,10 @@ export default defineNuxtConfig({
   // One market per country of every Medusa region and language of the store's locales, read when the storefront is
   // built, see `modules/markets.ts`. The default market has no URL prefix: the first country of the first region in
   // English, or the one set here, like `defaultMarket: 'en-gb'`
-  markets: {},
+  markets: {
+    // Named in the warnings and errors when the backend's URL came from the demo backend's file
+    demoBackendFile: demoBackend?.MEDUSA_BACKEND_URL ? demoBackendFile : undefined
+  },
 
   // Every market's prefix is added to these paths
   robots: {

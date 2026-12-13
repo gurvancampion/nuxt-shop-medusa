@@ -3,13 +3,13 @@
 export default defineNuxtPlugin({
   name: 'medusa',
   setup(nuxtApp) {
-    const { medusa, public: { medusa: publicMedusa } } = useRuntimeConfig()
+    const config = useRuntimeConfig()
     const { store } = useAppConfig()
 
     const client = createMedusaClient({
-      // The server may reach the backend on an internal URL
-      baseUrl: (import.meta.server && medusa.backendUrl) || publicMedusa.backendUrl,
-      publishableKey: publicMedusa.publishableKey,
+      // The server may reach the backend on an internal URL. The browser only has the public config
+      baseUrl: (import.meta.server && config.medusa.backendUrl) || config.public.medusa.backendUrl,
+      publishableKey: config.public.medusa.publishableKey,
       locale: () => resolveMarket(nuxtApp.$i18n.locale.value, store.locales).storeLocale
     })
 
