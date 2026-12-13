@@ -100,7 +100,9 @@ usePageSeo({
   image: variantImage
 })
 
-// The collection page the visitor came from, read after hydration since the server can't know it
+// The collection page the visitor came from, read after hydration since the server can't know it. Only when the page
+// was opened in the browser: a page the server rendered, like a direct load or a reload, keeps the default trail
+const navigated = import.meta.client && !useNuxtApp().isHydrating
 const from = ref<{ handle: string, type?: string }>()
 
 const readReferrer = () => {
@@ -113,7 +115,9 @@ const readReferrer = () => {
   from.value = collection ? { handle: collection, type } : undefined
 }
 
-onMounted(readReferrer)
+onMounted(() => {
+  if (navigated) readReferrer()
+})
 
 // Going from one product to another reuses this page, so the referrer is read again
 watch(handle, readReferrer, { flush: 'post' })
@@ -123,20 +127,26 @@ const titleOf = (handle?: string) => handle
   ? (product.value?.collection?.handle === handle ? product.value.collection.title : product.value?.categories.find(category => category.handle === handle)?.title)
   : undefined
 
-// The trail follows the collection or the category the visitor came from when the product is in it, otherwise the
-// product's department from the main menu, like Men, then its type, like Tops. Products without either link all products
+// The trail follows the listing the visitor came from: all products, or a collection or a category the product is in,
+// with one of its types under it. Otherwise the product's department from the main menu, like Men, then its type, like
+// Tops. Products without either link all products
 const breadcrumb = computed(() => {
   const home = { label: t('home.label'), to: localePath('/') }
   const current = { label: product.value?.title }
+  const all = { label: t('breadcrumb.products'), to: localePath('/collections/all') }
 
-  if (from.value && titleOf(from.value.handle)) {
+  if (from.value?.handle === 'all' && !from.value.type) return [home, all, current]
+
+  // Only a type the listing pages show under the handle, not another handle of the product's, like its collection
+  const fromType = from.value?.type ? sections.value.types.find(type => type.handle === from.value?.type && type.handle !== from.value?.handle) : undefined
+
+  if (from.value && titleOf(from.value.handle) && (!from.value.type || fromType)) {
     const base = localePath(`/collections/${from.value.handle}`)
-    const type = titleOf(from.value.type)
 
     return [
       home,
       { label: titleOf(from.value.handle), to: base },
-      ...type ? [{ label: type, to: `${base}/${from.value.type}` }] : [],
+      ...fromType ? [{ label: fromType.title, to: `${base}/${fromType.handle}` }] : [],
       current
     ]
   }
@@ -158,7 +168,7 @@ const breadcrumb = computed(() => {
     current
   ]
 
-  return trail.length > 2 ? trail : [trail[0]!, { label: t('breadcrumb.products'), to: localePath('/collections/all') }, trail[1]!]
+  return trail.length > 2 ? trail : [trail[0]!, all, trail[1]!]
 })
 
 // Escape opens the product listing the breadcrumb leads to. When the visitor came from that listing, going back in
