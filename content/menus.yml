@@ -1,0 +1,58 @@
+# The store's navigation. Edit this file to change the header, mobile and footer menus, then restart `nuxt dev` or
+# build again. Its shape is checked when the storefront starts and builds, see `shared/menus.ts`.
+#
+# Each item has:
+# - `label`: its text in each language, like `{ en: Men, fr: Homme }`. A market whose language is missing shows the
+#   label in the default market's language, so a label that reads the same everywhere is written once
+# - `to`: a path of the store without the market's prefix, like `/collections/men`, or an `https://` URL
+# - `children`: optional sub-items, with the same fields
+#
+# The path of a main menu item decides what its mega menu panel shows:
+# - `/collections/<handle>`: products of that collection or category. The categories linked here are the departments
+# - `/collections/all`: every product
+# - `/collections`: the collections and categories
+# - `/blogs/<handle>`: the blog's latest articles
+# - any other path: its sub-items as links, or no panel without sub-items
+
+# The header, also shown in the mobile menu. Up to three levels
+main-menu:
+  - label: { en: Men, fr: Homme }
+    to: /collections/men
+  - label: { en: Women, fr: Femme }
+    to: /collections/women
+  - label: { en: Unisex, fr: Unisexe }
+    to: /collections/unisex
+  - label: { en: All products, fr: Tous les produits }
+    to: /collections/all
+  - label: { en: Journal }
+    to: /blogs/journal
+  - label: { en: Help, fr: Aide }
+    to: /pages/contact
+    children:
+      - label: { en: Customer care, fr: Service client }
+        to: /pages/contact
+        children:
+          - label: { en: Contact us, fr: Nous contacter }
+            to: /pages/contact
+          - label: { en: Shipping, fr: Livraison }
+            to: /policies/shipping-policy
+          - label: { en: Returns, fr: Retours }
+            to: /policies/refund-policy
+      - label: { en: About, fr: À propos }
+        to: /pages/about
+        children:
+          - label: { en: Our story, fr: Notre histoire }
+            to: /pages/about
+          - label: { en: Journal }
+            to: /blogs/journal
+
+# The footer's policies column, a list of links
+footer:
+  - label: { en: Privacy policy, fr: Politique de confidentialité }
+    to: /policies/privacy-policy
+  - label: { en: Refund policy, fr: Politique de remboursement }
+    to: /policies/refund-policy
+  - label: { en: Shipping policy, fr: Politique d'expédition }
+    to: /policies/shipping-policy
+  - label: { en: Terms of service, fr: Conditions d'utilisation }
+    to: /policies/terms-of-service

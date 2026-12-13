@@ -1,14 +1,12 @@
 import type { NuxtApp } from '#app'
+import type { Menus } from '#shared/menus'
 
-import { hasProtocol, parseURL, withoutHost } from 'ufo'
-
-type MenuResource = NonNullable<MenuItemFieldsFragment['resource']>
-
-type RawMenuItem = MenuItemFieldsFragment & { items?: RawMenuItem[] }
+import { defaultMarket } from '#markets'
+import { hasProtocol, parseURL } from 'ufo'
 
 /**
  * What a menu item points to, so the mega menu knows which panel to render:
- * - `collection`: a single collection (`/collections/:handle`)
+ * - `collection`: a single collection or category (`/collections/:handle`)
  * - `products`: every product (`/collections/all`)
  * - `collections`: the collection list (`/collections`), which has no page and only opens its panel
  * - `blog`: a blog (`/blogs/:handle`)
@@ -24,18 +22,13 @@ export interface MenuItem {
   children: MenuItem[]
 }
 
-const resourcePath = (resource: MenuResource) => {
-  switch (resource.__typename) {
-    case 'Collection': return `/collections/${resource.handle}`
-    case 'Product': return `/products/${resource.handle}`
-    case 'Page': return `/pages/${resource.handle}`
-    case 'Blog': return `/blogs/${resource.handle}`
-    case 'Article': return `/blogs/${resource.blog.handle}/${resource.handle}`
-  }
-}
+/** A menu of `content/menus.yml`: `main-menu` for the header and the mobile menu, `footer` for the footer */
+export type MenuHandle = keyof Menus
 
-const classify = (path?: string): Pick<MenuItem, 'kind' | 'handle'> => {
-  const [type, handle, rest] = parseURL(path ?? '').pathname.split('/').filter(Boolean)
+type MenuEntry = Menus['main-menu'][number]
+
+const classify = (path: string): Pick<MenuItem, 'kind' | 'handle'> => {
+  const [type, handle, rest] = parseURL(path).pathname.split('/').filter(Boolean)
 
   if (type === 'collections' && !handle) return { kind: 'collections' }
   if (type === 'collections' && handle === 'all' && !rest) return { kind: 'products' }
@@ -70,68 +63,46 @@ export const useMenuItemLink = () => {
  */
 export const keepCachedData = (key: string, nuxtApp: NuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
 
-export const useMenu = async (handle: string) => {
-  const { params: localization } = useLocalization()
+/**
+ * The items of a menu of `content/menus.yml`, in the market's language and with its URL prefix
+ */
+export const useMenu = async (handle: MenuHandle) => {
+  const { language } = useLocalization()
   const localePath = useLocalePath()
   const router = useRouter()
 
-  // The path of a link to the store itself, or `undefined` for an external link or an item without a URL.
-  // Shopify prefixes the URLs of a translated menu with its own subfolder, like `/fr/collections`, which `localePath` replaces
-  const storePath = (url: string, shopHost: string) => {
-    if (!url) return
+  // Both menus in every language, read once on the server. They stay in the payload, so the browser never queries
+  // Nuxt Content, which would download its database and an SQLite build to run it
+  const { data: menus } = await useAsyncData('menus', async () => {
+    const file = await queryCollection('menus').first()
 
-    const { protocol, host } = parseURL(url)
+    return { 'main-menu': file?.['main-menu'] ?? [], 'footer': file?.footer ?? [] } satisfies Menus
+  }, {
+    getCachedData: keepCachedData
+  })
 
-    if (hasProtocol(url) && !(/^https?:$/.test(protocol ?? '') && (host === shopHost || host?.endsWith('.myshopify.com')))) return
+  // The market's language, else the default market's, else the first one written
+  const translate = (label: Record<string, string>) => label[language.value] ?? label[defaultMarket.language] ?? Object.values(label)[0] ?? ''
 
-    return withoutHost(url).replace(/^\/[a-z]{2}(?:-[a-z]{2})?(?=\/|$)/i, '') || '/'
-  }
+  const toItem = (entry: MenuEntry): MenuItem => {
+    // An external link, or a path the app has no page for, like a server route, keeps its URL as is
+    const external = hasProtocol(entry.to)
+    const target = external ? { kind: 'link' as const } : classify(entry.to)
 
-  const toItem = (item: RawMenuItem, shopHost: string): MenuItem => {
-    const resource = item.resource && resourcePath(item.resource)
-    const path = resource ?? storePath(item.url ?? '', shopHost)
-
-    let to = item.url ?? ''
-
-    if (resource) to = localePath(resource)
-    else if (path) to = router.resolve(path).matched.length ? localePath(path) : path
-
-    const target = classify(path)
+    let to = external || !router.resolve(entry.to).matched.length ? entry.to : localePath(entry.to)
 
     // Without a page of its own, the collection list falls back to every product, like `server/middleware/collections.ts`
     if (target.kind === 'collections') to = localePath('/collections/all')
 
     return {
-      label: item.title,
+      label: translate(entry.label),
       to,
       ...target,
-      children: item.items?.map(child => toItem(child, shopHost)) ?? []
+      children: entry.children?.map(toItem) ?? []
     }
   }
 
-  return await useStorefrontData(localizedKey('menu', handle), `#graphql
-    query GetNavigation($handle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      shop {
-        primaryDomain {
-          host
-        }
-      }
-      menu(handle: $handle) {
-        items {
-          ...MenuItemFields
-          items {
-            ...MenuItemFields
-            items {
-              ...MenuItemFields
-            }
-          }
-        }
-      }
-    }
-  `, {
-    variables: computed(() => ({ handle, ...localization.value })),
-    transform: data => data.menu?.items?.map(item => toItem(item, data.shop.primaryDomain.host)) ?? [],
-    cache: 'long'
-  })
+  return {
+    data: computed(() => menus.value?.[handle].map(toItem) ?? [])
+  }
 }

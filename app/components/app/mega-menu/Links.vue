@@ -1,6 +1,9 @@
 <script setup lang="ts">
+// The panel of a plain link with sub-items, which has no data to load, see `app/utils/mega-menu.ts`
 const props = defineProps<{
   item: MenuItem
+  /** Every item of the main menu, which every panel gets */
+  menu: MenuItem[]
 }>()
 
 const itemLink = useMenuItemLink()

@@ -8,24 +8,20 @@ const active = defineModel<string>('active', { default: '' })
 
 const route = useRoute()
 const itemLink = useMenuItemLink()
-const storefront = useStorefront()
-const { params: localization } = useLocalization()
+const market = useMarket()
 
 // Once the page is idle, the code and the data of every panel load, so a panel opens with its content instead of waiting
-// for Shopify. The header only shows the mega menu from the `lg` breakpoint
+// for the backend. The header only shows the mega menu from the `lg` breakpoint
 const idle = useWhenIdle()
 
 watch(idle, () => {
-  if (window.matchMedia('(min-width: 64rem)').matches) prefetchMegaMenu(storefront, props.items, localization.value)
+  if (window.matchMedia('(min-width: 64rem)').matches) prefetchMegaMenu(props.items, market.value)
 }, { once: true })
-
-// Collections, all products and blogs get a panel with their content, other links only when they have sub-items
-const hasPanel = (item: MenuItem) => item.kind !== 'link' || item.children.length > 0
 
 const navigation = computed(() => props.items.map((item, index) => {
   const value = `menu-${index}`
 
-  if (!hasPanel(item)) return { label: item.label, to: item.to, value, menu: item }
+  if (!hasMegaMenuPanel(item)) return { label: item.label, to: item.to, value, menu: item }
 
   // Hovering an item opens its panel and clicking it goes to its page, the collection list has none so it only opens its panel
   return {
@@ -160,27 +156,12 @@ watch(() => route.fullPath, () => {
     @click="onClick"
     @keydown.capture="onKeydownCapture"
   >
+    <!-- The item's path picks its panel, see `app/utils/mega-menu.ts` -->
     <template #panel-content="{ item }">
-      <LazyAppMegaMenuProducts
-        v-if="item.menu.kind === 'collection' || item.menu.kind === 'products'"
+      <component
+        :is="megaMenuPanels[item.menu.kind]"
         :item="item.menu"
         :menu="props.items"
-      />
-
-      <LazyAppMegaMenuCollections
-        v-else-if="item.menu.kind === 'collections'"
-        :item="item.menu"
-        :menu="props.items"
-      />
-
-      <LazyAppMegaMenuArticles
-        v-else-if="item.menu.kind === 'blog'"
-        :item="item.menu"
-      />
-
-      <LazyAppMegaMenuLinks
-        v-else
-        :item="item.menu"
       />
     </template>
   </UNavigationMenu>
