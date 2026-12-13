@@ -121,41 +121,46 @@ export default async function seedCatalog({ container }: { container: MedusaCont
     filters: { title: OPTIONS.map(option => option.title.en) }
   })
 
-  await createProductsWorkflow(container).run({
-    input: {
-      products: PRODUCTS.map(product => ({
-        title: product.title.en,
-        subtitle: product.subtitle.en,
-        description: product.description.en,
-        material: product.material.en,
-        handle: product.handle,
-        status: ProductStatus.PUBLISHED,
-        weight: product.weight,
-        shipping_profile_id: shippingProfile!.id,
-        sales_channels: [{ id: salesChannel.id }],
-        category_ids: [product.department, ...product.types].map(categoryId),
-        collection_id: collectionId(product.collection),
-        tag_ids: product.tags.map(tagId),
-        thumbnail: urls[product.images[0]!],
-        images: [...new Set([...product.images, ...Object.values(product.variantImages ?? {}).flat()])]
-          .map(file => ({ url: urls[file]! })),
-        options: Object.entries(product.options).map(([title, values]) => {
-          const option = options.find(option => option.title === title)!
-          return {
-            id: option.id,
-            value_ids: values.map(value => option.values.find(optionValue => optionValue.value === value)!.id)
-          }
-        }),
-        variants: combinations(product.options).map(variantOptions => ({
-          title: variantTitle(variantOptions),
-          sku: sku(product.handle, variantOptions),
-          options: variantOptions,
-          manage_inventory: true,
-          prices: Object.entries(product.prices).map(([currency_code, amount]) => ({ currency_code, amount }))
-        }))
-      }))
-    }
-  })
+  // One product at a time, last of the list first: each gets its own creation
+  // time, so "newest first" lists them in the order of src/lib/demo-catalog.ts
+  // and the date sort has a defined order
+  for (const product of [...PRODUCTS].reverse()) {
+    await createProductsWorkflow(container).run({
+      input: {
+        products: [{
+          title: product.title.en,
+          subtitle: product.subtitle.en,
+          description: product.description.en,
+          material: product.material.en,
+          handle: product.handle,
+          status: ProductStatus.PUBLISHED,
+          weight: product.weight,
+          shipping_profile_id: shippingProfile!.id,
+          sales_channels: [{ id: salesChannel.id }],
+          category_ids: [product.department, ...product.types].map(categoryId),
+          collection_id: collectionId(product.collection),
+          tag_ids: product.tags.map(tagId),
+          thumbnail: urls[product.images[0]!],
+          images: [...new Set([...product.images, ...Object.values(product.variantImages ?? {}).flat()])]
+            .map(file => ({ url: urls[file]! })),
+          options: Object.entries(product.options).map(([title, values]) => {
+            const option = options.find(option => option.title === title)!
+            return {
+              id: option.id,
+              value_ids: values.map(value => option.values.find(optionValue => optionValue.value === value)!.id)
+            }
+          }),
+          variants: combinations(product.options).map(variantOptions => ({
+            title: variantTitle(variantOptions),
+            sku: sku(product.handle, variantOptions),
+            options: variantOptions,
+            manage_inventory: true,
+            prices: Object.entries(product.prices).map(([currency_code, amount]) => ({ currency_code, amount }))
+          }))
+        }]
+      }
+    })
+  }
 
   const { data: products } = await query.graph({
     entity: 'product',
