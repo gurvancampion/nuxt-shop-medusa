@@ -1,3 +1,5 @@
+import { ASSISTANT_RATE_LIMIT } from './shared/utils/assistant'
+
 // Canonical, `hreflang`, `llms.txt` and the markdown version of each page need absolute URLs
 const siteUrl = process.env.NUXT_PUBLIC_SITE_URL
   || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : undefined)
@@ -49,15 +51,16 @@ export default defineNuxtConfig({
     assistant: {
       // A model of the AI Gateway, `NUXT_ASSISTANT_MODEL`
       model: 'anthropic/claude-haiku-5.5',
+      // The rate limit, see `shared/utils/assistant.ts`. An invalid value falls back to its default, with a warning.
       // Requests one visitor can send in each window, `NUXT_ASSISTANT_RATE_LIMIT`. A reply sends one per tool call, so
       // a question takes about 3 to 5
-      rateLimit: 30,
+      rateLimit: ASSISTANT_RATE_LIMIT.rateLimit,
       // The window, in seconds, `NUXT_ASSISTANT_RATE_LIMIT_WINDOW`
-      rateLimitWindow: 10 * 60,
+      rateLimitWindow: ASSISTANT_RATE_LIMIT.rateLimitWindow,
       // The reverse proxies in front of the server that append the visitor's address to `X-Forwarded-For`,
       // `NUXT_ASSISTANT_PROXY_HOPS`. With 0 the visitor is the connection's address, behind a proxy every visitor
       // would share one limit
-      proxyHops: 0
+      proxyHops: ASSISTANT_RATE_LIMIT.proxyHops
     },
 
     public: {
@@ -110,7 +113,9 @@ export default defineNuxtConfig({
   nitro: {
     storage: {
       // The assistant's rate limit counts each visitor's requests here. It keeps the 10,000 latest visitors in the
-      // server's memory, so a deployment with several instances mounts a shared driver like Redis instead
+      // server's memory, which bounds the memory it uses: past that many visitors in one window, the oldest counts are
+      // dropped and those visitors start again from zero. A deployment with several instances can mount a shared driver
+      // like Redis instead, where the limit is approximate under simultaneous requests, see `server/utils/assistant.ts`
       assistant: { driver: 'lru-cache', max: 10_000 }
     }
   },

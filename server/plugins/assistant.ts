@@ -4,6 +4,9 @@
 export default defineNitroPlugin((nitroApp) => {
   const enabled = isAssistantEnabled()
 
+  // Reads the rate limit's settings now, so an invalid one is reported when the server starts
+  if (enabled) getAssistantRateLimit()
+
   nitroApp.hooks.hook('request', (event) => {
     useRuntimeConfig(event).public.assistant.enabled = enabled
   })
