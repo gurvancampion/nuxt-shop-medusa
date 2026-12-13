@@ -4,11 +4,15 @@
 // deferred mode, backed by a Medusa cart. Query switches for the experiments:
 //   region=usd|eur|gbp         region of the cart (default usd)
 //   capture=automatic|manual|automatic_async|none   Elements `captureMethod`
-//   offset=<minor units>       added to the Elements amount before confirm, to test an amount mismatch
 //   session=<json>             `data` sent with the Stripe payment session
 //   noupdate=1                 never call elements.update (stale amount)
 //   nolines=1                  resolve address and rate changes without line items
-//   sort=1                     offer shipping rates cheapest first
+//   sort=0                     keep Medusa's order of shipping options (default: cheapest first)
+//   promo=<code>               promotion code put on the cart when it is created
+//   drift=1                    add one more of the item at confirm (a concurrent cart edit)
+//   noguard=1                  no amount guard at confirm, to record what Stripe does with a mismatch
+//   billing=1                  billingAddressRequired: true on the element
+//   hidden=1                   mount the element in a hidden area, shown once a wallet is reported
 //   slowclick=<ms>             resolve the click after this delay
 //   nolink=1                   hide Link, the only wallet on localhost
 //   wallets=always             ask for Apple Pay and Google Pay even where Stripe would hide them
@@ -20,7 +24,7 @@ definePageMeta({ layout: false })
 const config = useRuntimeConfig().public
 const route = useRoute()
 const lines = ref<string[]>([])
-const walletVisible = ref(true)
+const walletVisible = ref(useRoute().query.hidden !== '1')
 const state = reactive({ amount: 0, order: '' as string })
 
 const t0 = import.meta.client ? performance.now() : 0
@@ -71,7 +75,10 @@ onMounted(async () => {
     elements: () => elements,
     log,
     sessionData: q.session ? JSON.parse(String(q.session)) : undefined,
-    sortRatesByPrice: q.sort === '1',
+    sortRatesByPrice: q.sort !== '0',
+    promoCodes: q.promo ? [String(q.promo)] : undefined,
+    driftAtConfirm: q.drift === '1',
+    noGuard: q.noguard === '1',
     skipAmountUpdate: q.noupdate === '1',
     omitLineItems: q.nolines === '1',
     returnUrl: id => `${location.origin}/spike/wallet-return?cart_id=${id}`
@@ -82,14 +89,21 @@ onMounted(async () => {
     phoneNumberRequired: true,
     shippingAddressRequired: true,
     allowedShippingCountries: region.countries.map((c: any) => c.iso_2.toUpperCase()),
+    ...(q.billing === '1' ? { billingAddressRequired: true } : {}),
     ...(q.wallets === 'always' ? { paymentMethods: { applePay: 'always', googlePay: 'always' } } : {}),
     // nolink=1: no wallet at all on localhost, to see the area collapse
     ...(q.nolink === '1' ? { paymentMethods: { link: 'never' } } : {})
   } as any)
   ece.on('ready', (e) => {
-    log('ece ready', { availablePaymentMethods: e.availablePaymentMethods })
+    log('ece ready', { availablePaymentMethods: e.availablePaymentMethods, containerVisible: walletVisible.value })
     // No wallet: the area collapses
-    if (!e.availablePaymentMethods) walletVisible.value = false
+    if (q.hidden !== '1' && !e.availablePaymentMethods) walletVisible.value = false
+  })
+  // Stripe's current way to learn the available wallets; hidden=1 shows the area from it
+  ece.on('availablepaymentmethodschange', (e) => {
+    const available = Object.entries(e.paymentMethods ?? {}).filter(([, m]) => m?.available).map(([k]) => k)
+    log('ece availablepaymentmethodschange', { paymentMethods: e.paymentMethods, available, containerVisible: walletVisible.value })
+    if (q.hidden === '1') walletVisible.value = available.length > 0
   })
   ece.on('loaderror', e => log('ece loaderror', e.error))
   // slowclick=<ms> delays the resolve, to see what Stripe does past its one-second limit
@@ -97,11 +111,6 @@ onMounted(async () => {
   ece.on('shippingaddresschange', e => flow.onShippingAddressChange(e))
   ece.on('shippingratechange', e => flow.onShippingRateChange(e))
   ece.on('confirm', async (e) => {
-    if (q.offset) {
-      const amount = Math.round(unitPrice * 100) + Number(q.offset)
-      const r = await elements.update({ amount }) as any
-      log(`offset: elements.update amount=${amount} in the confirm handler`, r?.error ? { error: r.error } : undefined)
-    }
     const r = await flow.onConfirm(e)
     if (r.ok) state.order = r.order.id
   })

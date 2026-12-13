@@ -1,19 +1,19 @@
 {
-  "query": "offset=100",
+  "query": "promo=SPIKE10",
   "log": [
     {
-      "t": 24,
+      "t": 22,
       "step": "product",
       "detail": {
         "title": "Oxford Shirt",
         "variant": "XS / White",
         "unitPrice": 59,
         "currency": "usd",
-        "region": "reg_01M9Q73TEEE36RVX5JBZ15PGK3"
+        "region": "reg_01M9QNDGCJ6BQR028J4G4S4PY0"
       }
     },
     {
-      "t": 127,
+      "t": 160,
       "step": "stripe.elements (deferred, no client secret)",
       "detail": {
         "mode": "payment",
@@ -23,7 +23,37 @@
       }
     },
     {
-      "t": 944,
+      "t": 988,
+      "step": "ece availablepaymentmethodschange",
+      "detail": {
+        "paymentMethods": {
+          "amazonPay": {
+            "available": false
+          },
+          "applePay": {
+            "available": false
+          },
+          "googlePay": {
+            "available": false
+          },
+          "klarna": {
+            "available": false
+          },
+          "link": {
+            "available": true
+          },
+          "paypal": {
+            "available": false
+          }
+        },
+        "available": [
+          "link"
+        ],
+        "containerVisible": true
+      }
+    },
+    {
+      "t": 990,
       "step": "ece ready",
       "detail": {
         "availablePaymentMethods": {
@@ -33,31 +63,35 @@
           "klarna": false,
           "link": true,
           "paypal": false
-        }
+        },
+        "containerVisible": true
       }
     },
     {
-      "t": 1520,
+      "t": 1594,
       "step": "click resolved in 0.1 ms, cart creation started",
       "detail": {
         "expressPaymentType": "link"
       }
     },
     {
-      "t": 1584,
-      "step": "medusa POST /store/carts -> 200 (64 ms)",
+      "t": 1689,
+      "step": "medusa POST /store/carts -> 200 (95 ms)",
       "detail": {
-        "region_id": "reg_01M9Q73TEEE36RVX5JBZ15PGK3",
+        "region_id": "reg_01M9QNDGCJ6BQR028J4G4S4PY0",
         "items": [
           {
-            "variant_id": "variant_01M9Q73TPHPZ6VRAXK6ZEG4XKV",
+            "variant_id": "variant_01M9QNDGKKMDJ3PGMKPWDX8RGD",
             "quantity": 1
           }
+        ],
+        "promo_codes": [
+          "SPIKE10"
         ]
       }
     },
     {
-      "t": 8793,
+      "t": 8869,
       "step": "shippingaddresschange",
       "detail": {
         "name": "",
@@ -70,12 +104,12 @@
       }
     },
     {
-      "t": 8794,
+      "t": 8870,
       "step": "cart ready after 1 ms in the address handler"
     },
     {
-      "t": 8870,
-      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1 -> 200 (76 ms)",
+      "t": 8969,
+      "step": "medusa POST /store/carts/cart_01M9QNW2M1FJB7DWXJZ6SS4Z91 -> 200 (99 ms)",
       "detail": {
         "shipping_address": {
           "country_code": "us",
@@ -86,50 +120,50 @@
       }
     },
     {
-      "t": 8897,
-      "step": "medusa GET /store/shipping-options -> 200 (26 ms)"
+      "t": 8993,
+      "step": "medusa GET /store/shipping-options -> 200 (24 ms)"
     },
     {
-      "t": 9013,
-      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1/shipping-methods -> 200 (116 ms)",
+      "t": 9128,
+      "step": "medusa POST /store/carts/cart_01M9QNW2M1FJB7DWXJZ6SS4Z91/shipping-methods -> 200 (135 ms)",
       "detail": {
-        "option_id": "so_01M9Q73TGYASDG6DTQMPX9VAZN"
+        "option_id": "so_01M9QNDGEN63PFRVY5R0K75FB5"
       }
     },
     {
-      "t": 9378,
-      "step": "elements.update amount=7400"
+      "t": 9509,
+      "step": "elements.update amount=6289"
     },
     {
-      "t": 9379,
-      "step": "shippingaddresschange resolved after 586 ms",
+      "t": 9510,
+      "step": "shippingaddresschange resolved after 640 ms",
       "detail": {
         "shippingRates": [
           {
-            "id": "so_01M9Q73TGYASDG6DTQMPX9VAZN",
-            "displayName": "Express Shipping",
-            "amount": 1500
-          },
-          {
-            "id": "so_01M9Q73TGYBAT6TAVC7H55F01P",
+            "id": "so_01M9QNDGEN63PFRVY5R0K75FB5",
             "displayName": "Standard Shipping",
             "amount": 500
+          },
+          {
+            "id": "so_01M9QNDGENG28MCE5TPEP6MK38",
+            "displayName": "Express Shipping",
+            "amount": 1500
           }
         ],
         "lineItems": [
           {
             "name": "Oxford Shirt (XS / White) x 1",
-            "amount": 5900
+            "amount": 5748
           },
           {
-            "name": "Shipping: Express Shipping",
-            "amount": 1500
+            "name": "Shipping: Standard Shipping",
+            "amount": 541
           }
         ]
       }
     },
     {
-      "t": 34562,
+      "t": 42368,
       "step": "confirm",
       "detail": {
         "expressPaymentType": "link",
@@ -152,19 +186,23 @@
           }
         },
         "shippingRate": {
-          "id": "so_01M9Q73TGYASDG6DTQMPX9VAZN",
-          "amount": 1500,
-          "displayName": "Express Shipping"
+          "id": "so_01M9QNDGEN63PFRVY5R0K75FB5",
+          "amount": 500,
+          "displayName": "Standard Shipping"
+        },
+        "applied": {
+          "amount": 6289,
+          "currency": "usd"
         }
       }
     },
     {
-      "t": 34568,
-      "step": "elements.submit after 6 ms"
+      "t": 42373,
+      "step": "elements.submit after 5 ms"
     },
     {
-      "t": 34663,
-      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1 -> 200 (95 ms)",
+      "t": 42487,
+      "step": "medusa POST /store/carts/cart_01M9QNW2M1FJB7DWXJZ6SS4Z91 -> 200 (114 ms)",
       "detail": {
         "email": "spike23-1797149821@example.com",
         "shipping_address": {
@@ -192,39 +230,40 @@
       }
     },
     {
-      "t": 34663,
-      "step": "cart before the session: total=74 (7400 minor)",
+      "t": 42487,
+      "step": "cart before the session: total=62.89325 (6289 minor)",
       "detail": {
         "shipping_methods": [
           {
-            "shipping_option_id": "so_01M9Q73TGYASDG6DTQMPX9VAZN",
-            "amount": 15,
-            "name": "Express Shipping",
-            "id": "casm_01M9Q8BRD7JWZ8ZHWTNG2X4BY6"
+            "shipping_option_id": "so_01M9QNDGEN63PFRVY5R0K75FB5",
+            "amount": 5,
+            "name": "Standard Shipping",
+            "total": 5.4125,
+            "id": "casm_01M9QNW9VJN8PJEDBS1ZD7K4ZZ"
           }
         ]
       }
     },
     {
-      "t": 34678,
-      "step": "medusa POST /store/payment-collections -> 200 (15 ms)",
+      "t": 42506,
+      "step": "medusa POST /store/payment-collections -> 200 (19 ms)",
       "detail": {
-        "cart_id": "cart_01M9Q8BH6A5YN6VDTPA33MP0A1"
+        "cart_id": "cart_01M9QNW2M1FJB7DWXJZ6SS4Z91"
       }
     },
     {
-      "t": 34983,
-      "step": "medusa POST /store/payment-collections/pay_col_01M9Q8CHHJDCM0BRS2C1FYQ7FW/payment-sessions -> 200 (305 ms)",
+      "t": 42831,
+      "step": "medusa POST /store/payment-collections/pay_col_01M9QNXAHCS16DCKYJQRHF4QX3/payment-sessions -> 200 (325 ms)",
       "detail": {
         "provider_id": "pp_stripe_stripe"
       }
     },
     {
-      "t": 34983,
+      "t": 42831,
       "step": "payment intent created by Medusa",
       "detail": {
         "id": "pi_<redacted>",
-        "amount": 7400,
+        "amount": 6289,
         "currency": "usd",
         "capture_method": "automatic",
         "automatic_payment_methods": {
@@ -244,11 +283,11 @@
       }
     },
     {
-      "t": 37291,
-      "step": "confirmPayment: succeeded after 2730 ms",
+      "t": 44846,
+      "step": "confirmPayment: succeeded after 2478 ms",
       "detail": {
         "capture_method": "automatic",
-        "amount": 7400,
+        "amount": 6289,
         "payment_method_types": [
           "card",
           "link",
@@ -257,12 +296,12 @@
       }
     },
     {
-      "t": 37686,
-      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1/complete -> 200 (394 ms)"
+      "t": 45245,
+      "step": "medusa POST /store/carts/cart_01M9QNW2M1FJB7DWXJZ6SS4Z91/complete -> 200 (398 ms)"
     },
     {
-      "t": 37686,
-      "step": "ORDER 6 order_01M9Q8CM4PXJTDV5XT3E3MJWCM total=74 after 3125 ms"
+      "t": 45245,
+      "step": "ORDER 3 order_01M9QNXCW4GE6J2XGV6K1TRHFX total=62.89325 after 2877 ms"
     }
   ],
   "console": []

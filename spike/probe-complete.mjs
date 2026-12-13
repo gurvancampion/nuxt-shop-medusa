@@ -38,24 +38,43 @@ async function cartWithSession() {
   return { cart, pi: session.data.id }
 }
 
+const fmt = r => `${r.status} ${JSON.stringify(r.json?.type === 'order' ? { type: 'order', order: r.json.order.id } : r.json?.type === 'cart' ? { type: 'cart', error: r.json.error } : r.json)}`
+const sessionsOf = async id => (await store('GET', `/store/carts/${id}?fields=payment_collection.payment_sessions.status,completed_at`)).json.cart
+
+// `prepare`: one cart with a pending Stripe session, printed for a manual completion
+if (process.argv[2] === 'prepare') {
+  const { cart } = await cartWithSession()
+  console.log(cart.id)
+  process.exit(0)
+}
+
 const cases = [
   ['not confirmed (requires_payment_method)', null],
   ['declined card (pm_card_chargeDeclined)', 'pm_card_chargeDeclined'],
   ['3DS required (pm_card_authenticationRequired)', 'pm_card_authenticationRequired'],
-  ['succeeded (pm_card_visa)', 'pm_card_visa']
+  ['canceled on Stripe', 'cancel'],
+  ['succeeded (pm_card_visa), then two completes in parallel', 'pm_card_visa']
 ]
 for (const [label, pm] of cases) {
   const { cart, pi } = await cartWithSession()
   let status = 'requires_payment_method'
-  if (pm) {
+  if (pm === 'cancel') {
+    status = (await stripe(`/payment_intents/${pi}/cancel`, {})).status
+  } else if (pm) {
     const r = await stripe(`/payment_intents/${pi}/confirm`, { payment_method: pm, return_url: 'http://localhost:3023/spike/wallet-return' })
     status = r.status ?? `error: ${r.error?.code} (${r.error?.payment_intent?.status})`
   }
-  const done = await store('POST', `/store/carts/${cart.id}/complete`)
-  const sessions = (await store('GET', `/store/carts/${cart.id}?fields=payment_collection.payment_sessions.status,completed_at`)).json.cart
-  console.log(`\n## ${label}\nStripe intent after confirm: ${status}\nPOST /store/carts/:id/complete -> ${done.status} ${JSON.stringify(done.json?.type === 'order' ? { type: 'order', order: done.json.order.id } : done.json?.type === 'cart' ? { type: 'cart', error: done.json.error } : done.json)}\ncart after: completed_at=${sessions.completed_at} sessions=${JSON.stringify(sessions.payment_collection?.payment_sessions?.map(s => s.status))}`)
-  if (done.json?.type === 'order') {
-    const again = await store('POST', `/store/carts/${cart.id}/complete`)
-    console.log(`complete again -> ${again.status} ${again.json?.type ?? JSON.stringify(again.json)}`)
+  console.log(`\n## ${label}\nStripe intent: ${status}`)
+  if (pm === 'pm_card_visa') {
+    const t = Date.now()
+    const both = await Promise.all([0, 1].map(async () => { const r = await store('POST', `/store/carts/${cart.id}/complete`); return `${fmt(r)} after ${Date.now() - t} ms` }))
+    both.forEach((r, i) => console.log(`complete #${i + 1} (parallel) -> ${r}`))
+  } else {
+    console.log(`complete -> ${fmt(await store('POST', `/store/carts/${cart.id}/complete`))}`)
   }
+  const after = await sessionsOf(cart.id)
+  console.log(`cart after: completed_at=${after.completed_at} sessions=${JSON.stringify(after.payment_collection?.payment_sessions?.map(s => s.status))}`)
+  const again = await store('POST', `/store/carts/${cart.id}/complete`)
+  const after2 = await sessionsOf(cart.id)
+  console.log(`complete again -> ${fmt(again)}; sessions=${JSON.stringify(after2.payment_collection?.payment_sessions?.map(s => s.status))}`)
 }

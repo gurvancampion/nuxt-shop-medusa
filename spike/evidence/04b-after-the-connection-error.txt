@@ -1,0 +1,26 @@
+What happened after the `api_connection_error` recorded in 04-confirm-connection-error-webhook-completes.json
+(cart cart_01M9Q7TQ2V0VE285BPED4Y795E, session payses_01M9Q7VFDKXSAADVGT2Y3Q4QPR, intent pi_<redacted>).
+
+1. Stripe, read again from the API afterwards (test mode, read-only):
+   intent: {"status":"succeeded","amount":6400,"amount_received":6400,"currency":"usd","capture_method":"automatic",
+            "created":"2026-12-13T08:21:04.000Z","metadata_session_id":"payses_01M9Q7VFDKXSAADVGT2Y3Q4QPR","last_payment_error":null}
+   events for that intent:
+   2026-12-13T08:21:04Z payment_intent.created
+   2026-12-13T08:21:06Z charge.succeeded
+   2026-12-13T08:21:06Z payment_intent.succeeded
+
+2. Medusa, TRANSCRIBED from the console of the first session (the database of that stack has since been
+   deleted, so this part cannot be re-read):
+   GET /store/carts/cart_01M9Q7TQ2V0VE285BPED4Y795E ->
+   {"cart":{"id":"cart_01M9Q7TQ2V0VE285BPED4Y795E","completed_at":"2026-12-13T08:21:12.631Z",
+    "payment_collection":{"status":"completed","payment_sessions":[{"status":"authorized"}]}}}
+   Medusa log:
+   08:21:04.688Z POST /hooks/payment/stripe_stripe 200 (Stripe/1.0 webhooks)
+   08:21:07.146Z POST /hooks/payment/stripe_stripe 200
+   08:21:09 Processing payment.webhook_received (priority: 100) which has 1 subscribers
+   08:21:12 Processing payment.webhook_received (priority: 100) which has 1 subscribers
+
+So the browser was told the payment failed (`paymentFailed` was called, the sheet said "Payment failed"),
+while Stripe had charged it at 08:21:06 and the `payment_intent.succeeded` webhook completed the cart at
+08:21:12, about 6 s later. The admin order list of that stack (also transcribed) had it as order 2:
+"2 64 usd captured us Standard Shipping", the only 64 USD order with Standard Shipping at that point.

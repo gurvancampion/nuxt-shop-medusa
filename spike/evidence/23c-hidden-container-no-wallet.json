@@ -1,0 +1,65 @@
+{
+  "buttons": [],
+  "frames": [
+    "http://localhost:3023/spike/wallet",
+    "https://js.stripe.com/v3/controller-with-preconnect-c1445cf4d5346d488b1934f01880553c.html",
+    "https://js.stripe.com/v3/elements-inner-accessory-target-67afc51b96af6e4419a3918741f62eec.html",
+    "https://js.stripe.com/v3/elements-inner-easel-ef973b256bf9292e651ca18762a01f81.html",
+    "https://js.stripe.com/v3/universal-link-modal-inner-ce163c6d13c42bd2ab16c41ffea02220.html",
+    "https://js.stripe.com/v3/hcaptcha-invisible-f8d281cca238a4d87cefe23ff12e443d.html",
+    "https://b.stripecdn.com/stripethirdparty-srv/assets/v38.5/HCaptchaInvisible.html",
+    "https://js.stripe.com/v3/google-maps-inner-590a498e02956fada627e23f87fdeb0b.html",
+    "https://newassets.hcaptcha.com/captcha/v1/4b876d4e4a6dba58210a37155e1f3e044a16d03c/static/hcaptcha.html",
+    "https://newassets.hcaptcha.com/captcha/v1/4b876d4e4a6dba58210a37155e1f3e044a16d03c/static/hcaptcha.html",
+    "https://js.stripe.com/v3/m-outer-0edadf75b42c6ef7240c043f3272f3f9.html",
+    "https://b.stripecdn.com/stripethirdparty-srv/assets/v38.5/GoogleMaps.html",
+    "https://m.stripe.network/inner.html"
+  ],
+  "log": [
+    {
+      "t": 24,
+      "step": "product",
+      "detail": {
+        "title": "Oxford Shirt",
+        "variant": "XS / White",
+        "unitPrice": 59,
+        "currency": "usd",
+        "region": "reg_01M9QNDGCJ6BQR028J4G4S4PY0"
+      }
+    },
+    {
+      "t": 84,
+      "step": "stripe.elements (deferred, no client secret)",
+      "detail": {
+        "mode": "payment",
+        "amount": 5900,
+        "currency": "usd",
+        "captureMethod": "automatic"
+      }
+    },
+    {
+      "t": 883,
+      "step": "ece availablepaymentmethodschange",
+      "detail": {
+        "available": [],
+        "containerVisible": false
+      }
+    },
+    {
+      "t": 886,
+      "step": "ece ready",
+      "detail": {
+        "containerVisible": false
+      }
+    }
+  ],
+  "console": [
+    "debug: [vite] connecting...",
+    "debug: [vite] connected.",
+    "info: <Suspense> is an experimental feature and its API will likely change.",
+    "warning: You may test your Stripe.js integration over HTTP. However, live Stripe.js integrations must use HTTPS.",
+    "warning: [Stripe.js] You have not registered or verified the domain, so the following payment methods are not enabled in the Express Checkout Element: \n\n- apple_pay\n\nPlease follow https://stripe.com/docs/payments/payment-methods/pmd-registration to register and verify the domain.",
+    "warning: [Stripe.js] You are testing over HTTP, so Apple Pay will not appear. You must use HTTPS in order to use Apple Pay.",
+    "warning: [Stripe.js] You are testing over HTTP, so Google Pay will not appear. You must use HTTPS in order to use Google Pay."
+  ]
+}

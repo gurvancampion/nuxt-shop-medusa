@@ -1,0 +1,33 @@
+
+## one item, no promotion
+cart {"total":200.2625,"subtotal":185,"tax_total":15.2625,"discount_total":0,"discount_subtotal":0,"discount_tax_total":0,"item_total":194.85,"item_subtotal":180,"item_tax_total":14.85,"shipping_total":5.4125,"shipping_subtotal":5,"shipping_tax_total":0.4125,"shipping_discount_total":0,"credit_line_total":0,"currency_code":"usd","promotions":[]}
+items [{"quantity":1,"unit_price":180,"subtotal":180,"total":194.85,"tax_total":14.85,"discount_total":0}]
+shipping_methods [{"name":"Standard Shipping","amount":5,"subtotal":5,"total":5.4125,"tax_total":0.4125,"discount_total":0}]
+cart.total = 200.2625 (20026 minor)
+EQUAL  item_total + shipping_total - credit_line_total = 200.2625
+EQUAL  sum(items.total) + sum(shipping_methods.total) - credit_line_total = 200.2625
+EQUAL  subtotal + tax_total - discount_subtotal - credit_line_total = 200.2625
+DIFFERS spike v1: sum(items.subtotal) + shipping_total + tax_total - discount_total = 200.67499999999998
+minor units: per-line sum 20026 vs total 20026 -> line items can be sent
+
+## one item, SPIKE10
+cart {"total":180.7775,"subtotal":185,"tax_total":13.7775,"discount_total":19.485,"discount_subtotal":18,"discount_tax_total":1.485,"item_total":175.365,"item_subtotal":180,"item_tax_total":13.365,"shipping_total":5.4125,"shipping_subtotal":5,"shipping_tax_total":0.4125,"shipping_discount_total":0,"credit_line_total":0,"currency_code":"usd","promotions":["SPIKE10"]}
+items [{"quantity":1,"unit_price":180,"subtotal":180,"total":175.365,"tax_total":13.365,"discount_total":19.485}]
+shipping_methods [{"name":"Standard Shipping","amount":5,"subtotal":5,"total":5.4125,"tax_total":0.4125,"discount_total":0}]
+cart.total = 180.7775 (18078 minor)
+EQUAL  item_total + shipping_total - credit_line_total = 180.7775
+EQUAL  sum(items.total) + sum(shipping_methods.total) - credit_line_total = 180.7775
+EQUAL  subtotal + tax_total - discount_subtotal - credit_line_total = 180.7775
+DIFFERS spike v1: sum(items.subtotal) + shipping_total + tax_total - discount_total = 179.70499999999998
+minor units: per-line sum 18078 vs total 18078 -> line items can be sent
+
+## three lines, SPIKE10
+cart {"total":312.30125,"subtotal":320,"tax_total":23.80125,"discount_total":34.09875,"discount_subtotal":31.5,"discount_tax_total":2.59875,"item_total":306.88875,"item_subtotal":315,"item_tax_total":23.38875,"shipping_total":5.4125,"shipping_subtotal":5,"shipping_tax_total":0.4125,"shipping_discount_total":0,"credit_line_total":0,"currency_code":"usd","promotions":["SPIKE10"]}
+items [{"quantity":1,"unit_price":180,"subtotal":180,"total":175.365,"tax_total":13.365,"discount_total":19.485},{"quantity":3,"unit_price":39,"subtotal":117,"total":113.98725,"tax_total":8.68725,"discount_total":12.66525},{"quantity":1,"unit_price":18,"subtotal":18,"total":17.5365,"tax_total":1.3365,"discount_total":1.9485}]
+shipping_methods [{"name":"Standard Shipping","amount":5,"subtotal":5,"total":5.4125,"tax_total":0.4125,"discount_total":0}]
+cart.total = 312.30125 (31230 minor)
+EQUAL  item_total + shipping_total - credit_line_total = 312.30125000000004
+EQUAL  sum(items.total) + sum(shipping_methods.total) - credit_line_total = 312.30125000000004
+EQUAL  subtotal + tax_total - discount_subtotal - credit_line_total = 312.30125
+DIFFERS spike v1: sum(items.subtotal) + shipping_total + tax_total - discount_total = 310.115
+minor units: per-line sum 31231 vs total 31230 -> MISMATCH: omit line items

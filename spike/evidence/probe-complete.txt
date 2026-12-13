@@ -1,21 +1,40 @@
 
 ## not confirmed (requires_payment_method)
-Stripe intent after confirm: requires_payment_method
-POST /store/carts/:id/complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9Q8RG2ACQ1Y9JW4FEV7AKBV was not authorized with the provider."}
+Stripe intent: requires_payment_method
+complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9QNYGEHEY083VW0307QAVMG was not authorized with the provider."}
 cart after: completed_at=null sessions=["pending"]
+complete again -> 400 {"type":"not_allowed","message":"Session: payses_01M9QNYGEHEY083VW0307QAVMG was not authorized with the provider."}; sessions=["pending"]
 
 ## declined card (pm_card_chargeDeclined)
-Stripe intent after confirm: error: card_declined (requires_payment_method)
-POST /store/carts/:id/complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9Q8RH26RPHGHVH3VCTEAW6S was not authorized with the provider."}
+Stripe intent: error: card_declined (requires_payment_method)
+complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9QNYHNTW4KRX6A22W4TT8RE was not authorized with the provider."}
 cart after: completed_at=null sessions=["error"]
+complete again -> 400 {"type":"invalid_data","message":"Payment sessions are required to complete cart"}; sessions=["error"]
 
 ## 3DS required (pm_card_authenticationRequired)
-Stripe intent after confirm: requires_action
-POST /store/carts/:id/complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9Q8RJY2R6E881KKH1TJKKX8 was not authorized with the provider."}
+Stripe intent: requires_action
+complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9QNYKKFAEHKR7449JP2B8EN was not authorized with the provider."}
 cart after: completed_at=null sessions=["requires_more"]
+complete again -> 400 {"type":"not_allowed","message":"Session: payses_01M9QNYKKFAEHKR7449JP2B8EN was not authorized with the provider."}; sessions=["requires_more"]
 
-## succeeded (pm_card_visa)
-Stripe intent after confirm: succeeded
-POST /store/carts/:id/complete -> 200 {"type":"order","order":"order_01M9Q8RP2018XWYPJCDK7A9PVP"}
-cart after: completed_at=2026-12-13T08:37:01.136Z sessions=["authorized"]
-complete again -> 200 order
+## canceled on Stripe
+Stripe intent: canceled
+complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9QNYNH3VRPHKRAM2PHKHGK7 was not authorized with the provider."}
+cart after: completed_at=null sessions=["canceled"]
+complete again -> 400 {"type":"invalid_data","message":"Payment sessions are required to complete cart"}; sessions=["canceled"]
+
+## succeeded (pm_card_visa), then two completes in parallel
+Stripe intent: succeeded
+complete #1 (parallel) -> 200 {"type":"order","order":"order_01M9QNYREPECH90JHBP11MKQ81"} after 665 ms
+complete #2 (parallel) -> 200 {"type":"order","order":"order_01M9QNYREPECH90JHBP11MKQ81"} after 369 ms
+cart after: completed_at=2026-12-13T12:27:31.684Z sessions=["authorized"]
+complete again -> 200 {"type":"order","order":"order_01M9QNYREPECH90JHBP11MKQ81"}; sessions=["authorized"]
+
+## Stripe unreachable from Medusa while completing (pending session)
+Setup: a cart with a pending Stripe session created normally (`probe-complete.mjs prepare`), then the
+Medusa container restarted with `extra_hosts: api.stripe.com:127.0.0.1` (a first try that edited
+/etc/hosts in the running container had no effect: the open keep-alive connection to Stripe was reused).
+complete -> 200 {"type":"cart","error":{"message":"Payment authorization failed","name":"Error","type":"payment_authorization_error"}} after 1232 ms
+cart after: completed_at=null sessions=["pending"]
+Medusa log: Error was thrown trying to authorize payment session - payses_01M9QNZR6KYHXZVNDZCYWWJGAC - Error: An error occurred with our connection to Stripe. Request was retried 2 times.
+The container was restarted again without the override afterwards.

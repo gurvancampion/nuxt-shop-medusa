@@ -25,9 +25,9 @@ page.on('popup', p => consoleLines.push(`popup opened: ${p.url()}`))
 context.on('page', p => consoleLines.push(`new page: ${p.url()}`))
 
 await page.goto(`${base}/spike/wallet?${query}`)
-await page.waitForFunction(() => (window.__spikeLog ?? []).some(l => l.step.startsWith('ece ready') || l.step.startsWith('ece loaderror')), null, { timeout: 60000 })
+await page.waitForFunction(() => (window.__spikeLog ?? []).some(l => /^ece (ready|availablepaymentmethodschange|loaderror)/.test(l.step)), null, { timeout: 60000 })
   .catch(() => consoleLines.push('ece never became ready'))
-await page.waitForTimeout(1500)
+await page.waitForTimeout(Number(process.env.SETTLE ?? 1500))
 
 const frames = page.frames().map(f => f.url().split('?')[0].split('#')[0])
 let result = {}
