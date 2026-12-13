@@ -1,6 +1,6 @@
 # Demo backend
 
-A stock [Medusa](https://medusajs.com) v2.23.2 application with a seeded demo catalog, for trying the storefront locally without any account. It has no custom API route and no custom module.
+A stock [Medusa](https://medusajs.com) v2.23.2 application with a seeded demo catalog, for trying the storefront locally without any account. It has no custom API route and no custom module: beyond the seed, it only adds the product search index the storefront reads through `POST /store/search`.
 
 > [!WARNING]
 > The demo seed is for local demos only. Never run it, or this application's migrations, against a production database, and never reuse the demo secrets and credentials below.
@@ -15,7 +15,7 @@ From the repository root, with Docker:
 docker compose up -d --wait
 ```
 
-This starts PostgreSQL, Redis and Medusa, which runs its production build. The first start migrates the database and seeds the demo data, then the stack reports healthy. Later starts reuse the data and seed nothing.
+This starts PostgreSQL, Redis and Medusa, which runs its production build. The first start migrates the database, seeds the demo data and fills the product search index, then the stack reports healthy. Later starts reuse the data, seed nothing and only check that the index is filled.
 
 | What | Where |
 |---|---|
@@ -40,6 +40,8 @@ docker compose up -d --wait
 ```
 
 Starting again without `down -v` stops at once with the same advice, without creating or uploading anything.
+
+If seeding went through and only filling the search index failed, the log says so instead and the data is intact: start again without `down -v`, and the index is filled from where it stopped.
 
 ### Ports and origins
 
@@ -80,6 +82,31 @@ Banner images are in the `image` (landscape) and `portrait_image` keys of a coll
 
 Ask for French text with the `x-medusa-locale: fr-FR` header or the `locale=fr-FR` query parameter.
 
+## Product search index
+
+The storefront lists, filters and searches products through Medusa's Search Module, with `POST /store/search`. The index is declared in `src/search/product.ts`, and `src/api/middlewares.ts` opens the route to it and to no other index (any other index name answers 404). Medusa narrows every query to published products of the publishable key's sales channels.
+
+The field names are what the storefront queries, and the route answers 400 for a field the index does not declare. `<currency>` is a lower-case currency code like `eur`, `<locale>` a store locale in lower case with an underscore like `fr_fr`:
+
+| Field | Holds | Used for |
+|---|---|---|
+| `id` | The product id, the only field a hit returns | The hits |
+| `status`, `sales_channel_ids` | Status, sales channel ids | Medusa's own scoping of the route |
+| `title`, `description` | Source text; `title` is sortable | Free-text search, title sort |
+| `title_<locale>`, `description_<locale>` | The text in each store locale | Free-text search |
+| `created_at` | Creation date, sortable | Date sort |
+| `category_ids`, `tag_ids` | Category and tag ids, with value facets | Page scope (department, type), filters |
+| `collection_id` | Collection id | Page scope |
+| `option_values`, `option_values_<locale>` | `<option title>:<value>` for each value the product offers, like `Size:M` or `Taille:M`, with value facets | Option filters |
+| `min_price_<currency>`, `max_price_<currency>` | Lowest and highest variant price, sortable, with a stats facet | Price range, price sort, price bounds |
+| `on_sale_<currency>` | Whether a variant costs less than its original price, with a value facet (`"true"`, `"false"`) | On-sale filter |
+
+The currencies and locales are listed in `src/lib/search-index.ts` and match the demo store. A store that adds a region currency or a locale adds it there; the index is rebuilt on the next start, and each start logs a warning while a region currency or store locale is missing from it. Prices are per currency, sale price lists included, without a region's price rules or taxes.
+
+`db:migrate` creates the index and Medusa would fill it in the background once the server runs. The demo stack fills it before writing the publishable key instead (`src/scripts/fill-search-indexes.ts`), so the storefront never queries an empty index; a later start finds it filled and does nothing. From then on, product, variant, option, tag and category changes, translations and price list changes update the index as they happen. A price list that starts or ends on a date changes no record, so the index keeps the old price until the product changes again or the index is rebuilt (in the admin under Settings, Search).
+
+The PostgreSQL search provider uses one text search language (English) for every field, so French text is matched without French stemming. Category, collection and tag names are not searchable; the storefront labels categories and tags from the Store API.
+
 ## How the seed works
 
 The seed is the set of scripts in `src/migration-scripts`. `medusa db:migrate` runs every script there that has not run yet, once, in name order, after the database migrations, and records it in the `script_migrations` table. That is why a second start seeds nothing.
@@ -100,6 +127,7 @@ You need Node.js 22.22 or later (`.node-version` pins the version the image uses
 pnpm install
 cp .env.example .env   # then adjust DATABASE_URL and REDIS_URL
 pnpm medusa db:migrate  # migrates and seeds
+pnpm medusa exec ./src/scripts/fill-search-indexes.ts  # fills the product search index
 pnpm medusa exec ./src/scripts/write-storefront-env.ts  # writes .demo/storefront.env
 pnpm dev
 ```
