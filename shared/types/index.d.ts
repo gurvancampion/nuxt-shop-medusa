@@ -1,5 +1,5 @@
 import type { Market } from './market'
-import type { MedusaClient } from '../utils/medusa'
+import type { CatalogClient, MedusaClient } from '../utils/medusa'
 import type { CustomerTokenStorage } from '../utils/customer-token'
 
 declare module 'nuxt/schema' {
@@ -29,6 +29,8 @@ declare module 'h3' {
     market?: Market
     /** The request's Medusa client, see `server/utils/medusa.ts` */
     medusa?: MedusaClient
+    /** The request's catalog client, without the customer, see `server/utils/medusa.ts` */
+    catalog?: CatalogClient
     /** The customer's token, kept in the token cookie, see `server/utils/customer-token.ts` */
     customerToken?: CustomerTokenStorage
   }

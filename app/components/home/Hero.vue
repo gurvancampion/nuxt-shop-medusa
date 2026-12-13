@@ -23,12 +23,21 @@ const carousel = useTemplateRef('carousel')
 // Each slide fills the viewport below the header
 const boxes: CoverBox[] = [{ width: '100vw', height: '(100vh - 3.75rem)' }]
 
-// The other slides' images load once the page is idle, after the first one. They aren't lazy, which left the slides
-// further along without their image until the carousel reached them
-const idle = useWhenIdle()
-
 const selected = ref(0)
 const multiple = computed(() => props.slides.length > 1)
+
+// Only the first slide's image loads with the page, with priority. The slides are stacked in place, so the browser's
+// lazy loading would fetch every hidden one at once: instead each slide's image is added once the page is idle and the
+// slide is the next one, so it has loaded by the time the carousel fades to it. A slide reached by its dot first loads
+// then, over the hero's background, at the same size: nothing moves. An image once added stays
+const idle = useWhenIdle()
+const loaded = ref(new Set([0]))
+
+watch([idle, selected], () => {
+  if (!idle.value) return
+
+  loaded.value = new Set([...loaded.value, selected.value, (selected.value + 1) % props.slides.length])
+}, { immediate: true })
 
 // Auto-advance only starts on the client, once we know the visitor doesn't prefer reduced motion
 const reducedMotion = ref(true)
@@ -100,12 +109,12 @@ const onFocusOut = (event: FocusEvent) => {
       class="relative isolate flex h-full flex-col items-center overflow-hidden px-6 pt-16 pb-26 text-center"
     >
       <HomeCoverImage
-        v-if="slide.image && (index === 0 || idle)"
+        v-if="slide.image && loaded.has(index)"
         :image="slide.image"
         :portrait-image="slide.portraitImage"
         :boxes="boxes"
         :preload="index === 0"
-        :fetchpriority="index === 0 ? 'high' : undefined"
+        :fetchpriority="index === 0 ? 'high' : 'low'"
         class="absolute inset-0 -z-10 size-full object-cover transition-transform duration-6000 ease-out motion-reduce:transition-none"
         :class="index === selected ? 'scale-100' : 'scale-104'"
       />

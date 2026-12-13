@@ -21,3 +21,21 @@ export const useServerMedusa = (event: H3Event) => {
 
   return event.context.medusa
 }
+
+/**
+ * The catalog client of a server request: products, prices, collections, categories and the search route, without the
+ * customer's token, so prices depend on the market only, see `CatalogClient`
+ */
+export const useServerCatalogClient = (event: H3Event) => {
+  if (!event.context.catalog) {
+    const { medusa, public: { medusa: publicMedusa } } = useRuntimeConfig(event)
+
+    event.context.catalog = createCatalogClient({
+      baseUrl: medusa.backendUrl || publicMedusa.backendUrl,
+      publishableKey: publicMedusa.publishableKey,
+      locale: () => event.context.market?.storeLocale
+    })
+  }
+
+  return event.context.catalog
+}

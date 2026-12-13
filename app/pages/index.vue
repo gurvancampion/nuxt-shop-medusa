@@ -36,13 +36,23 @@ const [{ data: catalog, error: catalogError }, { data: featured, error: featured
 const COVERS = 8
 
 // The collections and categories linked from the main menu, in menu order, then the other collections and the other
-// categories. Each needs an image: its own banners, else the thumbnail of its newest product
-const { data: covers, error: coversError } = await useAsyncData(() => `home-covers-${market.value.code}`, async (nuxtApp) => {
-  const client = nuxtApp.$medusa
+// top-level categories that have products. Each needs an image: its own banners, else the thumbnail of its newest product
+const { data: home, error: coversError } = await useAsyncData(() => `home-covers-${market.value.code}`, async (nuxtApp) => {
+  const client = nuxtApp.$catalog
   const linked = menuCollectionHandles(menu.value).flatMap(handle => findCatalogEntry(catalog.value, handle) ?? [])
-  const entries = [...new Set([...linked, ...catalog.value?.collections ?? [], ...catalog.value?.categories ?? []])]
+  const entries = [...new Set([...linked, ...catalog.value?.collections ?? [], ...(catalog.value?.categories ?? []).filter(isOfferedCategory)])]
 
   const covers: HomeCover[] = []
+  let complete = true
+
+  // A cover's product is a nice-to-have: one that fails to load counts as missing, the cover is skipped when it needed
+  // the thumbnail and shown without its product otherwise
+  const firstProduct = (entry: CatalogEntry) => loadFirstProduct(client, entry, 'id,handle,title,thumbnail,options.id,options.values.id')
+    .catch(() => {
+      complete = false
+
+      return undefined
+    })
 
   // An entry without a product to stand in for its missing banner is skipped, so the next one is read
   for (let next = 0; covers.length < COVERS && next < entries.length;) {
@@ -51,7 +61,7 @@ const { data: covers, error: coversError } = await useAsyncData(() => `home-cove
 
     // The slides after the first also offer the entry's newest product
     const products = await Promise.all(batch.map((entry, index) => !entry.image || (start + index >= 1 && start + index < 4)
-      ? loadFirstProduct(client, entry, 'id,handle,title,thumbnail,options.id,options.values.id')
+      ? firstProduct(entry)
       : undefined))
 
     batch.forEach((entry, index) => {
@@ -77,15 +87,26 @@ const { data: covers, error: coversError } = await useAsyncData(() => `home-cove
     })
   }
 
-  return covers
+  return { covers, complete }
 }, {
   getCachedData: keepCachedData
 })
 
 // A backend that doesn't answer gives the error page, which the CDN doesn't keep, rather than a home page without its
-// catalog for an hour
+// catalog or its products for an hour
 const error = catalogError.value ?? featuredError.value ?? coversError.value
 if (error) throw toFatalError(error)
+
+// A home page missing a cover because a request failed is shown, but neither the CDN nor the browser keeps it, so the
+// next visit asks again rather than an hour of a page with a hole in it
+if (import.meta.server && home.value && !home.value.complete) {
+  const response = useRequestEvent()?.node.res
+
+  response?.setHeader('cache-control', 'no-store')
+  response?.removeHeader('cdn-cache-control')
+}
+
+const covers = computed(() => home.value?.covers)
 
 const slides = computed<HomeSlide[]>(() => {
   const [intro, ...featured] = covers.value?.slice(0, 4) ?? []

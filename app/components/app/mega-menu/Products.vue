@@ -21,7 +21,7 @@ const loadPanel = (item: MenuItem, menu: MenuItem[], market: Market, nuxtApp: Nu
   const { store } = useAppConfig()
 
   return loadOnce(panelKey(item, market), async (): Promise<ProductsPanel> => {
-    const client = nuxtApp.$medusa
+    const client = nuxtApp.$catalog
     const catalog = await fetchCatalog(market, nuxtApp)
     const entry = item.kind === 'collection' ? findCatalogEntry(catalog, item.handle) : undefined
 
@@ -117,8 +117,24 @@ const links = computed(() => {
           contain
         >
           <template #meta>
+            <span v-if="product.availability === 'unavailable'">
+              {{ $t('product.unavailable') }}
+            </span>
+
+            <span
+              v-else-if="product.availability === 'sold-out'"
+              class="flex flex-wrap justify-center gap-x-2"
+            >
+              {{ $t('product.soldOut') }}
+              <ProductPrice
+                v-if="product.price"
+                :price="product.price"
+                :from="product.priceRange"
+              />
+            </span>
+
             <ProductPrice
-              v-if="product.price"
+              v-else-if="product.price"
               :price="product.price"
               :from="product.priceRange"
             />

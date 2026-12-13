@@ -28,8 +28,20 @@ export interface MedusaClientOptions {
 }
 
 /**
- * The only place the SDK is constructed: `app/plugins/medusa.ts` makes one for each page, `server/utils/medusa.ts`
- * one for each server request and `modules/markets.ts` one for the build
+ * A client that never sends the customer's token, for catalog reads: products, prices, collections, categories and the
+ * search route. Medusa adds a signed-in customer's groups to the pricing context, so a customer group's price list would
+ * change the prices of that customer only. The catalog's prices depend on the market alone instead, like on the cached
+ * pages and in the search index. The catalog loaders only take this type, see `shared/utils/catalog.ts`
+ */
+export type CatalogClient = MedusaClient & { readonly __catalog: true }
+
+/** The client of the catalog reads, without a customer, see `CatalogClient` */
+export const createCatalogClient = (options: Omit<MedusaClientOptions, 'storage'>) =>
+  createMedusaClient(options) as CatalogClient
+
+/**
+ * The only place the SDK is constructed: `app/plugins/medusa.ts` makes the customer's and the catalog's for each page,
+ * `server/utils/medusa.ts` the same for each server request and `modules/markets.ts` one for the build
  */
 export const createMedusaClient = ({ baseUrl, publishableKey, locale, storage }: MedusaClientOptions): MedusaClient => new Medusa({
   baseUrl,

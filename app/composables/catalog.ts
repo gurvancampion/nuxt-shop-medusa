@@ -40,7 +40,7 @@ export const fetchCatalog = (market: Market, nuxtApp = useNuxtApp()): Promise<Ca
   if (!hasBackend(nuxtApp)) return Promise.resolve({ collections: [], categories: [] })
 
   return loadOnce(key, async () => {
-    const catalog = await loadCatalog(nuxtApp.$medusa)
+    const catalog = await loadCatalog(nuxtApp.$catalog)
 
     nuxtApp.payload.data[key] = catalog
 
@@ -62,8 +62,8 @@ export const useCatalog = (options: { lazy?: boolean } = {}) => {
 }
 
 /**
- * The departments, the categories the main menu links to, and the types, the other categories minus
- * `store.collection.hidden` in the app config, see `catalogSections`
+ * The departments, the categories the main menu links to, and the types, the other top-level categories that have
+ * products, minus `store.collection.hidden` in the app config, see `catalogSections`
  */
 export const useCatalogSections = (catalog: MaybeRefOrGetter<Catalog | null | undefined>, menu: MaybeRefOrGetter<MenuItem[] | null | undefined>) => {
   const { store } = useAppConfig()
@@ -89,7 +89,7 @@ export const useFeaturedProducts = (options: { lazy?: boolean } = {}) => {
   return useAsyncData(() => `featured-products-${market.value.code}`, async (nuxtApp): Promise<FeaturedProducts> => {
     if (!hasBackend(nuxtApp)) return { featured: false, products: [] }
 
-    const client = nuxtApp.$medusa
+    const client = nuxtApp.$catalog
     const catalog = await fetchCatalog(market.value, nuxtApp)
     const collection = catalog.collections.find(collection => collection.handle === store.collection.featured)
 

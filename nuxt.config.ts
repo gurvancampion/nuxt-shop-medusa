@@ -272,8 +272,10 @@ export default defineNuxtConfig({
       xs: 320
     },
     // Images are resized from the backend's file host, the backend itself with Medusa's local file provider. Another
-    // host, like a bucket or a CDN, goes in `NUXT_IMAGE_DOMAINS`, read at build time, with its port when it has one.
-    // An image on a host that isn't listed is shown from its own URL, without resizing
+    // host, like a bucket or a CDN, goes in `NUXT_IMAGE_DOMAINS`, read at build time, with its port when it has one: the
+    // pages only send an image through the resizer when its host and port match, and show one on a host that isn't
+    // listed from its own URL. The resizer itself checks the host name only, whatever the port, and has no setting for
+    // ports. `IPX_HTTP_BLOCK_PRIVATE_IPS=true` at runtime makes it refuse private addresses, see `.env.example`
     domains: [medusaBackendUrl].filter(Boolean)
   },
 

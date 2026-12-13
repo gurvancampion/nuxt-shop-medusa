@@ -31,7 +31,7 @@ const loadPanel = (menu: MenuItem[], market: Market, nuxtApp: NuxtApp = useNuxtA
       .sort((a, b) => Number(!!b.image) - Number(!!a.image))
 
     // A tile without a banner shows the thumbnail of its newest product
-    const products = await Promise.all(entries.slice(0, TILES).map(entry => entry.image ? undefined : loadFirstProduct(nuxtApp.$medusa, entry)))
+    const products = await Promise.all(entries.slice(0, TILES).map(entry => entry.image ? undefined : loadFirstProduct(nuxtApp.$catalog, entry)))
 
     return entries.map((entry, index) => ({
       id: entry.id,

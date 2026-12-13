@@ -5,7 +5,7 @@ import type { HttpTypes } from '@medusajs/types'
 
 /** A price in the market's currency, in major units like `12.5` for €12.50, see `formatMoney` */
 export interface ProductPrice {
-  /** The calculated price: the region's price, or a price list's sale price when it is lower */
+  /** The calculated price: the region's price, or a price list's sale price when it is lower, see `variantPrice` */
   amount: number
   /** The price before a sale price list, the same as `amount` when there is no sale */
   originalAmount: number
@@ -26,11 +26,14 @@ export interface ProductCard {
   price?: ProductPrice
   /** Whether its variants have different prices, so the price reads "From" */
   priceRange: boolean
-  /** No variant can be bought, see `isVariantAvailable` */
-  soldOut: boolean
+  /** Whether it can be bought in the market, see `productAvailability` */
+  availability: ProductAvailability
   /** Whether the shopper has options to choose, like a size, before adding it to the cart */
   choosable: boolean
-  /** Its only variant, which can be added to the cart without choosing */
+  /**
+   * Its only variant, which quick add can put in the cart without opening the chooser, when the product is `available`.
+   * Missing when it has several variants, or none
+   */
   variantId?: string
 }
 
@@ -64,15 +67,25 @@ export const PRODUCT_CARD_FIELDS = [
 
 type Variant = Pick<HttpTypes.StoreProductVariant, 'calculated_price' | 'manage_inventory' | 'allow_backorder' | 'inventory_quantity'>
 
-/** The calculated price of a variant in the market it was requested in, `undefined` when it has none there */
+/**
+ * The calculated price of a variant in the market it was requested in, `undefined` when it has none there: Medusa then
+ * refuses to add it to a cart.
+ * The amounts are Medusa's `calculated_amount` and `original_amount`, each with or without tax as its price was set. When
+ * one includes tax and the other doesn't, like a sale price with a region rule in a tax-inclusive region on a base
+ * price without one, both are taken with tax, so the crossed-out price compares like with like
+ */
 export const variantPrice = (variant?: Pick<Variant, 'calculated_price'> | null): ProductPrice | undefined => {
   const price = variant?.calculated_price
 
   if (typeof price?.calculated_amount !== 'number' || !price.currency_code) return
 
+  const mixed = !!price.is_calculated_price_tax_inclusive !== !!price.is_original_price_tax_inclusive
+  const amount = mixed && typeof price.calculated_amount_with_tax === 'number' ? price.calculated_amount_with_tax : price.calculated_amount
+  const original = mixed ? price.original_amount_with_tax : price.original_amount
+
   return {
-    amount: price.calculated_amount,
-    originalAmount: typeof price.original_amount === 'number' ? price.original_amount : price.calculated_amount,
+    amount,
+    originalAmount: typeof original === 'number' ? original : amount,
     currencyCode: price.currency_code
   }
 }
@@ -87,14 +100,35 @@ export const discountPercentage = (price?: ProductPrice | null) => {
 }
 
 /**
- * Whether a variant can be bought: it doesn't track its stock, it takes orders when out of stock, or it has some left in
- * the publishable key's sales channel. Without `inventory_quantity` in the request, a tracked variant counts as sold out
+ * Whether a variant is in stock: it doesn't track its stock, it takes orders when out of stock, or it has some left in
+ * the publishable key's sales channel. Without `inventory_quantity` in the request, a tracked variant counts as out of
+ * stock
  */
-export const isVariantAvailable = (variant: Variant) =>
+export const isVariantInStock = (variant: Variant) =>
   !variant.manage_inventory || !!variant.allow_backorder || (variant.inventory_quantity ?? 0) > 0
 
-/** A product none of whose variants can be bought */
-export const isSoldOut = (product: { variants?: Variant[] | null }) => !product.variants?.some(isVariantAvailable)
+/**
+ * Whether a variant can be bought in the market it was requested in: it has a price there and it is in stock. The one
+ * rule of the cards, the product page and quick add
+ */
+export const isVariantPurchasable = (variant: Variant) => !!variantPrice(variant) && isVariantInStock(variant)
+
+/**
+ * Whether a product can be bought in a market:
+ * - `available`: at least one variant is purchasable, see `isVariantPurchasable`
+ * - `sold-out`: some variants have a price in the market, none is in stock. The card shows the price and "Sold out"
+ * - `unavailable`: no variant has a price in the market, or the product has no variant. The card shows "Unavailable"
+ *   and no price. It stays in lists, like in the search index, which lists it without price fields in that currency
+ */
+export type ProductAvailability = 'available' | 'sold-out' | 'unavailable'
+
+export const productAvailability = (product: { variants?: Variant[] | null }): ProductAvailability => {
+  const priced = (product.variants ?? []).filter(variant => variantPrice(variant))
+
+  if (!priced.length) return 'unavailable'
+
+  return priced.some(isVariantInStock) ? 'available' : 'sold-out'
+}
 
 /** A variant that tracks its stock and has only a few left, which the product page says */
 export const isLowStock = (variant?: Variant | null, threshold = 5) => {
@@ -167,7 +201,7 @@ export const toProductCard = (product: HttpTypes.StoreProduct): ProductCard => {
     hoverImage: productHoverImage(product),
     price: cheapest?.price,
     priceRange: hasPriceRange(product),
-    soldOut: isSoldOut(product),
+    availability: productAvailability(product),
     choosable: !!product.options?.some(option => (option.values?.length ?? 0) > 1),
     variantId: variants.length === 1 ? variants[0]!.id : undefined
   }

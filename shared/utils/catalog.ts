@@ -1,9 +1,10 @@
 import type { HttpTypes } from '@medusajs/types'
 import type { Market } from '../types/market'
-import type { MedusaClient } from './medusa'
+import type { CatalogClient } from './medusa'
 
 // The store's collections and categories, the departments and types they make, and the product cards of a list. Each
-// loader takes the Medusa client, so the app (`useMedusa()`) and the server routes (`useServerMedusa(event)`) share them
+// loader takes the catalog client, which never sends the customer's token, so the app (`useCatalogClient()`) and the
+// server routes (`useServerCatalogClient(event)`) share them and read the same prices
 
 /**
  * A product collection or a product category: what `/collections/<handle>` shows, a collection when one has the
@@ -21,9 +22,19 @@ export interface CatalogEntry {
   image?: string
   /** The portrait banner, the `portrait_image` key of its metadata, shown on portrait screens */
   portraitImage?: string
+  /**
+   * A category's parent. A nested category is neither a department nor a type, see `catalogSections`, but
+   * `/collections/<handle>` still finds it
+   */
+  parentId?: string
+  /**
+   * How many products a category has, published in the publishable key's sales channel, from the search index.
+   * Collections have no count
+   */
+  productCount?: number
 }
 
-/** Every collection, newest first, and every category, in the order of their rank */
+/** Every collection, newest first, and every category, in the order of the tree: each one by rank, then its children */
 export interface Catalog {
   collections: CatalogEntry[]
   categories: CatalogEntry[]
@@ -50,8 +61,36 @@ const readAll = async <T>(load: (offset: number) => Promise<{ items: T[], count:
   }
 }
 
-/** Every collection and category of the store, with their banners, in the store locale the client sends */
-export const loadCatalog = async (client: MedusaClient): Promise<Catalog> => {
+/** Categories in the order of the tree: the top level by rank, each followed by its own children by rank */
+const sortByTree = <T extends Pick<HttpTypes.StoreProductCategory, 'id' | 'rank' | 'parent_category_id'>>(categories: T[]) => {
+  const ids = new Set(categories.map(category => category.id))
+  const children = new Map<string | null, T[]>()
+
+  // A category whose parent the Store API doesn't return, like an internal one, goes at the top level
+  for (const category of categories) {
+    const parent = category.parent_category_id && ids.has(category.parent_category_id) ? category.parent_category_id : null
+
+    children.set(parent, [...children.get(parent) ?? [], category])
+  }
+
+  const sorted: T[] = []
+  const visit = (parent: string | null) => {
+    for (const category of (children.get(parent) ?? []).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))) {
+      sorted.push(category)
+      visit(category.id)
+    }
+  }
+
+  visit(null)
+
+  return sorted
+}
+
+/**
+ * Every collection and category of the store, with their banners, in the store locale the client sends, and how many
+ * products each category has
+ */
+export const loadCatalog = async (client: CatalogClient): Promise<Catalog> => {
   const [collections, categories] = await Promise.all([
     readAll(async (offset) => {
       const { collections, count } = await client.store.collection.list({ fields: 'id,handle,title,metadata', limit: PAGE_SIZE, offset })
@@ -59,11 +98,13 @@ export const loadCatalog = async (client: MedusaClient): Promise<Catalog> => {
       return { items: collections, count }
     }),
     readAll(async (offset) => {
-      const { product_categories, count } = await client.store.category.list({ fields: 'id,handle,name,description,rank,metadata', order: 'rank', limit: PAGE_SIZE, offset })
+      const { product_categories, count } = await client.store.category.list({ fields: 'id,handle,name,description,rank,parent_category_id,metadata', limit: PAGE_SIZE, offset })
 
       return { items: product_categories, count }
     })
   ])
+
+  const counts = categories.length ? await loadCategoryCounts(client, {}, categories.length) : new Map<string, number>()
 
   return {
     collections: collections.map((collection: HttpTypes.StoreCollection): CatalogEntry => ({
@@ -74,14 +115,16 @@ export const loadCatalog = async (client: MedusaClient): Promise<Catalog> => {
       image: banner(collection.metadata, 'image'),
       portraitImage: banner(collection.metadata, 'portrait_image')
     })),
-    categories: categories.map((category: HttpTypes.StoreProductCategory): CatalogEntry => ({
+    categories: sortByTree(categories).map((category: HttpTypes.StoreProductCategory): CatalogEntry => ({
       kind: 'category',
       id: category.id,
       handle: category.handle,
       title: category.name,
       description: category.description || undefined,
       image: banner(category.metadata, 'image'),
-      portraitImage: banner(category.metadata, 'portrait_image')
+      portraitImage: banner(category.metadata, 'portrait_image'),
+      parentId: category.parent_category_id ?? undefined,
+      productCount: counts.get(category.id) ?? 0
     }))
   }
 }
@@ -102,9 +145,15 @@ interface MenuLink {
 export const menuCollectionHandles = (menu?: MenuLink[] | null) =>
   (menu ?? []).flatMap(item => item.kind === 'collection' && item.handle ? [item.handle] : [])
 
+/** A category at the top level of the tree with at least one product, which the home page and the menus can offer */
+export const isOfferedCategory = (entry: CatalogEntry) => entry.kind === 'category' && !entry.parentId && (entry.productCount ?? 0) > 0
+
 /**
  * The departments, like Men or Women: the categories the main menu links to, in menu order. The types, like Tops or
- * Shoes, which cross them: every other category, minus the handles of `hidden`, in the order of their rank
+ * Shoes, which cross them: every other top-level category that has products, minus the handles of `hidden`, in the order
+ * of their rank.
+ * Departments and types cross each other rather than nest, so a nested category, like Polo under Tops, is neither: it
+ * shows no tab and no link, and its products are found through the department and the type they are in
  */
 export const catalogSections = (catalog: Catalog | null | undefined, menu: MenuLink[] | null | undefined, hidden: string[]) => {
   const linked = menuCollectionHandles(menu)
@@ -112,7 +161,7 @@ export const catalogSections = (catalog: Catalog | null | undefined, menu: MenuL
 
   return {
     departments: linked.flatMap(handle => categories.find(category => category.handle === handle) ?? []),
-    types: categories.filter(category => !linked.includes(category.handle) && !hidden.includes(category.handle))
+    types: categories.filter(category => isOfferedCategory(category) && !linked.includes(category.handle) && !hidden.includes(category.handle))
   }
 }
 
@@ -151,7 +200,7 @@ export interface ProductCardQuery {
  * The cards of a list of products in a market: its region and country for the calculated prices, its store locale for
  * the translated text, which the client sends
  */
-export const loadProductCards = async (client: MedusaClient, market: Market, query: ProductCardQuery = {}) => {
+export const loadProductCards = async (client: CatalogClient, market: Market, query: ProductCardQuery = {}) => {
   if (query.id && !query.id.length) return []
 
   const { products } = await client.store.product.list({
@@ -174,7 +223,7 @@ export const loadProductCards = async (client: MedusaClient, market: Market, que
 }
 
 /** The newest product of an entry, whose thumbnail stands in for a missing banner, see `coverImages` */
-export const loadFirstProduct = async (client: MedusaClient, entry: CatalogEntry, fields = 'id,handle,title,thumbnail') => {
+export const loadFirstProduct = async (client: CatalogClient, entry: CatalogEntry, fields = 'id,handle,title,thumbnail') => {
   const { products } = await client.store.product.list({ ...catalogEntryFilter(entry), fields, limit: 1, order: '-created_at' })
 
   return products[0]
@@ -204,7 +253,7 @@ interface SearchResponse {
  * search index, see `api/README.md`. The facet counts departments and types together. `limit` must cover every category
  * the products can have, the index returns 10 values without one
  */
-export const loadCategoryCounts = async (client: MedusaClient, filters: Record<string, unknown>, limit: number) => {
+export const loadCategoryCounts = async (client: CatalogClient, filters: Record<string, unknown>, limit: number) => {
   const { results } = await client.client.fetch<SearchResponse>('/store/search', {
     method: 'POST',
     body: {
@@ -219,7 +268,7 @@ export const loadCategoryCounts = async (client: MedusaClient, filters: Record<s
 }
 
 /** The types that have at least one product in a department, in the order of `types` */
-export const loadDepartmentTypes = async (client: MedusaClient, department: CatalogEntry, types: CatalogEntry[], catalog: Catalog) => {
+export const loadDepartmentTypes = async (client: CatalogClient, department: CatalogEntry, types: CatalogEntry[], catalog: Catalog) => {
   const counts = await loadCategoryCounts(client, { category_ids: department.id }, catalog.categories.length)
 
   return types.filter(type => type.id !== department.id && (counts.get(type.id) ?? 0) > 0)

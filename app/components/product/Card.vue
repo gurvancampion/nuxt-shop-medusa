@@ -20,7 +20,17 @@ const opened = useOpenedProduct()
 const url = computed(() => localePath(`/products/${props.product.handle}`))
 const { active: hoverActive, loaded: hoverLoaded, listeners: hoverListeners } = useHoverImage(() => props.product.hoverImage)
 
-const discount = computed(() => discountPercentage(props.product.price))
+const { t } = useI18n()
+
+// A product that can't be bought says so, whatever its price: sold out, or without a price in the market
+const badge = computed(() => {
+  if (props.product.availability === 'sold-out') return { color: 'neutral' as const, label: t('product.soldOut') }
+  if (props.product.availability === 'unavailable') return { color: 'neutral' as const, label: t('product.unavailable') }
+
+  const discount = discountPercentage(props.product.price)
+
+  return discount ? { color: 'error' as const, label: t('product.discount', { percentage: discount }) } : undefined
+})
 
 const open = (event: MouseEvent) => {
   const element = (event.currentTarget as HTMLElement).querySelector('img')
@@ -71,10 +81,10 @@ const open = (event: MouseEvent) => {
       </NuxtLink>
 
       <UBadge
-        v-if="props.product.soldOut || discount"
-        :color="props.product.soldOut ? 'neutral' : 'error'"
+        v-if="badge"
+        :color="badge.color"
         variant="solid"
-        :label="props.product.soldOut ? $t('product.soldOut') : $t('product.discount', { percentage: discount })"
+        :label="badge.label"
         class="absolute top-3 left-3"
       />
     </div>
