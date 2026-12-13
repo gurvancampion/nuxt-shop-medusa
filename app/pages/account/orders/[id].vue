@@ -1,9 +1,5 @@
 <script setup lang="ts">
 // One of the signed-in customer's orders, by Medusa's order id like `order_01...`
-definePageMeta({
-  validate: route => typeof route.params.id === 'string' && /^order_[0-9a-z]+$/i.test(route.params.id)
-})
-
 const localePath = useLocalePath()
 const route = useRoute()
 const { t } = useI18n()
@@ -11,10 +7,12 @@ const { t } = useI18n()
 const id = computed(() => route.params.id as string)
 
 // `GET /store/orders/:id` answers anyone who has the id. The customer's own list, filtered by the id, only holds the
-// order when it is theirs, so another customer's order is answered like an unknown one
-const { data: order, error } = await useCustomerData(() => `customer:order:${id.value}`, medusa => medusa.store.order
-  .list({ id: id.value, fields: ORDER_FIELDS, limit: 1 })
-  .then(({ orders }) => orders[0] ?? null))
+// order when it is theirs, so another customer's order is answered like an unknown one. So is an id that can't be an
+// order's, without asking Medusa. The format is checked here rather than in the route's `validate`, which runs before
+// the customer middleware: a visitor who isn't signed in goes to sign in whatever the id
+const { data: order, error } = await useCustomerData(() => `customer:order:${id.value}`, medusa => /^order_[0-9a-z]+$/i.test(id.value)
+  ? medusa.store.order.list({ id: id.value, fields: ORDER_FIELDS, limit: 1 }).then(({ orders }) => orders[0] ?? null)
+  : Promise.resolve(null))
 
 // A 401 has already sent the visitor to sign in: the page renders nothing meanwhile
 if (error.value) {

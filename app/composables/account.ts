@@ -35,7 +35,8 @@ export const orderFulfillmentColors: Record<HttpTypes.StoreOrder['fulfillment_st
  * `GET /store/orders/:id`, which anyone with the id can read, and for the signed-in customer's own orders,
  * `GET /store/orders`. Both routes drop a field they don't allow instead of failing, so each one here is allowed by both.
  * The statuses are computed by Medusa, from the payments and fulfillments, which `*items.detail` makes exact for an
- * order shipped in parts
+ * order shipped in parts. Neither route gives `discount_subtotal`: the discount before tax is `discount_total` minus
+ * `discount_tax_total`
  */
 export const ORDER_FIELDS = [
   'id',
@@ -49,6 +50,9 @@ export const ORDER_FIELDS = [
   'item_subtotal',
   'shipping_subtotal',
   'tax_total',
+  'discount_total',
+  'discount_tax_total',
+  'credit_line_total',
   'payment_status',
   'fulfillment_status',
   '*items',
@@ -91,10 +95,14 @@ export const useAddressCountries = (regionId?: MaybeRefOrGetter<string | undefin
     .map(market => market.countryCode))]
 })
 
+/** A change to the signed-in customer, see `useAccount` */
+export type AccountAction = 'profile' | 'save:new' | `save:${string}` | `default:${string}` | `delete:${string}`
+
 /**
  * Changes to the signed-in customer: their name and their addresses. Each answer holds the customer with their
  * addresses, which replaces the `customer` data, so the account's greeting and address list follow without another
- * request. A 401 sends the visitor to sign in, any other failure shows a toast. One change runs at a time
+ * request. A 401 sends the visitor to sign in, any other failure shows a toast. One change runs at a time: `loading`
+ * says whether one is running, `isPending` which one, like `default:<address id>`, for the button acted on
  */
 export const useAccount = () => {
   const medusa = useMedusa()
@@ -103,16 +111,19 @@ export const useAccount = () => {
   const toast = useToast()
   const { t } = useI18n()
 
-  const loading = useState('account-loading', () => false)
+  const pending = useState<AccountAction | undefined>('account-pending', () => undefined)
+  const loading = computed(() => !!pending.value)
+  const isPending = (action: AccountAction) => pending.value === action
 
   // The customer once changed, or nothing once the visitor has been told what failed
   const mutate = async (
+    action: AccountAction,
     run: () => Promise<HttpTypes.StoreCustomer>,
     messages: { success?: string, error: string }
   ): Promise<HttpTypes.StoreCustomer | undefined> => {
-    if (loading.value) return
+    if (pending.value) return
 
-    loading.value = true
+    pending.value = action
 
     try {
       const updated = await run()
@@ -131,11 +142,12 @@ export const useAccount = () => {
 
       toast.add({ title: t(messages.error), description: t('account.toast.error.tryAgain'), color: 'error' })
     } finally {
-      loading.value = false
+      pending.value = undefined
     }
   }
 
   const updateProfile = (profile: Pick<HttpTypes.StoreUpdateCustomer, 'first_name' | 'last_name'>) => mutate(
+    'profile',
     () => medusa.store.customer.update(profile).then(answer => answer.customer),
     // The profile shows its own status line on success
     { error: 'account.profile.toast.error' }
@@ -143,12 +155,14 @@ export const useAccount = () => {
 
   /** Saves a new address, and makes it the default for shipping and billing with `isDefault` */
   const createAddress = (address: AddressOutput, isDefault?: boolean) => mutate(
+    'save:new',
     () => medusa.store.customer.createAddress({ ...address, ...defaultFlags(isDefault) }).then(answer => answer.customer),
     { success: 'account.addresses.toast.created', error: 'account.addresses.toast.error' }
   )
 
   /** Changes a saved address, and makes it the default with `isDefault`. Leaving it out keeps the address's flags */
   const updateAddress = (id: string, address: AddressOutput | undefined, isDefault?: boolean) => mutate(
+    address ? `save:${id}` : `default:${id}`,
     () => medusa.store.customer.updateAddress(id, { ...address, ...defaultFlags(isDefault) }).then(answer => answer.customer),
     { success: 'account.addresses.toast.updated', error: 'account.addresses.toast.error' }
   )
@@ -158,12 +172,14 @@ export const useAccount = () => {
 
   /** A deleted default address leaves the customer without one: Medusa doesn't pick another */
   const deleteAddress = (id: string) => mutate(
+    `delete:${id}`,
     () => medusa.store.customer.deleteAddress(id).then(answer => answer.parent!),
     { success: 'account.addresses.toast.deleted', error: 'account.addresses.toast.error' }
   )
 
   return {
     loading,
+    isPending,
 
     updateProfile,
     createAddress,

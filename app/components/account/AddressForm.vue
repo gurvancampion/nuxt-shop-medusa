@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormSubmitEvent } from '@nuxt/ui'
+import type { FormError, FormSubmitEvent } from '@nuxt/ui'
 
 import * as z from 'zod'
 
@@ -11,7 +11,10 @@ import * as z from 'zod'
  *   the default slot, inside the form.
  * - With `nested` and a `name`, it attaches to a parent `UForm` whose state holds the same object under that name, like
  *   checkout's shipping and billing addresses. The parent's submit validates it, and its data holds the address ready
- *   for Medusa under that name.
+ *   for Medusa under that name, whether or not the parent has a schema of its own.
+ *
+ * Either way, once the address is valid, the form writes it back into `v-model` ready for Medusa: trimmed, `null`
+ * when empty, the province as an ISO 3166-2 code. `validate()` does the same and gives the address.
  */
 const props = withDefaults(defineProps<{
   /** The countries to offer, as lower-case ISO codes like `fr`, see `useAddressCountries` */
@@ -53,20 +56,25 @@ const isRequired = (field: string) => (props.required as string[]).includes(fiel
 const requiredError = { error: () => t('account.addresses.fields.required') }
 const tooLong = { error: () => t('account.addresses.fields.tooLong') }
 
-// Text fields: trimmed, and `null` when empty, which removes the value of a saved address. `check` only sees a value
-const text = (field: string, check?: { test: (value: string) => boolean, error: () => string }) => {
-  const value = z.string(requiredError).trim().max(ADDRESS_MAX_LENGTH, tooLong)
-    .refine(value => !value || !check || check.test(value), { error: () => check?.error() })
+// Text fields: trimmed, and `null` when empty, which removes the value of a saved address. `check` only sees a value,
+// and gives the error to show, if any
+const text = (field: string, check?: (value: string) => string | undefined) => {
+  const value = z.string(requiredError).trim().max(ADDRESS_MAX_LENGTH, tooLong).superRefine((value, context) => {
+    const error = value ? check?.(value) : undefined
+
+    if (error) context.addIssue({ code: 'custom', message: error })
+  })
 
   return isRequired(field)
     ? value.refine(value => !!value, requiredError)
     : value.optional().nullable().transform(value => value || null)
 }
 
-// The subdivision's code, like `CA`, or Medusa's whole ISO 3166-2 code, like `us-ca`
-const provinceCheck = {
-  test: (value: string) => /^(?:[a-z]{2}-)?[a-z0-9]{1,3}$/i.test(value),
-  error: () => t('account.addresses.fields.zoneInvalid')
+// The subdivision's code, like `CA`, or its whole ISO 3166-2 code for the address's country, like `us-ca`
+const provinceCheck = (value: string) => {
+  const error = provinceError(value, address.value.country_code)
+
+  return error && t(`account.addresses.fields.${error}`)
 }
 
 const schema = computed(() => z.object({
@@ -86,13 +94,33 @@ const schema = computed(() => z.object({
   province: toProvinceCode(province, country_code)
 })))
 
-// The province field shows the code people write, like `CA`, and keeps Medusa's `us-ca` in the address
-const province = computed({
-  get: () => provinceLabel(address.value.province, address.value.country_code) ?? '',
-  set: (value: string) => {
-    address.value.province = value || null
+// The province field shows the code people write, like `CA`, and the address keeps Medusa's `us-ca`. While the visitor
+// types, the address holds what they typed, as they typed it: it becomes a code when they leave the field, or when the
+// form is submitted. A value set from outside, like a saved address or an agent's, shows as its code
+const provinceText = ref('')
+let typedProvince: string | null | undefined
+
+watch(() => [address.value.province, address.value.country_code] as const, ([province, country]) => {
+  if (province === typedProvince && province) return
+
+  provinceText.value = provinceLabel(province, country) ?? ''
+}, { immediate: true })
+
+const onProvinceInput = (value: string) => {
+  provinceText.value = value
+  typedProvince = value || null
+  address.value.province = typedProvince
+}
+
+const onProvinceBlur = () => {
+  const value = provinceText.value.trim()
+
+  if (value && !provinceError(value, address.value.country_code)) {
+    typedProvince = undefined
+    address.value.province = toProvinceCode(value, address.value.country_code)
+    provinceText.value = provinceLabel(address.value.province, address.value.country_code) ?? ''
   }
-})
+}
 
 // A field that holds `null`, like a saved address's empty company, shows as empty
 const field = <K extends keyof AddressInput>(key: K) => computed({
@@ -127,150 +155,174 @@ const autocomplete = (token: string) => props.section ? `${props.section} ${toke
 
 const onSubmit = (event: FormSubmitEvent<AddressOutput>) => emit('submit', event.data)
 
+// The outer form only validates when the whole form is, by its own submit, a parent's, or `validate()`: the fields
+// report to the inner one as the visitor types. So this is when the address, once valid, is written back ready for
+// Medusa, which hands it to a parent form whatever that form's schema
+const writeBack = (state: AddressInput): FormError[] => {
+  const result = schema.value.safeParse(state)
+
+  if (result.success) {
+    typedProvince = undefined
+    Object.assign(address.value, result.data)
+  }
+
+  // The inner form reports the errors
+  return []
+}
+
 const form = useTemplateRef('form')
 
 defineExpose({
   /** Validates the fields and shows their errors, then gives the address ready for Medusa, or nothing */
-  validate: async () => await form.value?.validate({ transform: true, silent: true }) || undefined
+  validate: async (): Promise<AddressOutput | undefined> =>
+    await form.value?.validate({ nested: true, transform: true, silent: true }) || undefined
 })
 </script>
 
 <template>
   <UForm
     ref="form"
-    :schema="schema"
     :state="nested ? undefined : address"
     :nested="nested"
     :name="name"
+    :validate="writeBack"
     :disabled="disabled"
-    class="grid gap-x-4 gap-y-5 md:grid-cols-2"
     @submit="onSubmit"
   >
-    <UFormField
-      :label="$t('account.addresses.fields.firstName')"
-      name="first_name"
-      :required="isRequired('first_name')"
+    <UForm
+      nested
+      :schema="schema"
+      :disabled="disabled"
+      class="grid gap-x-4 gap-y-5 md:grid-cols-2"
     >
-      <UInput
-        v-model="fields.first_name.value"
-        :autocomplete="autocomplete('given-name')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.firstName')"
+        name="first_name"
+        :required="isRequired('first_name')"
+      >
+        <UInput
+          v-model="fields.first_name.value"
+          :autocomplete="autocomplete('given-name')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.lastName')"
-      name="last_name"
-      :required="isRequired('last_name')"
-    >
-      <UInput
-        v-model="fields.last_name.value"
-        :autocomplete="autocomplete('family-name')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.lastName')"
+        name="last_name"
+        :required="isRequired('last_name')"
+      >
+        <UInput
+          v-model="fields.last_name.value"
+          :autocomplete="autocomplete('family-name')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.company')"
-      name="company"
-      :required="isRequired('company')"
-    >
-      <UInput
-        v-model="fields.company.value"
-        :autocomplete="autocomplete('organization')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.company')"
+        name="company"
+        :required="isRequired('company')"
+      >
+        <UInput
+          v-model="fields.company.value"
+          :autocomplete="autocomplete('organization')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.phone')"
-      name="phone"
-      :required="isRequired('phone')"
-    >
-      <UInput
-        v-model="fields.phone.value"
-        type="tel"
-        :autocomplete="autocomplete('tel')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.phone')"
+        name="phone"
+        :required="isRequired('phone')"
+      >
+        <UInput
+          v-model="fields.phone.value"
+          type="tel"
+          :autocomplete="autocomplete('tel')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.address1')"
-      name="address_1"
-      required
-      class="md:col-span-2"
-    >
-      <UInput
-        v-model="fields.address_1.value"
-        :autocomplete="autocomplete('address-line1')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.address1')"
+        name="address_1"
+        required
+        class="md:col-span-2"
+      >
+        <UInput
+          v-model="fields.address_1.value"
+          :autocomplete="autocomplete('address-line1')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.address2')"
-      name="address_2"
-      class="md:col-span-2"
-    >
-      <UInput
-        v-model="fields.address_2.value"
-        :autocomplete="autocomplete('address-line2')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.address2')"
+        name="address_2"
+        class="md:col-span-2"
+      >
+        <UInput
+          v-model="fields.address_2.value"
+          :autocomplete="autocomplete('address-line2')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.city')"
-      name="city"
-      required
-    >
-      <UInput
-        v-model="fields.city.value"
-        :autocomplete="autocomplete('address-level2')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.city')"
+        name="city"
+        required
+      >
+        <UInput
+          v-model="fields.city.value"
+          :autocomplete="autocomplete('address-level2')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.zip')"
-      name="postal_code"
-      :required="isRequired('postal_code')"
-    >
-      <UInput
-        v-model="fields.postal_code.value"
-        :autocomplete="autocomplete('postal-code')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.zip')"
+        name="postal_code"
+        :required="isRequired('postal_code')"
+      >
+        <UInput
+          v-model="fields.postal_code.value"
+          :autocomplete="autocomplete('postal-code')"
+          class="w-full"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.country')"
-      name="country_code"
-      required
-    >
-      <USelect
-        v-model="fields.country_code.value"
-        :items="countryItems"
-        :autocomplete="autocomplete('country')"
-        class="w-full"
-        @update:model-value="address.province = null"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.country')"
+        name="country_code"
+        required
+      >
+        <USelect
+          v-model="fields.country_code.value"
+          :items="countryItems"
+          :autocomplete="autocomplete('country')"
+          class="w-full"
+          @update:model-value="address.province = null"
+        />
+      </UFormField>
 
-    <UFormField
-      :label="$t('account.addresses.fields.zone')"
-      name="province"
-      :hint="$t('account.addresses.fields.zoneHint')"
-      :required="isRequired('province')"
-    >
-      <UInput
-        v-model="province"
-        :autocomplete="autocomplete('address-level1')"
-        class="w-full"
-      />
-    </UFormField>
+      <UFormField
+        :label="$t('account.addresses.fields.zone')"
+        name="province"
+        :hint="$t('account.addresses.fields.zoneHint')"
+        :required="isRequired('province')"
+      >
+        <UInput
+          :model-value="provinceText"
+          :autocomplete="autocomplete('address-level1')"
+          class="w-full"
+          @update:model-value="onProvinceInput(String($event ?? ''))"
+          @blur="onProvinceBlur"
+        />
+      </UFormField>
 
-    <slot />
+      <slot />
+    </UForm>
   </UForm>
 </template>

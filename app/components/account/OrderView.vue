@@ -4,8 +4,9 @@ import type { HttpTypes } from '@medusajs/types'
 /**
  * An order: its number, date and statuses, its items, addresses, shipping method and totals. It shows an order
  * requested with `ORDER_FIELDS`, and assumes no customer: the account's order page shows the customer's own orders,
- * checkout's confirmation page an order read by its id. Anything above the heading, like a link back, goes in the
- * page, anything beside it, like an action, in the `actions` slot
+ * checkout's confirmation page an order read by its id. It fetches nothing and registers no agent tool: the page
+ * loads the order. Anything above the heading, like a link back, goes in the page, anything beside it, like an action,
+ * in the `actions` slot
  */
 const props = defineProps<{
   order: HttpTypes.StoreOrder
@@ -25,21 +26,25 @@ const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: '
 
 const money = (value?: number | null) => typeof value === 'number' ? formatMoney(value, props.order.currency_code, locale.value) : undefined
 
-// Medusa's total is the items' and shipping's subtotals, plus tax, minus discounts and store credit. The order routes
-// give the subtotals and tax to everyone, but not the discounts before tax, so the discount is what's left of the total
-const discount = computed(() => {
-  const { item_subtotal: items, shipping_subtotal: shipping, tax_total: tax, total } = props.order
-  const value = Math.round((items + shipping + tax - total) * 10_000) / 10_000
+// Medusa's total is the items' and shipping's subtotals, plus tax, minus the discounts before tax, minus the credit
+// lines, which refunds and store credit fill (see `decorateCartTotals` in `@medusajs/utils`). Each row shows one of
+// these, rounded to the currency's minor unit so that the rows add up to the total shown
+const totals = computed(() => {
+  const order = props.order
+  const rows = [
+    { label: $t('account.orders.detail.subtotal'), amount: order.item_subtotal, always: true },
+    { label: $t('account.orders.detail.discount'), amount: -((order.discount_total ?? 0) - (order.discount_tax_total ?? 0)) },
+    { label: $t('account.orders.detail.shipping'), amount: order.shipping_subtotal, always: true },
+    { label: $t('account.orders.detail.tax'), amount: order.tax_total, always: true },
+    { label: $t('account.orders.detail.credit'), amount: -(order.credit_line_total ?? 0) }
+  ]
+  const amounts = roundToTotal(rows.map(row => row.amount ?? 0), order.total, currencyDigits(order.currency_code))
 
-  return value > 0 ? value : undefined
+  return rows
+    .map((row, index) => ({ label: row.label, amount: amounts[index]!, always: row.always }))
+    .filter(row => row.always || row.amount !== 0)
+    .map(row => ({ label: row.label, value: row.amount < 0 ? `−${money(-row.amount)}` : money(row.amount) }))
 })
-
-const totals = computed(() => [
-  { label: $t('account.orders.detail.subtotal'), value: money(props.order.item_subtotal) },
-  { label: $t('account.orders.detail.discount'), value: discount.value && `−${money(discount.value)}` },
-  { label: $t('account.orders.detail.shipping'), value: money(props.order.shipping_subtotal) },
-  { label: $t('account.orders.detail.tax'), value: money(props.order.tax_total) }
-].filter(row => row.value))
 
 const addresses = computed(() => [
   { label: $t('account.orders.detail.shippingAddress'), value: props.order.shipping_address },

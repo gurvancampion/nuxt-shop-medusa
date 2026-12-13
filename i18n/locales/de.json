@@ -136,6 +136,7 @@
         "discount": "Rabatte",
         "shipping": "Versand",
         "tax": "Steuern",
+        "credit": "Erstattungen und Gutschriften",
         "total": "Gesamt",
         "quantity": "Menge: {count}",
         "shippingAddress": "Lieferadresse",
@@ -195,6 +196,7 @@
         "zone": "Bundesland / Provinz",
         "zoneHint": "Code, z. B. CA",
         "zoneInvalid": "Geben Sie den Code ein, z. B. CA",
+        "zoneCountry": "Dieser Code gehört zu einem anderen Land",
         "phone": "Telefon",
         "required": "Pflichtfeld",
         "tooLong": "Zu lang"

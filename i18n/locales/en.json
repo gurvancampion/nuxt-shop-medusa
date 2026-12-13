@@ -136,6 +136,7 @@
         "discount": "Discounts",
         "shipping": "Shipping",
         "tax": "Tax",
+        "credit": "Refunds and credits",
         "total": "Total",
         "quantity": "Quantity: {count}",
         "shippingAddress": "Shipping address",
@@ -195,6 +196,7 @@
         "zone": "State / province",
         "zoneHint": "Code, like CA",
         "zoneInvalid": "Enter the code, like CA",
+        "zoneCountry": "This code is for another country",
         "phone": "Phone",
         "required": "Required",
         "tooLong": "Too long"

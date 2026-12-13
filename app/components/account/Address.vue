@@ -9,7 +9,7 @@ const emit = defineEmits<{
   edit: []
 }>()
 
-const { setDefaultAddress, deleteAddress, loading } = useAccount()
+const { setDefaultAddress, deleteAddress, loading, isPending } = useAccount()
 const { language } = useLocalization()
 
 const confirming = ref(false)
@@ -75,7 +75,8 @@ const onDelete = async () => {
         color="neutral"
         variant="ghost"
         icon="i-lucide-star"
-        :loading="loading"
+        :loading="isPending(`default:${address.id}`)"
+        :disabled="loading"
         :label="$t('account.addresses.setDefault')"
         :aria-label="$t('account.addresses.setDefaultLabel', { address: short })"
         size="sm"
@@ -107,7 +108,7 @@ const onDelete = async () => {
             color="neutral"
             variant="soft"
             size="xl"
-            :disabled="loading"
+            :disabled="isPending(`delete:${address.id}`)"
             :label="$t('account.cancel')"
             class="min-w-30"
             @click="confirming = false"
@@ -116,7 +117,8 @@ const onDelete = async () => {
           <UButton
             color="error"
             size="xl"
-            :loading="loading"
+            :loading="isPending(`delete:${address.id}`)"
+            :disabled="loading"
             :label="$t('account.addresses.delete')"
             icon="i-lucide-trash-2"
             class="min-w-30"

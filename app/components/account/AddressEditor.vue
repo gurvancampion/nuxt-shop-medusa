@@ -14,13 +14,15 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const { createAddress, updateAddress, loading } = useAccount()
+const { createAddress, updateAddress, loading, isPending } = useAccount()
 
 // Any country the store sells in, and the address's own country if the store no longer does
 const storeCountries = useAddressCountries()
 const countries = computed(() => [...new Set([...storeCountries.value, ...props.address?.country_code ? [props.address.country_code.toLowerCase()] : []])])
 
 const state = ref<AddressInput>(pickAddress(props.address))
+
+const saving = computed(() => isPending(props.address ? `save:${props.address.id}` : 'save:new'))
 
 const wasDefault = !!props.address && addressDefault(props.address) === 'both'
 const isDefault = ref(wasDefault)
@@ -62,16 +64,32 @@ useAgentTool(defineAgentTool({
     address_2: text('Apartment, suite, etc.'),
     city: text('City'),
     postal_code: text('Postal code'),
-    province: text('State or province code, like CA'),
+    province: text('State or province code, like CA, or the whole ISO 3166-2 code, like us-ca'),
     country_code: z.enum(countries.value).optional().describe('Country, as a lower-case ISO code'),
     set_default: z.boolean().optional().describe('Make it the default address')
+  }).superRefine(({ province, country_code }, context) => {
+    // The form's own check, against the country given or the one already in the form
+    const error = province ? provinceError(province, country_code ?? state.value.country_code) : undefined
+
+    if (error) {
+      context.addIssue({
+        code: 'custom',
+        path: ['province'],
+        message: error === 'zoneCountry'
+          ? 'This code is for another country than the address\'s. Give the code for the address\'s country, like CA for us.'
+          : 'Not a state or province code. Give the code, like CA, or the whole ISO 3166-2 code, like us-ca.'
+      })
+    }
   })
 }), {
   execute: async ({ set_default, country_code, ...input }) => {
     // A new country clears the province of the previous one, unless one comes with it
     if (country_code && country_code !== state.value.country_code) state.value.province = null
 
-    Object.assign(state.value, Object.fromEntries(Object.entries({ country_code, ...input }).filter(([, value]) => value !== undefined)))
+    const country = country_code ?? state.value.country_code
+    const province = input.province === undefined ? undefined : toProvinceCode(input.province, country)
+
+    Object.assign(state.value, Object.fromEntries(Object.entries({ country_code, ...input, province }).filter(([, value]) => value !== undefined)))
 
     if (set_default !== undefined && !wasDefault) isDefault.value = set_default
 
@@ -121,7 +139,7 @@ useAgentTool(defineAgentTool({
           color="neutral"
           variant="soft"
           size="xl"
-          :disabled="loading"
+          :disabled="saving"
           :label="$t('account.cancel')"
           class="min-w-30"
           @click="emit('close')"
@@ -130,7 +148,8 @@ useAgentTool(defineAgentTool({
         <UButton
           type="submit"
           size="xl"
-          :loading="loading"
+          :loading="saving"
+          :disabled="loading"
           :label="$t('account.addresses.save')"
           icon="i-lucide-check"
           class="min-w-40"

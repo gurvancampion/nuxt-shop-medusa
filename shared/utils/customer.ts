@@ -48,16 +48,37 @@ export const provinceLabel = (province?: string | null, countryCode?: string | n
   return (prefix && province.toLowerCase().startsWith(prefix) ? province.slice(prefix.length) : province).toUpperCase()
 }
 
+// An ISO 3166-2 code: the country's ISO 3166-1 alpha-2 code, a hyphen, then the subdivision's own code of one to three
+// letters or digits, like `us-ca` or `fr-75`. People write the subdivision's part alone, like `CA`
+const PROVINCE_CODE = /^(?:([a-z]{2})-)?([a-z0-9]{1,3})$/i
+
+/**
+ * What is wrong with a subdivision code typed for a country, like `CA` or `us-ca` for `us`: `zoneInvalid` when it isn't
+ * a code, `zoneCountry` when it is another country's, like `fr-75` for `us`. Nothing when it is right
+ */
+export const provinceError = (value: string, countryCode?: string | null): 'zoneInvalid' | 'zoneCountry' | undefined => {
+  const match = PROVINCE_CODE.exec(value.trim())
+
+  if (!match) return 'zoneInvalid'
+  if (match[1] && countryCode && match[1].toLowerCase() !== countryCode.toLowerCase()) return 'zoneCountry'
+}
+
 /**
  * The ISO 3166-2 code Medusa stores for a subdivision code like `CA` in a country like `us`: `us-ca`. A whole code
- * like `us-ca` is taken as it is, with the country's own prefix
+ * like `us-ca` is taken as it is. A value `provinceError` rejects, like another country's code, is only lower-cased:
+ * validate it first
  */
 export const toProvinceCode = (value?: string | null, countryCode?: string | null) => {
-  const code = value?.trim().toLowerCase().replace(/^[a-z]{2}-/, '')
+  const code = value?.trim().toLowerCase()
 
   if (!code) return null
 
-  return countryCode ? `${countryCode.toLowerCase()}-${code}` : code
+  const match = PROVINCE_CODE.exec(code)
+  const country = countryCode?.toLowerCase()
+
+  if (!match || !country || (match[1] && match[1] !== country)) return code
+
+  return `${country}-${match[2]}`
 }
 
 // Countries that write the postal code after the city and the province, like `Portland, OR 97205`, or on a line of its

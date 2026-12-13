@@ -136,6 +136,7 @@
         "discount": "Sconti",
         "shipping": "Spedizione",
         "tax": "Imposte",
+        "credit": "Rimborsi e accrediti",
         "total": "Totale",
         "quantity": "Quantità: {count}",
         "shippingAddress": "Indirizzo di spedizione",
@@ -195,6 +196,7 @@
         "zone": "Provincia / stato",
         "zoneHint": "Codice, ad es. CA",
         "zoneInvalid": "Inserisci il codice, ad es. CA",
+        "zoneCountry": "Questo codice è di un altro paese",
         "phone": "Telefono",
         "required": "Obbligatorio",
         "tooLong": "Troppo lungo"
