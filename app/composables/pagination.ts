@@ -125,36 +125,50 @@ export const useLoadMore = <T extends { id: string }>(options: {
 }
 
 /**
- * Keeps what the visitor looks at in place when items are added above it, like a previous page. Browsers with scroll
- * anchoring may already do part of it, the offset measured here is then what is left.
+ * Keeps what the visitor looks at in place when items are added above it, like a previous page: call `hold` when
+ * asking for them, like on the click of the button. The first item on screen then, or the last one when the visitor has
+ * scrolled past the list, ends where it was. Measured on the item, so the result is the same whether the browser's own
+ * scroll anchoring has already moved the view or not
  */
-export const useScrollAnchor = (list: Readonly<Ref<HTMLElement | null | undefined>>, ids: () => string[], pending?: () => boolean) => {
-  // The items already shown end the list, so its bottom edge moves with them. In page coordinates, so scrolling
-  // while the items load doesn't count
-  const measure = () => list.value ? list.value.getBoundingClientRect().bottom + window.scrollY : undefined
+export const useScrollAnchor = (list: Readonly<Ref<HTMLElement | null | undefined>>, ids: () => string[]) => {
+  // Its item and where it sits in the window
+  let anchor: { item: Element, top: number } | undefined
 
-  // Measured when the items start loading. By the time they change, whatever renders before the list in the same
-  // update, like a result count that wraps to a new line, has already moved it
-  let start: number | undefined
+  const pick = () => {
+    const items = [...list.value?.children ?? []]
+    const item = items.find(item => item.getBoundingClientRect().bottom > 0) ?? items.at(-1)
 
-  watch(() => pending?.(), (value) => {
-    if (value) start = measure()
-  })
+    anchor = item && { item, top: item.getBoundingClientRect().top }
+  }
+
+  const stop = () => window.removeEventListener('scroll', pick)
+
+  // Picked again when the visitor scrolls while the items load
+  const hold = () => {
+    pick()
+    window.addEventListener('scroll', pick, { passive: true })
+  }
+
+  onScopeDispose(stop)
 
   watch(ids, async (next, previous) => {
-    const element = list.value
-    const bottom = start ?? measure()
+    // Before the new items render, so a scroll the browser makes for them isn't taken for the visitor's
+    stop()
 
-    start = undefined
+    const start = anchor
+
+    anchor = undefined
 
     // Only a previous page leaves the items shown at the end, a new filter or sort can move them anywhere
     const offset = next.length - (previous?.length ?? 0)
 
-    if (!element || bottom === undefined || !previous?.length || offset <= 0 || previous.some((id, index) => next[offset + index] !== id)) return
+    if (!start || !previous?.length || offset <= 0 || previous.some((id, index) => next[offset + index] !== id)) return
 
     // Lazy components like the product cards render a few ticks after the list, all of them before the next frame
     await new Promise(resolve => requestAnimationFrame(resolve))
 
-    if (element.isConnected) window.scrollBy({ top: measure()! - bottom, behavior: 'instant' })
+    if (start.item.isConnected) window.scrollBy({ top: start.item.getBoundingClientRect().top - start.top, behavior: 'instant' })
   })
+
+  return { hold }
 }

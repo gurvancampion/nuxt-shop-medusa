@@ -29,7 +29,8 @@ const pagePath = (page: number) => {
 
 const grid = useTemplateRef('grid')
 
-useScrollAnchor(grid, () => props.products.map(product => product.id), () => props.loadingPage === 'previous')
+// The view is held from the click, the page above can already be loaded by the time the route changes
+const { hold } = useScrollAnchor(grid, () => props.products.map(product => product.id))
 </script>
 
 <template>
@@ -47,6 +48,7 @@ useScrollAnchor(grid, () => props.products.map(product => product.id), () => pro
         size="xl"
         :label="$t('pagination.previous')"
         class="min-w-60"
+        @click="hold"
       />
     </div>
 

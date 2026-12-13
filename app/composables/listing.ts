@@ -15,7 +15,7 @@ export const skipPageCache = () => {
  * A listing page's products in the page's market: the page in the URL, with its sort, and the pages loaded below or
  * above it, see `useLoadMore`. The URL's query is part of the data's key, so each sort and page is loaded once and a
  * navigation that fails can't leave the products of the previous URL in place. A backend that fails or doesn't answer
- * in time gives the error page. A page past the last one is a 404.
+ * in time gives the error page. A page past the last one is a 404, on the server and in the browser.
  * Built without a backend, every listing is empty
  */
 export const useListing = async (options: {
@@ -33,6 +33,16 @@ export const useListing = async (options: {
   const search = useRouteSearch()
   const { store } = useAppConfig()
   const { t } = useI18n()
+  const route = useRoute()
+
+  // A navigation in the browser loads its data after setup, so the 404 is built from what setup took, for the URL of
+  // the data
+  const pastLastPage = () => createError({
+    status: 404,
+    statusText: `${t('error.notFound')}: ${route.fullPath}`,
+    message: t('error.collection'),
+    fatal: true
+  })
 
   const scope = computed(() => `${market.value.code}-${toValue(options.key)}`)
 
@@ -40,22 +50,30 @@ export const useListing = async (options: {
     const dataSearch = search.value
     const { sort, page, term } = parseListingParams(dataSearch, options.sorts)
 
-    if (!hasBackend(nuxtApp)) return { dataSearch, listing: { products: [], count: 0, page, pageCount: 1 } satisfies Listing }
+    // Past the last page of any listing, which the backend would refuse
+    if (page > MAX_LISTING_PAGE) throw pastLastPage()
 
-    const listing = await withTimeout(signal => loadListing(nuxtApp.$catalog, market.value, {
-      scope: toValue(options.scope),
-      term: options.search ? term : undefined,
-      sort,
-      page,
-      perPage: store.collection.perPage
-    }, { signal }), CATALOG_TIMEOUT)
+    const listing: Listing = hasBackend(nuxtApp)
+      ? await withTimeout(signal => loadListing(nuxtApp.$catalog, market.value, {
+          scope: toValue(options.scope),
+          term: options.search ? term : undefined,
+          sort,
+          page,
+          perPage: store.collection.perPage
+        }, { signal }), CATALOG_TIMEOUT)
+      : { products: [], count: 0, page, pageCount: 1 }
+
+    // An error rather than data, so the server's render and a navigation in the browser both end on the 404, also
+    // when the listing has fewer pages than when its link was made
+    if (listing.page > listing.pageCount) throw pastLastPage()
 
     return { dataSearch, listing }
   })
 
   const { data, error, status } = asyncData
 
-  // A new sort or page loads in the browser after setup, so its errors need to reach the error page too
+  // A new sort or page loads in the browser after setup, so its errors, like a page past the last one, need to reach
+  // the error page too
   watch(error, (value) => {
     if (value) showError(toFatalError(value))
   })
@@ -67,14 +85,9 @@ export const useListing = async (options: {
     pageCount: () => data.value?.listing.pageCount
   })
 
-  // Made here for the same reason, it names the URL
-  const pastLastPage = notFound(t('error.collection'))
-
   await asyncData
 
   if (error.value) throw toFatalError(error.value)
-
-  if (data.value && data.value.listing.page > data.value.listing.pageCount) throw pastLastPage
 
   return {
     /** The URL query the products on screen were loaded with */

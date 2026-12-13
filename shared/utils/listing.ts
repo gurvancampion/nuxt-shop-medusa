@@ -48,10 +48,31 @@ export const LISTING_PARAMS = {
 export interface ListingParams {
   /** One of the sorts on offer, their first when the URL has none or one that isn't offered */
   sort: ListingSort
-  /** From 1. Missing, not a whole number or below 1 reads as the first page */
+  /**
+   * From 1. Missing, not written in digits only, or below 1 reads as the first page. Past `MAX_LISTING_PAGE` reads as
+   * `Infinity`, past the last page of any listing: no request can ask for it, see `MAX_LISTING_PAGE`
+   */
   page: number
   /** The search term, trimmed. Missing when empty */
   term?: string
+}
+
+/** The most hits the search route returns for one query */
+const MAX_TAKE = 100
+
+/**
+ * The last page a listing request can ask for: the search route takes a `skip` up to the largest safe integer, which a
+ * page past this one could exceed at `MAX_TAKE` products per page. No catalogue has that many pages, so a page past it
+ * is a page past the last one without asking
+ */
+export const MAX_LISTING_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_TAKE)
+
+const readPage = (value: string | null) => {
+  if (!value || !/^\d+$/.test(value)) return 1
+
+  const page = Number(value)
+
+  return page > MAX_LISTING_PAGE ? Infinity : Math.max(page, 1)
 }
 
 /** The sort, page and search term of a listing URL's query, like `sort_by=price-ascending&page=2` */
@@ -63,7 +84,7 @@ export const parseListingParams = (search: URLSearchParams | string, sorts: read
 
   return {
     sort: sort && sorts.includes(sort) ? sort : sorts[0]!,
-    page: page && /^\d+$/.test(page) && Number(page) >= 1 ? Number(page) : 1,
+    page: readPage(page),
     term: term || undefined
   }
 }
@@ -112,7 +133,7 @@ export interface ListingRequest {
   /** Free text, matched against every searchable field of the index */
   term?: string
   sort: ListingSort
-  /** From 1 */
+  /** From 1 to `MAX_LISTING_PAGE`, past which the search route refuses the query */
   page: number
   /** Products per page, 100 at most: the search route returns no more for one query */
   perPage: number
@@ -128,9 +149,6 @@ export interface Listing {
   /** How many pages the listing has, at least 1 */
   pageCount: number
 }
-
-/** The most hits the search route returns for one query */
-const MAX_TAKE = 100
 
 /**
  * The order of a sort on the index's sortable fields. Prices are the lowest price of the product in the market's
