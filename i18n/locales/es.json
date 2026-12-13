@@ -401,7 +401,17 @@
   "checkout": {},
   "payment": {},
   "expressCheckout": {},
-  "consent": {},
+  "consent": {
+    "title": "Cookies",
+    "description": "Usamos las cookies que la tienda necesita para funcionar, como la que guarda tu carrito. Con tu consentimiento, también usaríamos cookies que nos ayudan a entender cómo se usa la tienda. Puedes cambiar tu elección en cualquier momento desde Preferencias de cookies, al final de cada página.",
+    "current": {
+      "accepted": "Ahora mismo aceptas las cookies no esenciales.",
+      "refused": "Ahora mismo rechazas las cookies no esenciales."
+    },
+    "refuse": "Rechazar",
+    "accept": "Aceptar",
+    "close": "Cerrar las preferencias de cookies"
+  },
   "placeholder": {
     "title": "Próximamente",
     "description": "Esta página se está migrando a Medusa y volverá pronto."
