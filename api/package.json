@@ -1,0 +1,43 @@
+{
+  "name": "nuxt-shop-api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Demo Medusa backend for the storefront template. For local demos only.",
+  "license": "MIT",
+  "scripts": {
+    "build": "medusa build",
+    "start": "medusa start",
+    "dev": "medusa develop"
+  },
+  "dependencies": {
+    "@medusajs/admin-sdk": "2.23.2",
+    "@medusajs/admin-shared": "2.23.2",
+    "@medusajs/caching": "2.23.2",
+    "@medusajs/cli": "2.23.2",
+    "@medusajs/dashboard": "2.23.2",
+    "@medusajs/draft-order": "2.23.2",
+    "@medusajs/framework": "2.23.2",
+    "@medusajs/medusa": "2.23.2",
+    "@medusajs/ui": "4.3.0",
+    "@tanstack/react-query": "5.107.1",
+    "react-i18next": "18.0.1",
+    "react-router-dom": "7.18.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.7.28",
+    "@types/node": "^22.19.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "prop-types": "^15.8.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.3.8"
+  },
+  "engines": {
+    "node": ">=22.22.0"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

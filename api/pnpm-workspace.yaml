@@ -1,0 +1,9 @@
+# The demo backend is its own pnpm project, separate from the storefront:
+# installing the storefront never installs Medusa.
+allowBuilds:
+  '@medusajs/telemetry': true
+  '@swc/core': true
+  esbuild: true
+  # Optional native speed-ups and version notices, not needed
+  msgpackr-extract: false
+  protobufjs: false
