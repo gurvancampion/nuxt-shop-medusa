@@ -35,6 +35,7 @@ export default defineNuxtConfig({
     '@nuxtjs/sitemap',
     '@nuxt/image',
     '@nuxt/ui',
+    '@nuxt/content',
     '@comark/vue',
     'nuxt-llms',
     'nuxt-agent-discovery'
@@ -45,6 +46,15 @@ export default defineNuxtConfig({
   site: {
     url: siteUrl,
     name: 'Nuxt Shop Template'
+  },
+
+  // Menus, and later the blog, pages and policies, are files in `content/`, see `content.config.ts`. They're read when
+  // the storefront is built and shipped with the server, which restores them into an in-memory database on its first
+  // query: nothing is written to disk and nothing calls a service. `node:sqlite` reads them, so no native package is
+  // built on install
+  content: {
+    database: { type: 'sqlite', filename: ':memory:' },
+    experimental: { sqliteConnector: 'native' }
   },
 
   ui: {

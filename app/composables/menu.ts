@@ -1,8 +1,12 @@
 import type { NuxtApp } from '#app'
+import type { Menus } from '#shared/menus'
+
+import { defaultMarket } from '#markets'
+import { hasProtocol, parseURL } from 'ufo'
 
 /**
  * What a menu item points to, so the mega menu knows which panel to render:
- * - `collection`: a single collection (`/collections/:handle`)
+ * - `collection`: a single collection or category (`/collections/:handle`)
  * - `products`: every product (`/collections/all`)
  * - `collections`: the collection list (`/collections`), which has no page and only opens its panel
  * - `blog`: a blog (`/blogs/:handle`)
@@ -16,6 +20,22 @@ export interface MenuItem {
   kind: MenuItemKind
   handle?: string
   children: MenuItem[]
+}
+
+/** A menu of `content/menus.yml`: `main-menu` for the header and the mobile menu, `footer` for the footer */
+export type MenuHandle = keyof Menus
+
+type MenuEntry = Menus['main-menu'][number]
+
+const classify = (path: string): Pick<MenuItem, 'kind' | 'handle'> => {
+  const [type, handle, rest] = parseURL(path).pathname.split('/').filter(Boolean)
+
+  if (type === 'collections' && !handle) return { kind: 'collections' }
+  if (type === 'collections' && handle === 'all' && !rest) return { kind: 'products' }
+  if (type === 'collections' && handle && !rest) return { kind: 'collection', handle }
+  if (type === 'blogs' && handle && !rest) return { kind: 'blog', handle }
+
+  return { kind: 'link' }
 }
 
 /**
@@ -44,8 +64,38 @@ export const useMenuItemLink = () => {
 export const keepCachedData = (key: string, nuxtApp: NuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key]
 
 /**
- * The items of a menu, like `main-menu` for the header or `footer`. Empty until the menus are read from a data file
+ * The items of a menu of `content/menus.yml`, in the market's language and with its URL prefix
  */
-export const useMenu = async (_handle: string) => ({
-  data: ref<MenuItem[]>([])
-})
+export const useMenu = async (handle: MenuHandle) => {
+  const { language } = useLocalization()
+  const localePath = useLocalePath()
+  const router = useRouter()
+
+  // Both menus in every language, read on the server render by `app/plugins/menus.server.ts`
+  const menus = useState<Menus | undefined>('menus')
+
+  // The market's language, else the default market's, else the first one written
+  const translate = (label: Record<string, string>) => label[language.value] ?? label[defaultMarket.language] ?? Object.values(label)[0] ?? ''
+
+  const toItem = (entry: MenuEntry): MenuItem => {
+    // An external link, or a path the app has no page for, like a server route, keeps its URL as is
+    const external = hasProtocol(entry.to)
+    const target = external ? { kind: 'link' as const } : classify(entry.to)
+
+    let to = external || !router.resolve(entry.to).matched.length ? entry.to : localePath(entry.to)
+
+    // Without a page of its own, the collection list falls back to every product, like `server/middleware/collections.ts`
+    if (target.kind === 'collections') to = localePath('/collections/all')
+
+    return {
+      label: translate(entry.label),
+      to,
+      ...target,
+      children: entry.children?.map(toItem) ?? []
+    }
+  }
+
+  return {
+    data: computed(() => menus.value?.[handle].map(toItem) ?? [])
+  }
+}
