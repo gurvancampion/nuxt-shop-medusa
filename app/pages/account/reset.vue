@@ -16,6 +16,15 @@ const { t } = useI18n()
 
 usePageSeo({ title: () => t('signIn.reset.title') })
 
+// Only the browser can read the token, so the form stays disabled without JavaScript, and says so. The `<noscript>` is
+// HTML that Vue renders but doesn't hydrate: a browser running JavaScript reads a `<noscript>`'s content as text, where
+// Vue would look for elements
+const noscript = computed(() => {
+  const text = t('signIn.reset.noscript').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+  return `<noscript><p class="rounded-lg bg-elevated/50 px-4 py-3 text-sm text-default">${text}</p></noscript>`
+})
+
 // Kept in the component only, never in the page's state or payload
 const token = shallowRef<string>()
 const mounted = ref(false)
@@ -46,7 +55,7 @@ const validate = (state: Partial<Schema>): FormError[] => [
 ]
 
 const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
-  if (!token.value) return
+  if (!token.value || loading.value) return
 
   loading.value = true
   failure.value = undefined
@@ -75,6 +84,13 @@ const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
     />
 
     <div class="mx-auto flex max-w-sm flex-col gap-6">
+      <!-- eslint-disable vue/no-v-html -- the page's own message, escaped -->
+      <div
+        class="contents"
+        v-html="noscript"
+      />
+      <!-- eslint-enable vue/no-v-html -->
+
       <template v-if="done">
         <UAlert
           color="success"
@@ -109,7 +125,7 @@ const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
         />
       </template>
 
-      <!-- Disabled until the page has read the token, which only the browser can -->
+      <!-- Disabled until the page has read the token -->
       <UForm
         v-else
         :validate="validate"
@@ -158,6 +174,7 @@ const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
           size="xl"
           block
           :loading="loading"
+          :disabled="!mounted"
           :label="$t('signIn.reset.submit')"
           class="mt-1"
         />

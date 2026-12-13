@@ -25,6 +25,9 @@ const validate = (state: Partial<Schema>): FormError[] => [
 ]
 
 const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
+  // A second submit before the first has answered, like a double Enter, sends nothing
+  if (loading.value) return
+
   loading.value = true
   failure.value = undefined
 
@@ -65,7 +68,7 @@ const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
       <UInput
         v-model="state.email"
         inputmode="email"
-        autocomplete="email"
+        autocomplete="username"
         autocapitalize="off"
         spellcheck="false"
       />

@@ -15,6 +15,7 @@ const { t } = useI18n()
 usePageSeo({ title: () => t('signIn.register.title') })
 
 const redirect = computed(() => safeRedirectPath(route.query.redirect))
+const signInLink = computed(() => localePath({ path: '/account/login', query: redirect.value ? { redirect: redirect.value } : {} }))
 
 type Schema = { firstName?: string, lastName?: string, email: string, password: string }
 
@@ -36,6 +37,8 @@ const validate = (state: Partial<Schema>): FormError[] => [
 ]
 
 const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
+  if (loading.value) return
+
   loading.value = true
   failure.value = undefined
 
@@ -79,6 +82,7 @@ const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
           variant="soft"
           icon="i-lucide-circle-alert"
           :description="$t(`signIn.error.${failure}`)"
+          :actions="failure === 'created' ? [{ label: $t('signIn.submit'), to: signInLink, color: 'neutral', variant: 'outline' }] : undefined"
           role="alert"
         />
 
@@ -149,7 +153,7 @@ const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
         </p>
 
         <UButton
-          :to="localePath({ path: '/account/login', query: redirect ? { redirect } : {} })"
+          :to="signInLink"
           color="neutral"
           variant="soft"
           size="xl"

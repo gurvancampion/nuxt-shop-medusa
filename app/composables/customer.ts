@@ -1,4 +1,6 @@
+import type { AsyncDataOptions } from '#app'
 import type { HttpTypes } from '@medusajs/types'
+import type { MaybeRefOrGetter } from 'vue'
 
 export interface CustomerSession {
   /** Whether `signedIn` has been read from the token cookie. A cached page reads it in the browser once hydrated */
@@ -14,9 +16,12 @@ export interface CustomerSession {
  * - `unsupported`: the backend asks for a step this storefront doesn't offer, like email verification or a second factor
  * - `incomplete`: the email and password are right, but registration stopped before the customer was created
  * - `exists`: registration was refused, usually because the email already has an account
+ * - `created`: registration created the account but couldn't sign the customer in: they sign in themselves
  * - `error`: anything else, like the backend being unreachable
+ *
+ * Whatever the failure, no token is left in the cookie unless a customer was already signed in
  */
-export type CustomerAuthFailure = 'invalid' | 'unsupported' | 'incomplete' | 'exists' | 'error'
+export type CustomerAuthFailure = 'invalid' | 'unsupported' | 'incomplete' | 'exists' | 'created' | 'error'
 
 /** The session state, filled by `app/plugins/customer-session.ts` and kept up to date by `app/plugins/medusa.ts` */
 export const useCustomerSessionState = () => useState<CustomerSession>('customer-session', () => ({
@@ -24,12 +29,15 @@ export const useCustomerSessionState = () => useState<CustomerSession>('customer
   signedIn: false
 }))
 
-/** Whether a request failed because the token is missing, expired or no longer valid */
-export const isUnauthorized = (error: unknown) => {
-  const { status, statusCode, cause } = (error ?? {}) as { status?: number, statusCode?: number, cause?: { status?: number } }
+/** The HTTP status of a failed request: the SDK's `FetchError` has `status`, a Nuxt error `statusCode`, a wrapped one its `cause` */
+const statusOf = (error: unknown): number | undefined => {
+  const { status, statusCode, cause } = (error ?? {}) as { status?: unknown, statusCode?: unknown, cause?: { status?: unknown } }
 
-  return status === 401 || statusCode === 401 || cause?.status === 401
+  return [status, statusCode, cause?.status].find((value): value is number => typeof value === 'number')
 }
+
+/** Whether a request failed because the token is missing, expired or no longer valid */
+export const isUnauthorized = (error: unknown) => statusOf(error) === 401
 
 // The data of the signed-in customer is kept under keys that start with `customer`, so it goes when the session ends
 const clearCustomerData = () => clearNuxtData(key => key === 'customer' || key.startsWith('customer:'))
@@ -53,12 +61,19 @@ export const useCustomerSession = () => {
     }
   })
 
+  // After a failure: a token that isn't a signed-in customer's, like the one registration gives, is removed
+  const discardUnusableToken = async () => {
+    if (!isCustomerToken(await medusa.client.getToken())) medusa.client.clearToken()
+  }
+
   const signIn = async ({ email, password }: { email: string, password: string }): Promise<CustomerAuthFailure | undefined> => {
     let answer: Awaited<ReturnType<typeof medusa.auth.login>>
 
     try {
       answer = await medusa.auth.login('customer', 'emailpass', { email, password })
     } catch (error) {
+      await discardUnusableToken()
+
       // Medusa answers 401 both for an unknown email and for a wrong password
       return isUnauthorized(error) ? 'invalid' : 'error'
     }
@@ -84,12 +99,15 @@ export const useCustomerSession = () => {
 
   /**
    * Registration takes three calls: registering gives a token that has no customer yet, which creates the customer,
-   * then refreshing the token gives one for that customer. If creating the customer fails, the first token is removed
+   * then refreshing the token gives one for that customer, or signing in does if refreshing fails. If creating the
+   * customer or both of the last calls fail, the first token is removed
    */
   const register = async ({ email, password, firstName, lastName }: { email: string, password: string, firstName?: string, lastName?: string }): Promise<CustomerAuthFailure | undefined> => {
     try {
       await medusa.auth.register('customer', 'emailpass', { email, password })
     } catch (error) {
+      await discardUnusableToken()
+
       return isUnauthorized(error) ? 'exists' : 'error'
     }
 
@@ -113,7 +131,9 @@ export const useCustomerSession = () => {
       // Signing in gives a customer token too
     }
 
-    return await signIn({ email, password })
+    // The account exists either way: if signing in fails too, which has removed the first token, the visitor is asked
+    // to sign in themselves
+    return await signIn({ email, password }) ? 'created' : undefined
   }
 
   /** Removes the token cookie. A JWT can't be revoked: the backend accepts it until it expires */
@@ -189,27 +209,33 @@ export const useCustomerSession = () => {
  * trust behind a 500, the SDK's included, which would turn a 401 into an error page. The backend's message stays out
  * of the page's payload
  */
-const toCustomerRequestError = (error: unknown) => {
-  const { status } = (error ?? {}) as { status?: unknown }
-
-  return createError({ status: typeof status === 'number' ? status : 500 })
-}
+const toCustomerRequestError = (error: unknown) => createError({ status: statusOf(error) ?? 500 })
 
 /**
  * Data of the signed-in customer, rendered on the server, like their orders. Its key starts with `customer:` so it goes
- * when the session ends. A 401 removes the token and sends the visitor to sign in instead of showing an error
+ * when the session ends, and can follow the route, like `() => \`customer:order:${route.params.id}\``. The options are
+ * `useAsyncData`'s. A 401, on the first load or a later refresh, removes the token and sends the visitor to sign in
+ * instead of showing an error
  */
-export const useCustomerData = async <T>(key: `customer:${string}` | 'customer', handler: (medusa: MedusaClient) => Promise<T>) => {
+export const useCustomerData = async <T>(
+  key: MaybeRefOrGetter<`customer:${string}` | 'customer'>,
+  handler: (medusa: MedusaClient) => Promise<T>,
+  options?: Omit<AsyncDataOptions<T>, 'transform' | 'pick' | 'default'>
+) => {
   const nuxtApp = useNuxtApp()
   const medusa = useMedusa()
   const { expire } = useCustomerSession()
 
   const result = await useAsyncData<T>(key, () => handler(medusa).catch((error) => {
     throw toCustomerRequestError(error)
-  }))
+  }), options)
 
   // The server render has lost the app's context after the `await`
   if (isUnauthorized(result.error.value)) await nuxtApp.runWithContext(expire)
+
+  if (import.meta.client) {
+    watch(result.error, error => isUnauthorized(error) && nuxtApp.runWithContext(expire))
+  }
 
   return result
 }

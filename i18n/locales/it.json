@@ -424,6 +424,7 @@
       "unsupported": "Questo account richiede un passaggio di accesso che questo negozio non offre, come la verifica dell'email o un secondo fattore. Contatta il negozio.",
       "incomplete": "Questo account non è stato creato del tutto. Crealo di nuovo con lo stesso indirizzo email e la stessa password.",
       "exists": "Impossibile creare un account con questi dati. Se ne hai già uno, accedi o reimposta la password.",
+      "created": "Il tuo account è stato creato, ma non siamo riusciti a farti accedere. Accedi con il tuo indirizzo email e la tua password.",
       "error": "Qualcosa è andato storto. Riprova."
     },
     "register": {
@@ -449,7 +450,8 @@
       "done": "La tua password è stata cambiata. Accedi con la nuova password.",
       "missing": "Questo link è incompleto. Richiedine uno nuovo.",
       "invalid": "Questo link è scaduto o è già stato usato. Richiedine uno nuovo.",
-      "requestNew": "Richiedi un nuovo link"
+      "requestNew": "Richiedi un nuovo link",
+      "noscript": "Per scegliere una nuova password serve JavaScript. Attivalo e apri di nuovo il link."
     }
   },
   "checkout": {},

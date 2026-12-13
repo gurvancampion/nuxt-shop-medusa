@@ -23,10 +23,14 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const signedIn = isCustomerToken(token)
 
   if (audience === 'required' && !signedIn) {
-    // An expired token, or one without a customer, is of no use: the cookie goes
+    // An expired token, or one without a customer, is of no use: the cookie goes, and the sign-in page says the
+    // session has expired, as it does after a 401
     if (token) $medusa.client.clearToken()
 
-    return navigateTo(localePath({ path: '/account/login', query: { redirect: to.fullPath } }), { replace: true })
+    return navigateTo(localePath({
+      path: '/account/login',
+      query: { redirect: to.fullPath, ...(token ? { reason: 'expired' } : {}) }
+    }), { replace: true })
   }
 
   if (audience === 'guest' && signedIn) {

@@ -424,6 +424,7 @@
       "unsupported": "Ce compte demande une étape de connexion que cette boutique ne propose pas, comme la vérification de l'e-mail ou un second facteur. Veuillez contacter la boutique.",
       "incomplete": "Ce compte n'a pas été entièrement créé. Créez-le à nouveau avec la même adresse e-mail et le même mot de passe.",
       "exists": "Impossible de créer un compte avec ces informations. Si vous en avez déjà un, connectez-vous ou réinitialisez votre mot de passe.",
+      "created": "Votre compte a été créé, mais nous n'avons pas pu vous connecter. Connectez-vous avec votre adresse e-mail et votre mot de passe.",
       "error": "Une erreur s'est produite. Veuillez réessayer."
     },
     "register": {
@@ -449,7 +450,8 @@
       "done": "Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe.",
       "missing": "Ce lien est incomplet. Demandez-en un nouveau.",
       "invalid": "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
-      "requestNew": "Demander un nouveau lien"
+      "requestNew": "Demander un nouveau lien",
+      "noscript": "Choisir un nouveau mot de passe nécessite JavaScript. Activez-le et ouvrez de nouveau le lien."
     }
   },
   "checkout": {},

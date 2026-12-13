@@ -22,7 +22,14 @@ export const createBrowserCustomerTokenStorage = (): CustomerTokenStorage => {
       const prefix = `${CUSTOMER_TOKEN_COOKIE}=`
       const value = document.cookie.split('; ').find(cookie => cookie.startsWith(prefix))?.slice(prefix.length)
 
-      return value ? decodeURIComponent(value) : null
+      if (!value) return null
+
+      // A value that isn't valid percent-encoding is no token. Signing in writes over it
+      try {
+        return decodeURIComponent(value)
+      } catch {
+        return null
+      }
     },
     setItem: (_key, token) => write(token),
     removeItem: () => write(null)

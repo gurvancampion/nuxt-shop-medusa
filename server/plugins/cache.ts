@@ -17,6 +17,18 @@ export default defineNitroPlugin((nitroApp) => {
     setResponseHeader(event, 'cdn-cache-control', 'public, max-age=3600, stale-while-revalidate=86400')
   })
 
+  // Account pages send `no-store` from `routeRules`, their errors too. Nitro gives every 404, and an error whose
+  // `cache-control` came from a route rule, `no-cache` instead. Nuxt then renders the error page with a request of its
+  // own, `/__nuxt_error?url=<page>`, and copies that render's headers over the error response's: an account page's
+  // error page says `no-store` there. Errors of every other route keep Nitro's headers
+  nitroApp.hooks.hook('render:response', (response, { event }) => {
+    if (!event.path.startsWith('/__nuxt_error')) return
+
+    const { url } = getQuery(event)
+
+    if (typeof url === 'string' && isAccountPath(url)) response.headers = { ...response.headers, 'cache-control': 'no-store' }
+  })
+
   // An error page stays out of the CDN, and one that failed to render out of the browser too
   nitroApp.hooks.hook('error', (error, { event }) => {
     if (!event) return
@@ -28,3 +40,7 @@ export default defineNitroPlugin((nitroApp) => {
     if (status >= 500) setResponseHeader(event, 'cache-control', 'no-store')
   })
 })
+
+// `/account` and the pages under it, in the default market or a market's prefix, like `/fr-fr/account/orders`: the paths
+// of the `no-store` rules in `routeRules`
+const isAccountPath = (url: string) => /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?account(?:[/?#]|$)/.test(url)

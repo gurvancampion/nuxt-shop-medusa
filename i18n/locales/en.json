@@ -424,6 +424,7 @@
       "unsupported": "This account needs a sign-in step this store doesn't offer, like email verification or a second factor. Please contact the store.",
       "incomplete": "This account wasn't fully created. Create it again with the same email address and password.",
       "exists": "We couldn't create an account with these details. If you already have one, sign in or reset your password.",
+      "created": "Your account has been created, but we couldn't sign you in. Please sign in with your email address and password.",
       "error": "Something went wrong. Please try again."
     },
     "register": {
@@ -449,7 +450,8 @@
       "done": "Your password has been changed. Sign in with your new password.",
       "missing": "This link is incomplete. Request a new one.",
       "invalid": "This link has expired or has already been used. Request a new one.",
-      "requestNew": "Request a new link"
+      "requestNew": "Request a new link",
+      "noscript": "Setting a new password needs JavaScript. Turn it on and open the link again."
     }
   },
   "checkout": {},

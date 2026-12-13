@@ -424,6 +424,7 @@
       "unsupported": "Esta cuenta necesita un paso de inicio de sesión que esta tienda no ofrece, como la verificación del correo o un segundo factor. Ponte en contacto con la tienda.",
       "incomplete": "Esta cuenta no se creó por completo. Vuelve a crearla con el mismo correo electrónico y la misma contraseña.",
       "exists": "No se ha podido crear una cuenta con estos datos. Si ya tienes una, inicia sesión o restablece tu contraseña.",
+      "created": "Tu cuenta se ha creado, pero no hemos podido iniciar tu sesión. Inicia sesión con tu correo electrónico y tu contraseña.",
       "error": "Algo ha ido mal. Inténtalo de nuevo."
     },
     "register": {
@@ -449,7 +450,8 @@
       "done": "Tu contraseña se ha cambiado. Inicia sesión con tu nueva contraseña.",
       "missing": "Este enlace está incompleto. Solicita uno nuevo.",
       "invalid": "Este enlace ha caducado o ya se ha usado. Solicita uno nuevo.",
-      "requestNew": "Solicitar un nuevo enlace"
+      "requestNew": "Solicitar un nuevo enlace",
+      "noscript": "Para elegir una nueva contraseña se necesita JavaScript. Actívalo y vuelve a abrir el enlace."
     }
   },
   "checkout": {},

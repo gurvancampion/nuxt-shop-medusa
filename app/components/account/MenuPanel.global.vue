@@ -1,14 +1,15 @@
 <script setup lang="ts">
 const emit = defineEmits<{ close: [] }>()
 
-const { signedIn, signOut } = useCustomerSession()
+const { signedIn, ready, signOut } = useCustomerSession()
 const localePath = useLocalePath()
 const toast = useToast()
 const { t } = useI18n()
 
-// The session changes as soon as the token is stored, which swaps the form out before it could tell the panel
-watch(signedIn, (now, before) => {
-  if (!now || before) return
+// The session changes as soon as the token is stored, which swaps the form out before it could tell the panel. Only a
+// change once the session has been read is a sign-in: on a cached page, reading it after hydration isn't one
+watch([signedIn, ready], ([now], [before, wasReady]) => {
+  if (!now || before || !wasReady) return
 
   toast.add({ title: t('signIn.toast.signedIn'), color: 'success' })
 

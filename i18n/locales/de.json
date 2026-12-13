@@ -424,6 +424,7 @@
       "unsupported": "Dieses Konto verlangt einen Anmeldeschritt, den dieser Shop nicht anbietet, etwa eine E-Mail-Bestätigung oder einen zweiten Faktor. Bitte wenden Sie sich an den Shop.",
       "incomplete": "Dieses Konto wurde nicht vollständig erstellt. Erstellen Sie es erneut mit derselben E-Mail-Adresse und demselben Passwort.",
       "exists": "Mit diesen Angaben konnte kein Konto erstellt werden. Wenn Sie bereits eines haben, melden Sie sich an oder setzen Sie Ihr Passwort zurück.",
+      "created": "Ihr Konto wurde erstellt, aber wir konnten Sie nicht anmelden. Bitte melden Sie sich mit Ihrer E-Mail-Adresse und Ihrem Passwort an.",
       "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
     },
     "register": {
@@ -449,7 +450,8 @@
       "done": "Ihr Passwort wurde geändert. Melden Sie sich mit Ihrem neuen Passwort an.",
       "missing": "Dieser Link ist unvollständig. Fordern Sie einen neuen an.",
       "invalid": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Fordern Sie einen neuen an.",
-      "requestNew": "Neuen Link anfordern"
+      "requestNew": "Neuen Link anfordern",
+      "noscript": "Zum Festlegen eines neuen Passworts wird JavaScript benötigt. Aktivieren Sie es und öffnen Sie den Link erneut."
     }
   },
   "checkout": {},

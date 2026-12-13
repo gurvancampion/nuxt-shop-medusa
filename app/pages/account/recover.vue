@@ -29,6 +29,8 @@ const fields = customerFieldErrors(t)
 const validate = (state: Partial<Schema>): FormError[] => fields.email('email', state.email)
 
 const onSubmit = async ({ data }: FormSubmitEvent<Schema>) => {
+  if (loading.value) return
+
   const email = data.email.trim()
 
   loading.value = true
