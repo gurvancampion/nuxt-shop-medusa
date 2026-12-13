@@ -1,161 +1,245 @@
-import type { ProductFilter } from '#shopify/storefront'
+import type { Market } from '../types/market'
+import type { Catalog, CatalogEntry, CatalogRequestOptions } from './catalog'
+import type { CatalogClient } from './medusa'
+import type { ProductCard } from './product'
 
-import { normalizeCollectionSearch, parseCollectionParams } from '@shopify/hydrogen'
-import { parseURL } from 'ufo'
+// The listing loader: which products a collection, category, all-products or search page shows, in which order, and
+// how many there are. The search route (`POST /store/search`, see `api/README.md`) decides the products, their order
+// and the exact total, then the cards of the page are read from the Store API by id, in the market's region and locale.
+// It only takes the catalog client, so the pages (`useCatalogClient()`) and the server routes
+// (`useServerCatalogClient(event)`) share it and read the same prices
 
-// The queries of the collection pages and the variables they're sent with
+/**
+ * A sort of the listings, the template's `sort_by` value. `collection-default` is "Featured", which is newest first
+ * since Medusa keeps no manual order for a collection or a category, and `relevance` is the search page's default
+ */
+export type ListingSort
+  = | 'collection-default'
+    | 'relevance'
+    | 'title-ascending'
+    | 'title-descending'
+    | 'price-ascending'
+    | 'price-descending'
+    | 'created-ascending'
+    | 'created-descending'
 
-type Storefront = ReturnType<typeof useStorefront>
-type Localization = LocalizationParams
+/** The sorts a collection, category or all-products page offers, its default first */
+export const COLLECTION_SORTS: readonly ListingSort[] = [
+  'collection-default',
+  'title-ascending',
+  'title-descending',
+  'price-ascending',
+  'price-descending',
+  'created-ascending',
+  'created-descending'
+]
 
-// The filters, sort and cursor of a collection URL, as `loadCollection` and `loadAllProducts` read them
-export const collectionSearch = (fullPath: string) => normalizeCollectionSearch(parseURL(fullPath).search)
+/** The sorts the search page offers, its default first */
+export const SEARCH_SORTS: readonly ListingSort[] = ['relevance', 'price-ascending', 'price-descending']
 
-// The store's collections and categories (`STORE_COLLECTIONS_QUERY`) and the types of a department (`loadDepartmentTags`)
-// are ported to Medusa in `shared/utils/catalog.ts`
+/** The query parameters of a listing URL. Filters (`filter.*`) are read by the filters, see `ListingRequest.filters` */
+export const LISTING_PARAMS = {
+  sort: 'sort_by',
+  page: 'page',
+  term: 'q'
+} as const
 
-export const loadCollection = async (storefront: Storefront, options: {
-  handle: string
-  type?: string
-  search: string
-  perPage: number
-  localization: Localization
-}) => {
-  const { handle, type, search, perPage, localization } = options
+/** What a listing URL asks for, see `parseListingParams` */
+export interface ListingParams {
+  /** One of the sorts on offer, their first when the URL has none or one that isn't offered */
+  sort: ListingSort
+  /** From 1. Missing, not a whole number or below 1 reads as the first page */
+  page: number
+  /** The search term, trimmed. Missing when empty */
+  term?: string
+}
 
-  const params = new URLSearchParams(search)
-  const { filters, sortKey, reverse } = parseCollectionParams(params)
-  const before = params.get('before')
-
-  const fetchPage = (page: { first?: number, last?: number, after?: string, before?: string }) => storefront.request(`#graphql
-    query FetchCollection(
-      $handle: String!,
-      $first: Int,
-      $last: Int,
-      $after: String,
-      $before: String,
-      $sortKey: ProductCollectionSortKeys,
-      $reverse: Boolean,
-      $filters: [ProductFilter!],
-      $language: LanguageCode,
-      $country: CountryCode
-    )
-    @inContext(language: $language, country: $country) {
-      localization {
-        country {
-          currency {
-            isoCode
-          }
-        }
-      }
-      collection(handle: $handle) {
-        ...CollectionFields
-        products(
-          first: $first,
-          last: $last,
-          after: $after,
-          before: $before,
-          sortKey: $sortKey,
-          reverse: $reverse,
-          filters: $filters
-        ) {
-          ...ProductConnectionFields
-          edges {
-            node {
-              tags
-            }
-          }
-          filters {
-            ...FilterFields
-          }
-        }
-      }
-    }
-  `, {
-    variables: {
-      handle,
-      ...page,
-      sortKey,
-      reverse,
-      filters: [...filters as ProductFilter[], ...(type ? [{ tag: type }] : [])],
-      ...localization
-    },
-    cache: 'long'
-  })
-
-  let { data } = await fetchPage(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined })
-
-  // Stores without a tag filter in Search & Discovery, like mock.shop, ignore the type and return the whole collection.
-  // A type is then picked from up to 250 products at once, so the count and the pages match what is shown.
-  let clientFiltered = false
-
-  if (type && data?.collection && !data.collection.products.filters.some(filter => filter.id === 'filter.p.tag')) {
-    ;({ data } = await fetchPage({ first: 250 }))
-    clientFiltered = true
-  }
-
-  const collection = data?.collection
-
-  if (collection && clientFiltered) {
-    collection.products.edges = collection.products.edges.filter(({ node }) => node.tags.includes(type!))
-    collection.products.pageInfo = { ...collection.products.pageInfo, hasNextPage: false, hasPreviousPage: false }
-  }
+/** The sort, page and search term of a listing URL's query, like `sort_by=price-ascending&page=2` */
+export const parseListingParams = (search: URLSearchParams | string, sorts: readonly ListingSort[] = COLLECTION_SORTS): ListingParams => {
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search
+  const sort = params.get(LISTING_PARAMS.sort) as ListingSort | null
+  const page = params.get(LISTING_PARAMS.page)
+  const term = params.get(LISTING_PARAMS.term)?.trim()
 
   return {
-    dataSearch: search,
-    currencyCode: data?.localization.country.currency.isoCode,
-    collection,
-    clientFiltered
+    sort: sort && sorts.includes(sort) ? sort : sorts[0]!,
+    page: page && /^\d+$/.test(page) && Number(page) >= 1 ? Number(page) : 1,
+    term: term || undefined
   }
 }
 
-export const loadAllProducts = async (storefront: Storefront, options: {
-  search: string
-  perPage: number
-  localization: Localization
-}) => {
-  const { search, perPage, localization } = options
-
+/**
+ * The query of a listing URL on another page, the first page without a `page` parameter. Every other parameter stays,
+ * like the sort, the filters and the search term. Without `?` and empty when nothing is left
+ */
+export const listingPageSearch = (search: string, page: number) => {
   const params = new URLSearchParams(search)
-  const { sortKey, reverse } = parseCollectionParams(params)
-  const before = params.get('before')
-  const sortable = sortKey === 'PRICE' || sortKey === 'TITLE'
 
-  const { data } = await storefront.request(`#graphql
-    query FetchAllProducts(
-      $first: Int,
-      $last: Int,
-      $after: String,
-      $before: String,
-      $sortKey: ProductSortKeys,
-      $reverse: Boolean,
-      $language: LanguageCode,
-      $country: CountryCode
-    )
-    @inContext(language: $language, country: $country) {
-      products(
-        first: $first,
-        last: $last,
-        after: $after,
-        before: $before,
-        sortKey: $sortKey,
-        reverse: $reverse
-      ) {
-        ...ProductConnectionFields
-      }
-    }
-  `, {
-    variables: {
-      ...(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined }),
-      sortKey: sortable ? sortKey : 'BEST_SELLING',
-      reverse: sortable && reverse,
-      ...localization
-    },
-    cache: 'long'
-  })
+  if (page > 1) params.set(LISTING_PARAMS.page, String(page))
+  else params.delete(LISTING_PARAMS.page)
+
+  return params.toString()
+}
+
+/**
+ * The query of a listing URL without its page, which tells two pages of the same list apart from two lists: a new sort,
+ * filter or term starts a new list
+ */
+export const listingListSearch = (search: string) => listingPageSearch(search, 1)
+
+/** Which products a page lists. Nothing narrows it on the all-products and search pages */
+export interface ListingScope {
+  /** The products of a collection */
+  collectionId?: string
+  /**
+   * The products in each of these categories: a department, a type, or a department and a type for
+   * `/collections/<department>/<type>`
+   */
+  categoryIds?: string[]
+}
+
+/** A filter tree on the search index's fields, see `POST /store/search` and `api/README.md` */
+export type SearchFilters = Record<string, unknown>
+
+export interface ListingRequest {
+  /** Which products: a collection, categories, or every product when missing */
+  scope?: ListingScope
+  /**
+   * More conditions on the index's fields, ANDed with the scope, like the filters of the filter panel:
+   * `{ $and: [{ option_values_fr_fr: { $in: ['Taille:S'] } }], on_sale_eur: true }`. The scope can't be widened
+   */
+  filters?: SearchFilters
+  /** Free text, matched against every searchable field of the index */
+  term?: string
+  sort: ListingSort
+  /** From 1 */
+  page: number
+  /** Products per page, 100 at most: the search route returns no more for one query */
+  perPage: number
+}
+
+/** A page of a listing */
+export interface Listing {
+  /** The cards of the page, in the order of the search route. A product the Store API no longer has is left out */
+  products: ProductCard[]
+  /** How many products the whole listing has, the search route's exact count */
+  count: number
+  page: number
+  /** How many pages the listing has, at least 1 */
+  pageCount: number
+}
+
+/** The most hits the search route returns for one query */
+const MAX_TAKE = 100
+
+/**
+ * The order of a sort on the index's sortable fields. Prices are the lowest price of the product in the market's
+ * currency, the one its card shows. The index has no sortable unique field, so ties are broken by date, then title:
+ * without it a product could show on two pages, or on none, as the engine orders ties as it likes. Products without a
+ * price in the currency come last both ways. Relevance has no order: the engine ranks by score
+ */
+export const listingOrder = (sort: ListingSort, currencyCode: string): Record<string, 'ASC' | 'DESC'> | undefined => {
+  const price = `min_price_${currencyCode.toLowerCase()}`
+
+  switch (sort) {
+    case 'relevance': return undefined
+    case 'title-ascending': return { title: 'ASC', created_at: 'DESC' }
+    case 'title-descending': return { title: 'DESC', created_at: 'DESC' }
+    case 'price-ascending': return { [price]: 'ASC', created_at: 'DESC' }
+    case 'price-descending': return { [price]: 'DESC', created_at: 'DESC' }
+    case 'created-ascending': return { created_at: 'ASC', title: 'ASC' }
+    case 'created-descending':
+    case 'collection-default': return { created_at: 'DESC', title: 'ASC' }
+  }
+}
+
+/**
+ * The search filters of a scope: a collection's id, and every category at once with `$contains`. A plain list of
+ * categories would match products in any of them
+ */
+export const listingScopeFilters = (scope: ListingScope = {}): SearchFilters => {
+  const categories = scope.categoryIds ?? []
 
   return {
-    dataSearch: search,
-    products: data?.products
+    ...scope.collectionId && { collection_id: scope.collectionId },
+    ...categories.length === 1 && { category_ids: categories[0] },
+    ...categories.length > 1 && { category_ids: { $contains: categories } }
   }
+}
+
+/**
+ * The search route's query for a page of a listing: the products and the exact count. A query of a batched request,
+ * where the filters add the queries of their counts, see `searchProducts`
+ */
+export const listingSearchQuery = (market: Pick<Market, 'currencyCode'>, request: ListingRequest) => {
+  const take = Math.min(Math.max(request.perPage, 1), MAX_TAKE)
+  const scope = listingScopeFilters(request.scope)
+  const filters = request.filters && Object.keys(request.filters).length
+    ? Object.keys(scope).length ? { $and: [scope, request.filters] } : request.filters
+    : scope
+  const order = listingOrder(request.sort, market.currencyCode)
+
+  return {
+    entity: 'product',
+    filters: { ...filters, ...request.term && { q: request.term } },
+    pagination: { skip: (request.page - 1) * take, take, ...order && { order } },
+    search_options: { count: 'exact' as const }
+  }
+}
+
+/** A query of the search route, like `listingSearchQuery`'s */
+export type SearchQuery = Record<string, unknown>
+
+/** A query's answer: the ids of the products in order, the facets it asked for and the total */
+export interface SearchResult {
+  hits: { id: string }[]
+  facets?: Record<string, { type: string, values?: { value: string, count: number }[], min?: number, max?: number }>
+  /** `count` is `null` for a query sent with `count: 'none'` */
+  metadata: { skip: number, take: number, count: number | null }
+}
+
+/** Sends queries to the search route in one request, 20 at most, and gives their results in the same order */
+export const searchProducts = async (client: CatalogClient, queries: SearchQuery[], { signal }: CatalogRequestOptions = {}) => {
+  const { results } = await client.client.fetch<{ results: SearchResult[] }>('/store/search', {
+    method: 'POST',
+    body: { queries },
+    signal
+  })
+
+  return results
+}
+
+/**
+ * A page of a listing in a market: one search request for the products and the count, then one product request for
+ * the cards of the hits, none when there are no hits. See `ListingRequest` for where the filters go
+ */
+export const loadListing = async (client: CatalogClient, market: Market, request: ListingRequest, { signal }: CatalogRequestOptions = {}): Promise<Listing> => {
+  const query = listingSearchQuery(market, request)
+  const [result] = await searchProducts(client, [query], { signal })
+  const count = result?.metadata.count ?? 0
+
+  return {
+    products: await loadProductCards(client, market, { id: result?.hits.map(hit => hit.id) ?? [] }, { signal }),
+    count,
+    page: request.page,
+    pageCount: Math.max(1, Math.ceil(count / query.pagination.take))
+  }
+}
+
+/**
+ * What `/collections/<handle>` and `/collections/<handle>/<type>` list, `undefined` when there is no such listing:
+ * - `handle` is a collection when one has it, else a category: a department, a type or a nested category
+ * - `type` must be one of the types, see `catalogSections`, other than `handle`: the products in both
+ */
+export const resolveListing = (catalog: Catalog | null | undefined, types: CatalogEntry[], handle: string, typeHandle?: string) => {
+  const entry = findCatalogEntry(catalog, handle)
+  const type = typeHandle ? types.find(type => type.handle === typeHandle) : undefined
+
+  if (!entry || (typeHandle && (!type || type.id === entry.id))) return
+
+  const scope: ListingScope = entry.kind === 'collection'
+    ? { collectionId: entry.id, ...type && { categoryIds: [type.id] } }
+    : { categoryIds: type ? [entry.id, type.id] : [entry.id] }
+
+  return { entry, type, scope }
 }

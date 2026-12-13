@@ -1,12 +1,15 @@
-import type { PageInfo } from '#shopify/storefront'
+/** The pages of a list on screen: from `first` to `last`, out of `pageCount` */
+export interface PageRange {
+  first: number
+  last: number
+  pageCount: number
+}
 
-export type PageCursors = Pick<PageInfo, 'hasNextPage' | 'hasPreviousPage' | 'startCursor' | 'endCursor'>
-
-interface LoadedPages<T> {
+interface LoadedPages<T> extends PageRange {
   scope: string
+  /** The URL query of the page loaded last, see `useRouteSearch` */
   search: string
   nodes: T[]
-  pageInfo?: PageCursors
 }
 
 // The lists built by loading more, by scope and URL, so going back to one shows every page it had.
@@ -14,16 +17,7 @@ interface LoadedPages<T> {
 const visited = new Map<string, LoadedPages<{ id: string }>>()
 const VISITED_MAX = 20
 
-const splitCursor = (search: string) => {
-  const params = new URLSearchParams(search)
-  const after = params.get('after')
-  const before = params.get('before')
-
-  params.delete('after')
-  params.delete('before')
-
-  return { base: params.toString(), after, before }
-}
+const pageOf = (search: string) => parseListingParams(search).page
 
 const concat = <T extends { id: string }>(first: T[], second: T[]) => {
   const ids = new Set(first.map(node => node.id))
@@ -34,73 +28,66 @@ const concat = <T extends { id: string }>(first: T[], second: T[]) => {
 const mergePages = <T extends { id: string }>(previous: LoadedPages<T> | undefined, next: LoadedPages<T>): LoadedPages<T> => {
   if (previous?.scope !== next.scope) return next
   if (previous.search === next.search) return previous
-
-  const { base, after, before } = splitCursor(next.search)
-
-  if (splitCursor(previous.search).base !== base) return next
+  if (listingListSearch(previous.search) !== listingListSearch(next.search)) return next
 
   // The page after the last one shown, so it goes below it. The first page shown still decides what comes before
-  if (after && after === previous.pageInfo?.endCursor) {
-    return {
-      ...next,
-      nodes: concat(previous.nodes, next.nodes),
-      pageInfo: next.pageInfo && previous.pageInfo && {
-        ...next.pageInfo,
-        hasPreviousPage: previous.pageInfo.hasPreviousPage,
-        startCursor: previous.pageInfo.startCursor
-      }
-    }
+  if (next.first === previous.last + 1) {
+    return { ...next, first: previous.first, nodes: concat(previous.nodes, next.nodes) }
   }
 
-  if (before && before === previous.pageInfo?.startCursor) {
-    return {
-      ...next,
-      nodes: concat(next.nodes, previous.nodes),
-      pageInfo: next.pageInfo && previous.pageInfo && {
-        ...next.pageInfo,
-        hasNextPage: previous.pageInfo.hasNextPage,
-        endCursor: previous.pageInfo.endCursor
-      }
-    }
+  if (next.last === previous.first - 1) {
+    return { ...next, last: previous.last, nodes: concat(next.nodes, previous.nodes) }
   }
 
   return next
 }
 
 /**
- * Keeps the pages of a cursor paginated list on screen as more load. The next and previous links stay plain
- * `?after=` and `?before=` URLs, so crawlers and visitors without JavaScript get one page each. With JavaScript, the
- * page fetches the new URL as usual and this adds its nodes below or above the ones already shown, instead of
- * replacing them. A change of filters, sort or locale starts a new list.
+ * Keeps the pages of a list on screen as more load. The next and previous links stay plain `?page=` URLs, so crawlers
+ * and visitors without JavaScript get one page each. With JavaScript, the page fetches the new URL as usual and this
+ * adds its nodes below or above the ones already shown, instead of replacing them. A change of filters, sort or market
+ * starts a new list. Coming back to a URL, like from a product, shows every page that was loaded there again
  */
 export const useLoadMore = <T extends { id: string }>(options: {
-  /** What the list is, like the locale and collection, beyond the URL search */
+  /** What the list is, like the market and the collection, beyond the URL query */
   scope: MaybeRefOrGetter<string>
-  /** The URL search the data was loaded with, undefined while there is none */
+  /** The URL query the data was loaded with, undefined while there is none */
   search: MaybeRefOrGetter<string | undefined>
   nodes: MaybeRefOrGetter<T[]>
-  pageInfo: MaybeRefOrGetter<PageCursors | undefined>
+  /** How many pages the list has */
+  pageCount: MaybeRefOrGetter<number | undefined>
 }) => {
   const routeSearch = useRouteSearch()
 
   const pages = shallowRef<LoadedPages<T>>()
 
-  watch(() => [toValue(options.scope), toValue(options.search), toValue(options.nodes), toValue(options.pageInfo)] as const, ([scope, search, nodes, pageInfo]) => {
-    if (search === undefined) {
+  // The page just loaded on its own. On the server, where a watcher only runs once at setup, before the data has
+  // loaded, it's what the list shows
+  const current = computed<LoadedPages<T> | undefined>(() => {
+    const search = toValue(options.search)
+
+    if (search === undefined) return
+
+    const page = pageOf(search)
+
+    return { scope: toValue(options.scope), search, nodes: toValue(options.nodes), first: page, last: page, pageCount: toValue(options.pageCount) ?? page }
+  })
+
+  watch(current, (next) => {
+    if (!next) {
       pages.value = undefined
       return
     }
 
-    const next = { scope, search, nodes, pageInfo }
-    const key = `${scope}?${search}`
+    const key = `${next.scope}?${next.search}`
     const remembered = visited.get(key) as LoadedPages<T> | undefined
 
     // Back on a list that had more pages loaded, as long as it still holds the page just fetched
     if (!pages.value && remembered) {
       const ids = new Set(remembered.nodes.map(node => node.id))
 
-      if (nodes.every(node => ids.has(node.id))) {
-        pages.value = remembered
+      if (next.nodes.every(node => ids.has(node.id))) {
+        pages.value = { ...remembered, pageCount: next.pageCount }
         return
       }
     }
@@ -115,22 +102,24 @@ export const useLoadMore = <T extends { id: string }>(options: {
     }
   }, { immediate: true })
 
+  const shown = computed(() => pages.value ?? current.value)
+
   // The URL already points at the next or previous page, while its nodes are on their way
   const loading = computed<'next' | 'previous' | undefined>(() => {
-    const value = pages.value
+    const value = shown.value
 
     if (!value || routeSearch.value === value.search) return
+    if (listingListSearch(value.search) !== listingListSearch(routeSearch.value)) return
 
-    const { base, after, before } = splitCursor(routeSearch.value)
+    const page = pageOf(routeSearch.value)
 
-    if (splitCursor(value.search).base !== base) return
-    if (after && after === value.pageInfo?.endCursor) return 'next'
-    if (before && before === value.pageInfo?.startCursor) return 'previous'
+    if (page === value.last + 1) return 'next'
+    if (page === value.first - 1) return 'previous'
   })
 
   return {
-    nodes: computed(() => pages.value?.nodes ?? []),
-    pageInfo: computed(() => pages.value?.pageInfo),
+    nodes: computed(() => shown.value?.nodes ?? []),
+    range: computed<PageRange | undefined>(() => shown.value && { first: shown.value.first, last: shown.value.last, pageCount: shown.value.pageCount }),
     loading
   }
 }

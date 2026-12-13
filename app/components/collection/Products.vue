@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { useCollection } from '@shopify/hydrogen/vue'
-
 const props = defineProps<{
-  products: ProductFieldsFragment[]
-  pageInfo?: PageCursors
+  products: ProductCard[]
+  /** The pages on screen, see `useLoadMore` */
+  range?: PageRange
+  /** The URL query the products on screen were loaded with */
+  dataSearch: string
   pending?: boolean
   /** The page being added to the grid, see `useLoadMore` */
   loadingPage?: 'next' | 'previous'
@@ -12,20 +13,18 @@ const props = defineProps<{
 const route = useRoute()
 const search = useRouteSearch()
 
-const filtering = useCollection(state => state.status === 'loading')
+// A new sort or filter, rather than another page of the same list
+const filtering = computed(() => listingListSearch(search.value) !== listingListSearch(props.dataSearch))
 
 // Loading more keeps the grid as it is, only its button shows the wait
 const loading = computed(() => filtering.value || (props.pending && !props.loadingPage))
 
-const pagePath = (cursor: 'after' | 'before', value?: string | null) => {
-  const params = new URLSearchParams(search.value)
+// Plain links, so crawlers and visitors without JavaScript get one page each. With JavaScript the next page is added to
+// the grid, and the URL is replaced, so going back from a product lands on the last page loaded, see `useLoadMore`
+const pagePath = (page: number) => {
+  const query = listingPageSearch(props.dataSearch, page)
 
-  params.delete('after')
-  params.delete('before')
-
-  if (value) params.set(cursor, value)
-
-  return params.size ? `${route.path}?${params}` : route.path
+  return query ? `${route.path}?${query}` : route.path
 }
 
 const grid = useTemplateRef('grid')
@@ -36,11 +35,11 @@ useScrollAnchor(grid, () => props.products.map(product => product.id), () => pro
 <template>
   <div>
     <div
-      v-if="pageInfo?.hasPreviousPage"
+      v-if="range && range.first > 1"
       class="mb-12 flex justify-center"
     >
       <UButton
-        :to="pagePath('before', pageInfo.startCursor)"
+        :to="pagePath(range.first - 1)"
         replace
         :loading="loadingPage === 'previous'"
         color="neutral"
@@ -85,11 +84,11 @@ useScrollAnchor(grid, () => props.products.map(product => product.id), () => pro
     />
 
     <div
-      v-if="pageInfo?.hasNextPage"
+      v-if="range && range.last < range.pageCount"
       class="mt-16 flex justify-center"
     >
       <UButton
-        :to="pagePath('after', pageInfo.endCursor)"
+        :to="pagePath(range.last + 1)"
         replace
         :loading="loadingPage === 'next'"
         color="neutral"

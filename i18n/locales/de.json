@@ -339,8 +339,9 @@
   "sort": {
     "label": "Sortieren nach",
     "sortedBy": "Sortiert nach: {sort}",
+    "description": "Wählen Sie die Reihenfolge der Produkte.",
+    "close": "Sortierung schließen",
     "featured": "Empfohlen",
-    "bestSelling": "Meistverkauft",
     "relevance": "Relevanz",
     "titleAscending": "Alphabetisch, A–Z",
     "titleDescending": "Alphabetisch, Z–A",

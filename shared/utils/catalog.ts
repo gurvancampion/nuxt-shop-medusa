@@ -306,8 +306,8 @@ export const loadCategoryCounts = async (client: CatalogClient, filters: Record<
 }
 
 /** The types that have at least one product in a department, in the order of `types` */
-export const loadDepartmentTypes = async (client: CatalogClient, department: CatalogEntry, types: CatalogEntry[], catalog: Catalog) => {
-  const counts = await loadCategoryCounts(client, { category_ids: department.id }, catalog.categories.length)
+export const loadDepartmentTypes = async (client: CatalogClient, department: CatalogEntry, types: CatalogEntry[], catalog: Catalog, options: CatalogRequestOptions = {}) => {
+  const counts = await loadCategoryCounts(client, { category_ids: department.id }, catalog.categories.length, options)
 
   return types.filter(type => type.id !== department.id && (counts.get(type.id) ?? 0) > 0)
 }

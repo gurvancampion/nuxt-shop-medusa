@@ -1,13 +1,16 @@
-import type { ProductFilter } from '@shopify/hydrogen'
+import { parseURL } from 'ufo'
 
-import { formatMoney, getFilterRemovalUrl, getSearchResultUrl, getSortByValue, isFilterInputActive, parseCollectionParams, serializeCollectionParams } from '@shopify/hydrogen'
-import { useCollection } from '@shopify/hydrogen/vue'
+/** A sort on offer, see `useSortOptions` */
+export interface SortOption {
+  label: string
+  value: ListingSort
+}
 
 export interface BrowseOptions {
-  filters: FilterFieldsFragment[]
-  currencyCode?: string
-  sortOptions: Array<{ label: string, value: string }>
-  defaultSort: string
+  sortOptions: SortOption[]
+  /** The URL query the data on screen was loaded with, without `?`, see `useRouteSearch` */
+  dataSearch: string
+  /** The search term of the search page, which its forms keep */
   term?: string
 }
 
@@ -15,94 +18,98 @@ export interface BrowseOptions {
 // `departmentLinks`, `useStoreCollections`) are ported to Medusa in `shared/utils/catalog.ts` and
 // `app/composables/catalog.ts`
 
-/** The query parameter the filters form submits for a filter value, from the value's `input` */
-export const filterParam = (input: string) => {
-  try {
-    const [entry] = serializeCollectionParams({ filters: [JSON.parse(input) as ProductFilter], sortKey: undefined, reverse: false })
-
-    return entry && { name: entry[0], value: entry[1] }
-  } catch {
-    return undefined
-  }
-}
-
+/** The query of the current URL, without `?` or the hash, which the listings are loaded from */
 export const useRouteSearch = () => {
   const route = useRoute()
 
-  return computed(() => collectionSearch(route.fullPath))
+  return computed(() => parseURL(route.fullPath).search.replace(/^\?/, ''))
+}
+
+const SORT_LABELS: Record<ListingSort, string> = {
+  'collection-default': 'sort.featured',
+  'relevance': 'sort.relevance',
+  'title-ascending': 'sort.titleAscending',
+  'title-descending': 'sort.titleDescending',
+  'price-ascending': 'sort.priceAscending',
+  'price-descending': 'sort.priceDescending',
+  'created-ascending': 'sort.createdAscending',
+  'created-descending': 'sort.createdDescending'
+}
+
+/** The sorts of `COLLECTION_SORTS` or `SEARCH_SORTS` with their labels, the default first */
+export const useSortOptions = (sorts: readonly ListingSort[]) => {
+  const { t } = useI18n()
+
+  return computed<SortOption[]>(() => sorts.map(value => ({ label: t(SORT_LABELS[value]), value })))
 }
 
 /**
- * The number of products of a collection page. The Storefront API has no total, so it is known when every product
- * fits on one page, or from the availability filter count when exactly one availability value is applied.
- * Summing both values would count twice a product that has variants in and out of stock.
+ * Opens the listing at `search`, a URL query without `?`, on the current path. It replaces the current entry when the
+ * listing already had a query, so the back button leaves the listing instead of stepping through each sort or filter,
+ * and the product page finds the listing it came from in the history, see its breadcrumb
  */
-export const getResultCount = (options: {
-  dataSearch: string
-  filters?: FilterFieldsFragment[]
-  pageInfo?: { hasNextPage: boolean, hasPreviousPage: boolean }
-  length: number
-}) => {
-  const availability = options.filters?.find(filter => filter.id === 'filter.v.availability')
+export const useBrowseNavigate = () => {
+  const route = useRoute()
+  const search = useRouteSearch()
 
-  const { filters } = parseCollectionParams(new URLSearchParams(options.dataSearch))
-  const active = availability?.values.filter(value => isFilterInputActive(filters, value.input)) ?? []
-
-  if (active.length === 1) return active[0]!.count
-
-  if (options.pageInfo && !options.pageInfo.hasNextPage && !options.pageInfo.hasPreviousPage) return options.length
+  return (next: string) => navigateTo(next ? `${route.path}?${next}` : route.path, { replace: search.value.length > 0 })
 }
 
 /**
- * The applied filters as removable chips and the current sort, shared by the toolbar and the filters drawer.
- * It reads the collection store, so call it inside a `CollectionProvider`.
+ * The sort shown and whether a new sort or filter is loading, shared by the toolbar, the panel and the grid. A new page
+ * of the same list, see `useLoadMore`, isn't a new list: the grid stays as it is and only its button waits
  */
 export const useBrowseState = (options: BrowseOptions) => {
   const route = useRoute()
   const search = useRouteSearch()
-  const { locale, t } = useI18n()
 
-  const state = useCollection()
+  const defaultSort = computed(() => options.sortOptions[0]?.value)
 
-  const sort = computed(() => state.value.sortKey ? getSortByValue(state.value.sortKey, state.value.reverse) : options.defaultSort)
+  // The URL's own sort as soon as it changes, rather than the one of the data, like the form's radio buttons
+  const sort = computed(() => {
+    const value = route.query[LISTING_PARAMS.sort]
 
-  const sortLabel = computed(() => options.sortOptions.find(option => option.value === sort.value)?.label ?? options.sortOptions[0]?.label)
+    return options.sortOptions.find(option => option.value === value)?.value ?? defaultSort.value
+  })
 
-  const clearPath = computed(() => options.term ? getSearchResultUrl({ baseUrl: route.path, term: options.term }) : route.path)
+  const sortLabel = computed(() => options.sortOptions.find(option => option.value === sort.value)?.label)
 
-  const money = (amount: number) => options.currencyCode
-    ? formatMoney({ amount: String(amount), currencyCode: options.currencyCode }, { locale: locale.value }).toString()
-    : String(amount)
+  const loading = computed(() => listingListSearch(search.value) !== listingListSearch(options.dataSearch))
 
-  const label = (filter: ProductFilter) => {
-    if (filter.price) {
-      const { min, max } = filter.price
-
-      if (min !== undefined && min !== null && max !== undefined && max !== null) return t('filters.price.range', { min: money(min), max: money(max) })
-      if (min !== undefined && min !== null) return t('filters.price.from', { min: money(min) })
-      if (max !== undefined && max !== null) return t('filters.price.upTo', { max: money(max) })
-    }
-
-    const value = options.filters.flatMap(group => group.values).find(value => isFilterInputActive([filter], value.input))
-
-    return value?.label ?? t('filters.active')
-  }
-
-  const chips = computed(() => state.value.filters.map((filter) => {
-    const removal = getFilterRemovalUrl(new URLSearchParams(search.value), filter)
-
-    return {
-      key: JSON.stringify(filter),
-      label: label(filter),
-      to: removal === '?' ? route.path : `${route.path}${removal}`
-    }
-  }))
+  // The term alone on the search page, nothing on a listing
+  const clearPath = computed(() => options.term ? `${route.path}?${new URLSearchParams({ [LISTING_PARAMS.term]: options.term })}` : route.path)
 
   return {
-    state,
     sort,
     sortLabel,
-    chips,
+    defaultSort,
+    loading,
     clearPath
+  }
+}
+
+/**
+ * Submits a listing's GET form through the router instead of reloading the page, with the same query the browser would
+ * send without JavaScript: its fields in order, minus the empty ones, the page and the default sort. A new sort or filter
+ * starts from the first page
+ */
+export const useBrowseForm = (options: { defaultSort: () => ListingSort | undefined }) => {
+  const navigate = useBrowseNavigate()
+
+  return async (event: SubmitEvent) => {
+    const form = event.target as HTMLFormElement
+
+    event.preventDefault()
+
+    const params = new URLSearchParams()
+
+    for (const [name, value] of new FormData(form, event.submitter)) {
+      if (typeof value !== 'string' || !value || name === LISTING_PARAMS.page) continue
+      if (name === LISTING_PARAMS.sort && value === options.defaultSort()) continue
+
+      params.append(name, value)
+    }
+
+    await navigate(params.toString())
   }
 }
