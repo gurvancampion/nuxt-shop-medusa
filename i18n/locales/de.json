@@ -401,7 +401,17 @@
   "checkout": {},
   "payment": {},
   "expressCheckout": {},
-  "consent": {},
+  "consent": {
+    "title": "Cookies",
+    "description": "Wir verwenden die Cookies, die der Shop zum Funktionieren braucht, etwa das, das Ihren Warenkorb speichert. Mit Ihrer Einwilligung würden wir auch Cookies verwenden, die uns zeigen, wie der Shop genutzt wird. Sie können Ihre Wahl jederzeit unter Cookie-Einstellungen unten auf jeder Seite ändern.",
+    "current": {
+      "accepted": "Sie akzeptieren sie derzeit.",
+      "refused": "Sie lehnen sie derzeit ab."
+    },
+    "refuse": "Ablehnen",
+    "accept": "Akzeptieren",
+    "close": "Cookie-Einstellungen schließen"
+  },
   "placeholder": {
     "title": "Demnächst verfügbar",
     "description": "Diese Seite wird gerade auf Medusa portiert und ist bald wieder da."

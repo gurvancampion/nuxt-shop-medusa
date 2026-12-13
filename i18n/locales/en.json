@@ -401,7 +401,17 @@
   "checkout": {},
   "payment": {},
   "expressCheckout": {},
-  "consent": {},
+  "consent": {
+    "title": "Cookies",
+    "description": "We use the cookies the store needs to work, like the one that keeps your cart. With your consent, we would also use cookies that help us understand how the store is used. You can change your choice at any time from Cookie Preferences, at the bottom of every page.",
+    "current": {
+      "accepted": "You currently accept them.",
+      "refused": "You currently decline them."
+    },
+    "refuse": "Decline",
+    "accept": "Accept",
+    "close": "Close cookie preferences"
+  },
   "placeholder": {
     "title": "Coming soon",
     "description": "This page is being ported to Medusa and will be back soon."
