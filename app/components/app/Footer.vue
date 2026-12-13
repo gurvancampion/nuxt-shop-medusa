@@ -5,14 +5,11 @@ const { data: menu } = await useMenu('footer')
 
 const { countries } = await useLocaleSelect()
 
-const { shopify: { shopName } } = useAppConfig()
+const consent = useConsent()
+
+const { store: { shopName } } = useAppConfig()
 const { t } = useI18n()
 const localePath = useLocalePath()
-
-// Stores without a `footer` menu still link to their policies
-const policies = menu.value?.length ? [] : (await usePolicies()).data.value ?? []
-
-const showCookiePreferences = () => window.privacyBanner?.showPreferences()
 
 const country = computed(() => {
   const active = countries.value.find(country => country.active)
@@ -30,18 +27,17 @@ const columns = computed<FooterColumn[]>(() => [{
 }, {
   label: t('footer.resources'),
   children: [
-    { label: t('footer.links.github'), to: 'https://github.com/nuxt-ui-templates/shop', target: '_blank' },
+    { label: t('footer.links.github'), to: 'https://github.com/gurvancampion/nuxt-shop-medusa', target: '_blank' },
     { label: 'Nuxt UI', to: 'https://ui.nuxt.com', target: '_blank' },
-    { label: 'Nuxt Shopify', to: 'https://shopify.nuxtjs.org', target: '_blank' },
-    { label: t('footer.links.templates'), to: 'https://ui.nuxt.com/templates', target: '_blank' }
+    { label: 'Medusa', to: 'https://medusajs.com', target: '_blank' },
+    // The template this one is based on
+    { label: t('footer.links.original'), to: 'https://github.com/nuxt-ui-templates/shop', target: '_blank' }
   ]
 }, {
   label: t('footer.policies'),
   children: [
-    ...menu.value?.length
-      ? menu.value.map(item => ({ label: item.label, to: item.to }))
-      : policies.map(policy => ({ label: policy.title, to: localePath(`/policies/${policy.handle}`) })),
-    { label: t('footer.cookies'), onClick: showCookiePreferences }
+    ...(menu.value ?? []).map(item => ({ label: item.label, to: item.to })),
+    { label: t('footer.cookies'), onClick: consent.open }
   ]
 }])
 </script>
@@ -88,8 +84,6 @@ const columns = computed<FooterColumn[]>(() => [{
                 <!-- The mark is drawn in the primary color, which is black in this store -->
                 <AppLogo class="w-auto h-6 shrink-0 text-inverted [--ui-primary:var(--ui-secondary)]" />
               </NuxtLink>
-
-              <AppTemplateMenu />
             </div>
 
             <p class="mt-4 max-w-85 text-sm/[1.6]">
@@ -127,7 +121,7 @@ const columns = computed<FooterColumn[]>(() => [{
       </AppLocaleSelect>
 
       <UButton
-        to="https://github.com/nuxt-ui-templates/shop"
+        to="https://github.com/gurvancampion/nuxt-shop-medusa"
         target="_blank"
         icon="i-simple-icons-github"
         :aria-label="$t('footer.source')"

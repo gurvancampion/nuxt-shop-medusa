@@ -2,7 +2,7 @@
 const formWell = 'h-11 ps-3.5 text-[15px] bg-elevated hover:bg-elevated focus:bg-elevated hover:ring hover:ring-inset hover:ring-accented focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-inverted focus-visible:outline-none transition-shadow'
 
 export default defineAppConfig({
-  shopify: {
+  store: {
     shopName: 'Nuxt Shop Template',
 
     collection: {
@@ -220,7 +220,7 @@ export default defineAppConfig({
     selectMenu: {
       slots: {
         base: 'w-full',
-        // The chevron turns while the menu is open, like the template menu and the filter sections
+        // The chevron turns while the menu is open, like the filter sections
         trailingIcon: 'transition-transform duration-200 group-data-[state=open]:rotate-180'
       },
       compoundVariants: [{
@@ -361,7 +361,7 @@ export default defineAppConfig({
       }]
     },
 
-    // Reading style of the rich text from Shopify (articles, pages and policies) rendered by `ShopifyHtml`
+    // Reading style of the rich text of articles, pages and policies
     prose: {
       p: {
         base: 'my-0 mb-6 leading-[1.7]'

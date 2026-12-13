@@ -6,12 +6,12 @@
     "source": "Quellcode auf GitHub",
     "links": {
       "github": "GitHub",
-      "templates": "Templates",
+      "original": "Original-Template",
       "allProducts": "Alle Produkte",
       "blogs": "Blogs",
       "search": "Suche"
     },
-    "description": "Ein Shopify-Storefront-Template, gebaut mit Nuxt UI, mit Kollektionen, Suche mit Filtern, Warenkorb und Kundenkonten.",
+    "description": "Ein Storefront-Template, gebaut mit Nuxt UI und Medusa, mit Kollektionen, Suche mit Filtern, Warenkorb und Kundenkonten.",
     "shop": "Shop",
     "resources": "Ressourcen",
     "policies": "Richtlinien"
@@ -210,7 +210,6 @@
   },
   "product": {
     "add": "In den Warenkorb",
-    "buyWithShop": "Mit Shop Pay kaufen",
     "choose": "Optionen auswählen",
     "selectOptions": "Optionen wählen",
     "quantity": "Menge",
@@ -279,7 +278,7 @@
     "label": "Startseite",
     "hero": {
       "label": "Highlights",
-      "text": "Erstellt mit Nuxt UI und der Shopify Storefront API.",
+      "text": "Erstellt mit Nuxt UI und Medusa.",
       "source": "Quellcode ansehen",
       "shop": "Jetzt einkaufen",
       "customize": "{product} anpassen",
@@ -295,7 +294,7 @@
     }
   },
   "seo": {
-    "description": "Ein Shopify-Storefront-Template, gebaut mit Nuxt UI, mit Kollektionen, Suche mit Filtern, Warenkorb und Kundenkonten."
+    "description": "Ein Storefront-Template, gebaut mit Nuxt UI und Medusa, mit Kollektionen, Suche mit Filtern, Warenkorb und Kundenkonten."
   },
   "error": {
     "home": "Zurück zur Startseite",
@@ -397,5 +396,14 @@
       "cart": "Was ist in meinem Warenkorb?"
     },
     "stopped": "Vom Besucher gestoppt."
+  },
+  "signIn": {},
+  "checkout": {},
+  "payment": {},
+  "expressCheckout": {},
+  "consent": {},
+  "placeholder": {
+    "title": "Demnächst verfügbar",
+    "description": "Diese Seite wird gerade auf Medusa portiert und ist bald wieder da."
   }
 }

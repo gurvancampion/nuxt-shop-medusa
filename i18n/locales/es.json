@@ -6,12 +6,12 @@
     "source": "Código fuente en GitHub",
     "links": {
       "github": "GitHub",
-      "templates": "Plantillas",
+      "original": "Plantilla original",
       "allProducts": "Todos los productos",
       "blogs": "Blogs",
       "search": "Buscar"
     },
-    "description": "Una plantilla de tienda Shopify creada con Nuxt UI, con colecciones, búsqueda con filtros, carrito y cuentas de cliente.",
+    "description": "Una plantilla de tienda creada con Nuxt UI y Medusa, con colecciones, búsqueda con filtros, carrito y cuentas de cliente.",
     "shop": "Tienda",
     "resources": "Recursos",
     "policies": "Políticas"
@@ -210,7 +210,6 @@
   },
   "product": {
     "add": "Añadir al carrito",
-    "buyWithShop": "Comprar con Shop Pay",
     "choose": "Elegir opciones",
     "selectOptions": "Selecciona opciones",
     "quantity": "Cantidad",
@@ -279,7 +278,7 @@
     "label": "Inicio",
     "hero": {
       "label": "Destacados",
-      "text": "Creada con Nuxt UI y la Storefront API de Shopify.",
+      "text": "Creada con Nuxt UI y Medusa.",
       "source": "Ver el código fuente",
       "shop": "Comprar ahora",
       "customize": "Personaliza {product}",
@@ -295,7 +294,7 @@
     }
   },
   "seo": {
-    "description": "Una plantilla de tienda Shopify creada con Nuxt UI, con colecciones, búsqueda con filtros, carrito y cuentas de cliente."
+    "description": "Una plantilla de tienda creada con Nuxt UI y Medusa, con colecciones, búsqueda con filtros, carrito y cuentas de cliente."
   },
   "error": {
     "home": "Volver a la página de inicio",
@@ -397,5 +396,14 @@
       "cart": "¿Qué hay en mi carrito?"
     },
     "stopped": "El visitante lo detuvo."
+  },
+  "signIn": {},
+  "checkout": {},
+  "payment": {},
+  "expressCheckout": {},
+  "consent": {},
+  "placeholder": {
+    "title": "Próximamente",
+    "description": "Esta página se está migrando a Medusa y volverá pronto."
   }
 }

@@ -31,7 +31,7 @@ const input = ref('')
 // Where the visitor is, which the model reads with each message
 const page = () => ({ path: route.fullPath, title: document.title })
 
-// The tools run in this tab: the WebMCP client reads them from the page, Shopify's and the app's, and runs the calls
+// The tools run in this tab: the WebMCP client reads them from the page and runs the calls
 const ready = ref(false)
 const setupError = ref<Error>()
 
@@ -144,7 +144,7 @@ async function clear() {
   messages.value = []
 }
 
-// Each call reads like the activity pill, Shopify's tools included
+// Each call reads like the activity pill
 const toolText = (part: ToolUIPart | DynamicToolUIPart) => {
   const name = getToolName(part)
 

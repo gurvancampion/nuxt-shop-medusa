@@ -1,7 +1,5 @@
 import type { Locale } from '#i18n'
 
-import { parseURL } from 'ufo'
-
 type Split<S extends string, D extends string>
   = string extends S ? string[]
     : S extends '' ? []
@@ -18,140 +16,59 @@ export const useLocalization = () => {
   const language = computed(() => getLanguage(locale.value))
   const country = computed(() => getCountry(locale.value))
 
-  const params = computed(() => toLocalizationParams({
-    language: language.value,
-    country: country.value
-  }))
-
   return {
     language,
     country,
-    params,
 
     getLanguage,
     getCountry
   }
 }
 
-// The cart API, discount links and the customer account login have no market in their URL, they read it from
-// this cookie in `server/plugins/market.ts`
+// Requests without a market in their URL, like discount links, read it from this cookie on the server
 export const useMarketCookie = () => useCookie<Locale | undefined>('market', {
   maxAge: 60 * 60 * 24 * 365,
   sameSite: 'lax'
 })
 
-const useLocalizations = async () => {
-  const { params } = useLocalization()
-
-  const { data: localization } = await useStorefrontData(localizedKey('localizations'), `#graphql
-    query AllLocalizations($language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      localization {
-        availableCountries {
-          isoCode
-          name
-          currency {
-            isoCode
-            symbol
-            name
-          }
-        }
-      }
-    }
-  `, {
-    variables: params,
-    transform: data => data?.localization,
-    cache: 'long',
-    // The footer and the market selector both call this while the page renders. The second call would otherwise abort
-    // the first request, and Node 26 can hang on an HTTP/2 stream aborted mid-request until the function runs out of memory
-    dedupe: 'defer'
-  })
-
-  return localization
+/** A country the store sells to, as the market selector lists it */
+export interface LocaleSelectCountry {
+  /** Its ISO code, like `FR` */
+  code: string
+  label: string
+  flag: string
+  /** Its currency's code and symbol, like `EUR €` */
+  currency: string
+  active: boolean
+  /** The market of this country in the current language */
+  locale: Locale
 }
 
+/** A language the store is in, as the market selector lists it */
+export interface LocaleSelectLanguage {
+  /** Its code, like `fr` */
+  code: string
+  label: string
+  active: boolean
+  /** The market of this language in the current country */
+  locale: Locale
+}
+
+/**
+ * The countries and languages of the market selector, and the switch between markets. Lists nothing until the markets
+ * are read from the backend
+ */
 export const useLocaleSelect = async () => {
-  const { getLanguage, getCountry } = useLocalization()
   const switchLocalePath = useSwitchLocalePath()
-  const { locale, locales } = useI18n()
   const market = useMarketCookie()
-  const cartId = useCart(state => state.data.id)
-  const storefront = useStorefront()
 
-  const localization = await useLocalizations()
-
-  const toLocale = (language: string, country: string) => `${language}-${country}`.toLowerCase() as Locale
-
-  const toFlag = (isoCode: string) => String.fromCodePoint(...[...isoCode.toUpperCase()]
-    .map(char => 0x1F1A5 + char.charCodeAt(0)))
-
-  const codes = computed(() => new Set<string>(locales.value.map(l => l.code)))
-
-  const currentLanguage = computed(() => getLanguage(locale.value))
-  const currentCountry = computed(() => getCountry(locale.value).toUpperCase())
-
-  // Some stores, like mock.shop, return countries without a name
-  const regionName = (isoCode: string) => new Intl.DisplayNames([currentLanguage.value], { type: 'region' }).of(isoCode) ?? isoCode
-
-  const countries = computed(() => (localization.value?.availableCountries ?? [])
-    .filter(c => codes.value.has(toLocale(currentLanguage.value, c.isoCode)))
-    .map(c => ({
-      code: String(c.isoCode),
-      label: c.name || regionName(String(c.isoCode)),
-      flag: toFlag(String(c.isoCode)),
-      currency: `${c.currency.isoCode} ${c.currency.symbol}`,
-      active: String(c.isoCode) === currentCountry.value,
-      locale: toLocale(currentLanguage.value, String(c.isoCode))
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label)))
-
-  const languages = computed(() => {
-    const seen = new Map<string, { code: string, label: string, active: boolean, locale: Locale }>()
-
-    for (const l of locales.value) {
-      const code = getLanguage(l.code)
-
-      if (!seen.has(code) && codes.value.has(toLocale(code, currentCountry.value))) {
-        seen.set(code, {
-          code,
-          label: l.name ?? code.toUpperCase(),
-          active: code === currentLanguage.value,
-          locale: toLocale(code, currentCountry.value)
-        })
-      }
-    }
-
-    return [...seen.values()]
-  })
+  const countries = computed<LocaleSelectCountry[]>(() => [])
+  const languages = computed<LocaleSelectLanguage[]>(() => [])
 
   const select = async (locale: Locale) => {
     market.value = locale
 
-    if (cartId.value) {
-      await storefront.request(`#graphql
-        mutation UpdateCartCountry($cartId: ID!, $countryCode: CountryCode!) {
-          cartBuyerIdentityUpdate(cartId: $cartId, buyerIdentity: { countryCode: $countryCode }) {
-            cart {
-              id
-            }
-          }
-        }
-      `, {
-        variables: {
-          cartId: cartId.value,
-          countryCode: toLocalizationParams({ language: getLanguage(locale), country: getCountry(locale) }).country
-        }
-      }).catch(() => undefined)
-    }
-
-    const { pathname, search, hash } = parseURL(switchLocalePath(locale))
-    const params = new URLSearchParams(search)
-
-    for (const key of [...params.keys()]) {
-      if (key.startsWith('filter.') || key === 'after' || key === 'before') params.delete(key)
-    }
-
-    await navigateTo(`${pathname}${params.size ? `?${params}` : ''}${hash}`, { external: true })
+    await navigateTo(switchLocalePath(locale), { external: true })
   }
 
   return {

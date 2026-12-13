@@ -3,50 +3,13 @@ import type { ProductFilter } from '#shopify/storefront'
 import { normalizeCollectionSearch, parseCollectionParams } from '@shopify/hydrogen'
 import { parseURL } from 'ufo'
 
-// The queries of the product and collection pages and the variables they're sent with
+// The queries of the collection pages and the variables they're sent with
 
 type Storefront = ReturnType<typeof useStorefront>
 type Localization = LocalizationParams
 
-export const PRODUCT_QUERY = `#graphql
-  query FetchProduct($handle: String, $selectedOptions: [SelectedOptionInput!], $language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    product(handle: $handle) {
-      ...ProductFormFields
-      vendor
-      productType
-      description
-      tags
-      collections(first: 50) {
-        nodes {
-          handle
-          title
-        }
-      }
-      seo {
-        title
-        description
-      }
-    }
-  }
-`
-
 // The filters, sort and cursor of a collection URL, as `loadCollection` and `loadAllProducts` read them
 export const collectionSearch = (fullPath: string) => normalizeCollectionSearch(parseURL(fullPath).search)
-
-// The related products under the page and the ones the store pairs with it in Search & Discovery, beside the add to cart
-// button, in one request
-export const PRODUCT_RECOMMENDATIONS_QUERY = `#graphql
-  query FetchProductRecommendations($handle: String!, $language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    productRecommendations(productHandle: $handle) {
-      ...ProductFields
-    }
-    complementary: productRecommendations(productHandle: $handle, intent: COMPLEMENTARY) {
-      ...ProductFields
-    }
-  }
-`
 
 // Every collection of the store, which the collection tabs sort into departments and types
 export const STORE_COLLECTIONS_QUERY = `#graphql

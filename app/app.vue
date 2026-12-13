@@ -1,26 +1,8 @@
 <script setup lang="ts">
-import type { CartGetData } from '@shopify/hydrogen'
-import type { CartData } from '~/utils/cart'
-
 import { useLocale } from '@nuxt/ui/composables/useLocale'
 
-import { CartProvider } from '~/utils/cart'
-
-const { shopify: { shopName } } = useAppConfig()
+const { store: { shopName } } = useAppConfig()
 const { t, localeProperties } = useI18n()
-const route = useRoute()
-
-// Fetched on the server once a cart exists, so the header renders its count, while pages for visitors without
-// one stay cacheable. Never during hydration: a page the CDN cached for someone else has no cart in its payload,
-// and `CartProvider` loads the cart itself once mounted when it gets none
-const cartId = useCookie('cart')
-
-const { data: cart } = await useFetch<CartGetData<CartData>>('/api/cart', {
-  key: 'cart',
-  immediate: !!route.meta.cart || (import.meta.server && !!cartId.value)
-})
-
-if (import.meta.server && route.meta.cart) useResponseHeader('cache-control').value = 'private, no-store'
 
 const { dir } = useLocale()
 
@@ -67,7 +49,7 @@ useJsonLd('site', () => [{
   'inLanguage': localeProperties.value.language,
   // What the store is built with, which agents pair with its name when they search for it. Each term appears on the
   // homepage, in the hero or the footer
-  'keywords': ['Shopify storefront', 'Nuxt UI', 'Nuxt Shop Template', 'Shopify Storefront API', 'Nuxt'],
+  'keywords': ['Medusa storefront', 'Nuxt UI', 'Nuxt Shop Template', 'Medusa', 'Nuxt'],
   'publisher': { '@id': absolute('/#organization') },
   'potentialAction': {
     '@type': 'SearchAction',
@@ -79,10 +61,8 @@ useJsonLd('site', () => [{
 
 <template>
   <UApp>
-    <CartProvider :initial-data="cart ?? undefined">
-      <NuxtLayout>
-        <NuxtPage />
-      </NuxtLayout>
-    </CartProvider>
+    <NuxtLayout>
+      <NuxtPage />
+    </NuxtLayout>
   </UApp>
 </template>

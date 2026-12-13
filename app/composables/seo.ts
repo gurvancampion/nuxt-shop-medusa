@@ -17,7 +17,7 @@ export const usePageSeo = (input: {
   image?: MaybeRefOrGetter<string | null | undefined>
   type?: 'website' | 'article'
 }) => {
-  const { shopify: { shopName } } = useAppConfig()
+  const { store: { shopName } } = useAppConfig()
 
   const title = () => toValue(input.title) || undefined
   const description = () => toValue(input.description) || undefined

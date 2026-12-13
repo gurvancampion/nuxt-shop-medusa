@@ -2,8 +2,7 @@
 const { current, stop } = useAgentActivity()
 const { t, te } = useI18n()
 
-// Each tool says what it does for the visitor, the descriptions are written for the agent. Shopify's tools don't go
-// through Nuxt, so they don't show here
+// Each tool says what it does for the visitor, the descriptions are written for the agent
 const message = computed(() => current.value && (te(`agent.tools.${current.value.tool}`) ? t(`agent.tools.${current.value.tool}`) : t('agent.working')))
 </script>
 

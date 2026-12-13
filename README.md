@@ -1,3 +1,6 @@
+> [!WARNING]
+> **Work in progress: this template is being ported from Shopify to a self-hosted [Medusa](https://medusajs.com) v2 backend.** The plan and its progress are tracked in [the spec](https://github.com/gurvancampion/nuxt-shop-medusa/issues/2). Until the port is done, the pages not ported yet show a placeholder inside the real layout, the Shopify code waiting to be ported lives in `legacy/`, and the rest of this README still describes the original Shopify template.
+
 # Nuxt Shop Template
 
 [![Nuxt UI](https://img.shields.io/badge/Made%20with-Nuxt%20UI-00DC82?logo=nuxt&labelColor=020420)](https://ui.nuxt.com)

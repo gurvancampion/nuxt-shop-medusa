@@ -6,12 +6,12 @@
     "source": "Codice sorgente su GitHub",
     "links": {
       "github": "GitHub",
-      "templates": "Template",
+      "original": "Template originale",
       "allProducts": "Tutti i prodotti",
       "blogs": "Blog",
       "search": "Cerca"
     },
-    "description": "Un template di negozio Shopify realizzato con Nuxt UI, con collezioni, ricerca con filtri, carrello e account cliente.",
+    "description": "Un template di negozio realizzato con Nuxt UI e Medusa, con collezioni, ricerca con filtri, carrello e account cliente.",
     "shop": "Negozio",
     "resources": "Risorse",
     "policies": "Informative"
@@ -210,7 +210,6 @@
   },
   "product": {
     "add": "Aggiungi al carrello",
-    "buyWithShop": "Acquista con Shop Pay",
     "choose": "Scegli le opzioni",
     "selectOptions": "Seleziona le opzioni",
     "quantity": "Quantità",
@@ -279,7 +278,7 @@
     "label": "Home",
     "hero": {
       "label": "In evidenza",
-      "text": "Realizzato con Nuxt UI e la Storefront API di Shopify.",
+      "text": "Realizzato con Nuxt UI e Medusa.",
       "source": "Vedi il codice sorgente",
       "shop": "Acquista ora",
       "customize": "Personalizza {product}",
@@ -295,7 +294,7 @@
     }
   },
   "seo": {
-    "description": "Un template di negozio Shopify realizzato con Nuxt UI, con collezioni, ricerca con filtri, carrello e account cliente."
+    "description": "Un template di negozio realizzato con Nuxt UI e Medusa, con collezioni, ricerca con filtri, carrello e account cliente."
   },
   "error": {
     "home": "Torna alla home",
@@ -397,5 +396,14 @@
       "cart": "Cosa c'è nel mio carrello?"
     },
     "stopped": "Interrotto dal visitatore."
+  },
+  "signIn": {},
+  "checkout": {},
+  "payment": {},
+  "expressCheckout": {},
+  "consent": {},
+  "placeholder": {
+    "title": "Prossimamente",
+    "description": "Questa pagina è in fase di migrazione a Medusa e tornerà presto."
   }
 }

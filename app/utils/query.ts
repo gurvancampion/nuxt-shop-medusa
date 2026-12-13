@@ -22,15 +22,3 @@ export const notFound = (message: string) => createError({
   message,
   fatal: true
 })
-
-export const toQueryError = (error: NuxtError) => {
-  const graphQLErrors = (error.cause as { graphQLErrors?: { extensions?: { code?: string } }[] } | undefined)?.graphQLErrors
-  const rejected = !!graphQLErrors?.length && graphQLErrors.every(({ extensions }) => !extensions?.code)
-
-  return createError({
-    status: rejected ? 400 : error.status,
-    statusText: rejected ? undefined : error.statusText,
-    message: error.message,
-    fatal: true
-  })
-}
