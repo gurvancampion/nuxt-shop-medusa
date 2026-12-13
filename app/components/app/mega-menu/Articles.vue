@@ -1,18 +1,31 @@
+<script lang="ts">
+// The latest articles of the item's blog in a language, read on the server, see `server/api/content/`
+const articlesKey = (language: string, item: MenuItem) => `mega-menu-articles-${language}-${item.handle}`
+
+const fetchArticles = (language: string, item: MenuItem) => $fetch('/api/content/articles', {
+  query: { language, blog: item.handle, limit: 3 }
+})
+
+// Loads the articles once the page is idle, so the panel opens with them, see `app/utils/mega-menu.ts`
+export const prefetch: MegaMenuPrefetch = (item, { market }) =>
+  prefetchPanelData(articlesKey(market.language, item), () => fetchArticles(market.language, item))
+</script>
+
 <script setup lang="ts">
 const props = defineProps<{
   item: MenuItem
+  /** Every item of the main menu, which every panel gets */
+  menu: MenuItem[]
 }>()
 
 const { t, localeProperties } = useI18n()
 const localePath = useLocalePath()
-const { params: localization } = useLocalization()
+const { language } = useLocalization()
 
-const { data, status } = useStorefrontData(localizedKey('mega-menu', 'blog', () => props.item.handle), MEGA_MENU_ARTICLES_QUERY, {
-  variables: computed(() => megaMenuArticlesVariables(props.item, localization.value)),
-  transform: data => data?.blog,
+// The same key as `prefetch`, whose result it reuses
+const { data: articles, status } = useAsyncData(() => articlesKey(language.value, props.item), () => fetchArticles(language.value, props.item), {
   lazy: true,
-  getCachedData: keepCachedData,
-  cache: 'long'
+  getCachedData: keepCachedData
 })
 
 const itemLink = useMenuItemLink()
@@ -23,7 +36,7 @@ const links = computed(() => {
 
   return [
     ...(link ? [link] : []),
-    ...props.item.children,
+    ...props.item.children.map(({ label, to }) => ({ label, to })),
     { label: t('megaMenu.allBlogs'), to: localePath('/blogs') }
   ]
 })
@@ -35,7 +48,7 @@ const links = computed(() => {
     :links="links"
   >
     <ul
-      v-if="status === 'pending' && !data"
+      v-if="status === 'pending' && !articles"
       class="grid grid-cols-3 gap-8"
     >
       <li
@@ -47,35 +60,40 @@ const links = computed(() => {
     </ul>
 
     <ul
-      v-else-if="data?.articles.nodes.length"
+      v-else-if="articles?.length"
       class="grid grid-cols-3 gap-8"
     >
       <li
-        v-for="article in data.articles.nodes"
-        :key="article.id"
+        v-for="article in articles"
+        :key="article.handle"
       >
         <NuxtLink
-          :to="localePath(`/blogs/${props.item.handle}/${article.handle}`)"
+          :to="localePath(`/blogs/${article.blog}/${article.handle}`)"
           class="group flex h-64 flex-col rounded-lg bg-elevated p-7"
         >
           <NuxtTime
-            :datetime="article.publishedAt"
+            :datetime="article.date"
             :locale="localeProperties.language"
             year="numeric"
             month="short"
             day="numeric"
+            time-zone="UTC"
             class="text-[13px] text-muted"
           />
 
-          <span class="mt-3 line-clamp-2 text-[19px]/[1.3] font-medium">
+          <!-- An article that isn't translated is in the default language -->
+          <span
+            :lang="article.language !== language ? article.language : undefined"
+            class="mt-3 line-clamp-2 text-[19px]/[1.3] font-medium"
+          >
             {{ article.title }}
           </span>
 
           <span
-            v-if="article.excerpt"
+            :lang="article.language !== language ? article.language : undefined"
             class="mt-2.5 line-clamp-3 text-sm/[1.6] text-muted"
           >
-            {{ article.excerpt }}
+            {{ article.description }}
           </span>
 
           <span class="mt-auto pt-5 text-sm text-toned link-underline group-hover:decoration-primary">

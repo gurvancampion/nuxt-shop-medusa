@@ -2,65 +2,73 @@
 const localePath = useLocalePath()
 const route = useRoute()
 const { t, localeProperties } = useI18n()
+const { language } = useLocalization()
+const img = useImage()
 
 const handle = computed(() => route.params.blogHandle as string)
 const article = computed(() => route.params.articleHandle as string)
 
-const { params: localization } = useLocalization()
-
-const { data: blog, error } = await useStorefrontData(localizedKey('article', handle, article), `#graphql
-  query FetchBlogArticle($handle: String!, $article: String!, $language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    blog(handle: $handle) {
-      title
-      articleByHandle(handle: $article) {
-        ...ArticleFields
-        authorV2 {
-          name
-        }
-        image {
-          url
-          altText
-          width
-          height
-        }
-      }
-      articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
-        nodes {
-          id
-          title
-          handle
-          excerpt
-          publishedAt
-        }
-      }
-    }
-  }
-`, {
-  variables: computed(() => ({
-    handle: handle.value,
-    article: article.value,
-    ...localization.value
-  })),
-  transform: data => data?.blog,
-  cache: 'long'
+// The article with its parsed markdown, its blog and two more of its articles, read on the server, see
+// `server/api/content/`
+const { data, error } = await useFetch(() => `/api/content/blogs/${encodeURIComponent(handle.value)}/${encodeURIComponent(article.value)}`, {
+  key: localizedKey('article', handle, article),
+  query: { language }
 })
 
-const articleData = computed(() => blog.value?.articleByHandle)
+if (error.value) throw toContentError(error.value, t('error.article'))
+
+const blog = computed(() => data.value?.blog)
+const articleData = computed(() => data.value?.article)
 
 // The board shows two recent articles next to each other, never the one being read
-const more = computed(() => blog.value?.articles.nodes.filter(item => item.handle !== article.value).slice(0, 2) ?? [])
+const more = computed(() => data.value?.more ?? [])
 
-if (error.value) throw toFatalError(error.value)
+// An article that isn't translated is in the default language
+const articleLanguage = computed(() => articleData.value && articleData.value.language !== language.value ? articleData.value.language : undefined)
 
-if (!articleData.value) throw notFound(t('error.article'))
+const absolute = useAbsoluteUrl()
+
+// The cover, resized like on the page, makes a better preview than the template's own image
+const cover = computed(() => articleData.value && absolute(img(articleData.value.image.src, { width: 1200 })))
 
 usePageSeo({
-  title: () => articleData.value?.seo?.title || articleData.value?.title,
-  description: () => articleData.value?.seo?.description || articleData.value?.excerpt || t('seo.description'),
-  // The cover makes a better preview than the template's own image
-  image: () => articleData.value?.image?.url,
+  title: () => articleData.value?.title,
+  description: () => articleData.value?.description,
+  image: cover,
   type: 'article'
+})
+
+useSeoMeta({
+  articlePublishedTime: () => articleData.value?.date,
+  articleTag: () => articleData.value?.tags
+})
+
+// The article for rich results and agents: its headline, cover, author and date, and where it sits in the store
+useJsonLd('article', () => {
+  if (!articleData.value || !blog.value) return
+
+  const blogUrl = absolute(localePath(`/blogs/${handle.value}`))
+  const url = absolute(localePath(`/blogs/${handle.value}/${article.value}`))
+
+  return [{
+    '@type': 'BlogPosting',
+    '@id': `${url}#article`,
+    'headline': articleData.value.title,
+    'description': articleData.value.description,
+    'image': cover.value,
+    'datePublished': articleData.value.date,
+    'author': { '@type': 'Person', 'name': articleData.value.author },
+    'keywords': articleData.value.tags.length ? articleData.value.tags : undefined,
+    'inLanguage': articleData.value.language,
+    'url': url,
+    'mainEntityOfPage': url,
+    'isPartOf': { '@type': 'Blog', 'name': blog.value.title, 'url': blogUrl },
+    'publisher': { '@id': absolute('/#organization') }
+  }, toBreadcrumbList([
+    { label: t('breadcrumb.blogs'), to: localePath('/blogs') },
+    { label: blog.value.title, to: localePath(`/blogs/${handle.value}`) },
+    { label: articleData.value.title }
+  ], absolute, url)]
 })
 </script>
 
@@ -70,7 +78,7 @@ usePageSeo({
       <ContentHeader
         as="header"
         :title="articleData?.title"
-        :description="articleData?.excerpt ?? undefined"
+        :description="articleData?.description"
         :breadcrumb="[
           { label: $t('breadcrumb.blogs'), to: localePath('/blogs') },
           { label: blog?.title, to: localePath(`/blogs/${handle}`), active: false }
@@ -82,29 +90,47 @@ usePageSeo({
         }"
       >
         <ContentArticleMeta
-          v-if="articleData?.publishedAt"
-          :date="articleData.publishedAt"
-          :author="articleData.authorV2?.name"
+          v-if="articleData?.date"
+          :date="articleData.date"
+          :author="articleData.author"
           class="mt-5"
         />
       </ContentHeader>
 
       <NuxtImg
         v-if="articleData?.image"
-        :src="articleData.image.url"
-        :alt="articleData.image.altText ?? ''"
-        :width="articleData.image.width ?? undefined"
-        :height="articleData.image.height ?? undefined"
+        :src="articleData.image.src"
+        :alt="articleData.image.alt"
+        :width="articleData.image.width"
+        :height="articleData.image.height"
         sizes="100vw sm:680px"
         class="mt-10 aspect-video w-full rounded-lg bg-elevated object-cover"
       />
 
-      <ShopifyHtml
-        type="article"
-        :blog="handle"
-        :handle="article"
+      <ContentBody
+        v-if="articleData"
+        :value="articleData.body"
+        :lang="articleLanguage"
         class="pt-10"
       />
+
+      <ul
+        v-if="articleData?.tags.length"
+        :aria-label="$t('article.tags')"
+        :lang="articleLanguage"
+        class="mt-10 flex flex-wrap gap-2"
+      >
+        <li
+          v-for="tag in articleData.tags"
+          :key="tag"
+        >
+          <UBadge
+            :label="tag"
+            color="neutral"
+            variant="soft"
+          />
+        </li>
+      </ul>
     </article>
 
     <section
@@ -131,10 +157,10 @@ usePageSeo({
       <div class="grid gap-4 sm:grid-cols-2">
         <UPageCard
           v-for="item in more"
-          :key="item.id"
+          :key="item.handle"
           :to="localePath(`/blogs/${handle}/${item.handle}`)"
           :title="item.title"
-          :description="item.excerpt ?? undefined"
+          :description="item.description"
           variant="soft"
           class="group"
           :ui="{
@@ -147,11 +173,12 @@ usePageSeo({
         >
           <template #header>
             <NuxtTime
-              :datetime="item.publishedAt"
+              :datetime="item.date"
               :locale="localeProperties.language"
               year="numeric"
               month="long"
               day="numeric"
+              time-zone="UTC"
               class="text-[13px] text-muted"
             />
           </template>

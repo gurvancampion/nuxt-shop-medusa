@@ -328,7 +328,8 @@
   },
   "article": {
     "more": "Altro da {blog}",
-    "viewAll": "Vedi tutto"
+    "viewAll": "Vedi tutto",
+    "tags": "Tag"
   },
   "sort": {
     "label": "Ordina per",

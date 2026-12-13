@@ -1,34 +1,21 @@
 <script setup lang="ts">
 const route = useRoute()
 const { t } = useI18n()
+const { language } = useLocalization()
 
 const handle = computed(() => route.params.handle as string)
 
-const { params: localization } = useLocalization()
-
-const { data: page, error } = await useStorefrontData(localizedKey('page', handle), `#graphql
-  query FetchPage($handle: String!, $language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    page(handle: $handle) {
-      ...PageFields
-    }
-  }
-`, {
-  variables: computed(() => ({
-    handle: handle.value,
-    ...localization.value
-  })),
-  transform: data => data?.page,
-  cache: 'long'
+// The page with its parsed markdown, read on the server, see `server/api/content/`
+const { data: page, error } = await useFetch(() => `/api/content/pages/${encodeURIComponent(handle.value)}`, {
+  key: localizedKey('page', handle),
+  query: { language }
 })
 
-if (error.value) throw toFatalError(error.value)
-
-if (!page.value) throw notFound(t('error.page'))
+if (error.value) throw toContentError(error.value, t('error.page'))
 
 usePageSeo({
-  title: () => page.value?.seo?.title || page.value?.title,
-  description: () => page.value?.seo?.description || page.value?.bodySummary || t('seo.description')
+  title: () => page.value?.title,
+  description: () => page.value?.description || t('seo.description')
 })
 </script>
 
@@ -41,9 +28,11 @@ usePageSeo({
         :ui="{ root: 'pb-12' }"
       />
 
-      <ShopifyHtml
-        type="page"
-        :handle="handle"
+      <!-- A page that isn't translated is in the default language -->
+      <ContentBody
+        v-if="page"
+        :value="page.body"
+        :lang="page.language !== language ? page.language : undefined"
       />
     </article>
   </UContainer>

@@ -1,48 +1,15 @@
 <script setup lang="ts">
 const localePath = useLocalePath()
 const { t } = useI18n()
+const { language } = useLocalization()
 
-const { params: localization } = useLocalization()
-
-// Counting every article would exceed the query cost limit, so the count stops at one page and shows "24+" past it
-const articlesLimit = 24
-
-const { data: blogs, error } = await useStorefrontData(localizedKey('blogs'), `#graphql
-  query FetchBlogs($first: Int, $articles: Int, $language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    blogs(first: $first) {
-      nodes {
-        id
-        handle
-        title
-        articles(first: $articles) {
-          pageInfo {
-            hasNextPage
-          }
-          nodes {
-            id
-          }
-        }
-      }
-    }
-  }
-`, {
-  variables: computed(() => ({
-    first: 50,
-    ...localization.value,
-    articles: articlesLimit
-  })),
-  transform: data => data?.blogs.nodes,
-  cache: 'long'
+// The blogs of `content/<language>/blogs/`, read on the server, see `server/api/content/`
+const { data: blogs, error } = await useFetch('/api/content/blogs', {
+  key: localizedKey('blogs'),
+  query: { language }
 })
 
 if (error.value) throw toFatalError(error.value)
-
-type Blog = NonNullable<typeof blogs.value>[number]
-
-const articleCount = (blog: Blog) => blog.articles.pageInfo.hasNextPage
-  ? t('blogs.articlesMore', { count: blog.articles.nodes.length })
-  : t('blogs.articles', blog.articles.nodes.length)
 
 usePageSeo({
   title: () => t('blogs.title'),
@@ -63,12 +30,12 @@ usePageSeo({
     >
       <li
         v-for="blog in blogs"
-        :key="blog.id"
+        :key="blog.handle"
       >
         <UPageCard
           :to="localePath(`/blogs/${blog.handle}`)"
           :title="blog.title"
-          :description="articleCount(blog)"
+          :description="$t('blogs.articles', blog.articles)"
           variant="soft"
           class="group"
           :ui="{

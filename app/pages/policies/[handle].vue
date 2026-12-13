@@ -1,28 +1,33 @@
 <script setup lang="ts">
 const localePath = useLocalePath()
 const route = useRoute()
+const { t } = useI18n()
+const { language } = useLocalization()
 
 const handle = computed(() => route.params.handle as string)
 
-const { data: policies, error } = await usePolicies()
+// The policy with its parsed markdown, and every policy for the side navigation, read on the server, see
+// `server/api/content/`
+const { data, error } = await useFetch(() => `/api/content/policies/${encodeURIComponent(handle.value)}`, {
+  key: localizedKey('policy', handle),
+  query: { language }
+})
 
-const policy = computed(() => policies.value?.find(p => p.handle === handle.value))
+if (error.value) throw toContentError(error.value, t('error.policy'))
+
+const policy = computed(() => data.value?.policy)
 
 const links = computed(() => [
-  { label: $t('policies.title'), type: 'label' as const },
-  ...policies.value?.map(item => ({
+  { label: t('policies.title'), type: 'label' as const },
+  ...data.value?.policies.map(item => ({
     label: item.title,
     to: localePath(`/policies/${item.handle}`)
   })) ?? []
 ])
 
-if (error.value) throw toFatalError(error.value)
-
-if (!policy.value) throw notFound($t('error.policy'))
-
 usePageSeo({
   title: () => policy.value?.title,
-  description: () => $t('policies.description')
+  description: () => policy.value?.description || t('policies.description')
 })
 </script>
 
@@ -45,9 +50,11 @@ usePageSeo({
         />
       </div>
 
-      <ShopifyHtml
-        type="policy"
-        :handle="handle"
+      <!-- A policy that isn't translated is in the default language -->
+      <ContentBody
+        v-if="policy"
+        :value="policy.body"
+        :lang="policy.language !== language ? policy.language : undefined"
         class="mx-auto w-full max-w-170 lg:mx-0"
       />
     </div>
