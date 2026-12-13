@@ -20,7 +20,7 @@ import {
   updateStoresWorkflow
 } from '@medusajs/medusa/core-flows'
 
-import { DEMO_STOCK_LOCATION_NAME, getDemoSalesChannel, warnDemoOnly } from '../lib/demo-seed'
+import { assertNotSeeded, DEMO_STOCK_LOCATION_NAME, getDemoSalesChannel, warnDemoOnly } from '../lib/demo-seed'
 
 /**
  * Each region has its own currency, its own service zone and its own shipping
@@ -54,6 +54,9 @@ export default async function seedRegions({ container }: { container: MedusaCont
   const fulfillmentModule = container.resolve(Modules.FULFILLMENT)
   warnDemoOnly(logger, 'regions')
 
+  const { data: existingRegions } = await query.graph({ entity: 'region', fields: ['id'] })
+  assertNotSeeded(existingRegions.length > 0, 'regions')
+
   const salesChannel = await getDemoSalesChannel(container)
 
   const { result: regions } = await createRegionsWorkflow(container).run({
@@ -68,9 +71,11 @@ export default async function seedRegions({ container }: { container: MedusaCont
     }
   })
 
+  const regionId = (name: string) => regions.find(region => region.name === name)!.id
+
   const [store] = await container.resolve(Modules.STORE).listStores({}, { take: 1 })
   await updateStoresWorkflow(container).run({
-    input: { selector: { id: store!.id }, update: { default_region_id: regions[0]!.id } }
+    input: { selector: { id: store!.id }, update: { default_region_id: regionId(REGIONS[0]!.name) } }
   })
 
   await createTaxRegionsWorkflow(container).run({
@@ -125,9 +130,9 @@ export default async function seedRegions({ container }: { container: MedusaCont
   ]
 
   await createShippingOptionsWorkflow(container).run({
-    input: REGIONS.flatMap(({ name, currency_code, shipping }, index) => {
+    input: REGIONS.flatMap(({ name, currency_code, shipping }) => {
       const serviceZone = fulfillmentSet.service_zones.find(zone => zone.name === name)!
-      const region = regions[index]!
+      const region_id = regionId(name)
 
       return [
         {
@@ -149,7 +154,7 @@ export default async function seedRegions({ container }: { container: MedusaCont
         shipping_profile_id: shippingProfile!.id,
         prices: [
           { currency_code, amount },
-          { region_id: region.id, amount }
+          { region_id, amount }
         ],
         rules
       }))

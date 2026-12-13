@@ -23,7 +23,7 @@ import {
 
 import { COLLECTIONS, DEPARTMENTS, OPTIONS, PRODUCTS, TAGS, TYPES } from '../lib/demo-catalog'
 import type { DemoProduct } from '../lib/demo-catalog'
-import { DEMO_STOCK_LOCATION_NAME, getDemoSalesChannel, uploadSeedImages, warnDemoOnly } from '../lib/demo-seed'
+import { assertNotSeeded, DEMO_STOCK_LOCATION_NAME, getDemoSalesChannel, uploadSeedImages, warnDemoOnly } from '../lib/demo-seed'
 
 /** Every combination of the product's option values, in option order */
 const combinations = (options: DemoProduct['options']) =>
@@ -41,6 +41,14 @@ export default async function seedCatalog({ container }: { container: MedusaCont
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   warnDemoOnly(logger, 'catalog')
+
+  // Checked before uploading, so a rerun never uploads the images again
+  const { data: existingCategories } = await query.graph({
+    entity: 'product_category',
+    fields: ['id'],
+    filters: { handle: [...DEPARTMENTS, ...TYPES].map(category => category.handle) }
+  })
+  assertNotSeeded(existingCategories.length > 0, 'catalog')
 
   const salesChannel = await getDemoSalesChannel(container)
 

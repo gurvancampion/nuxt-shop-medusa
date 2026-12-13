@@ -25,6 +25,17 @@ export const warnDemoOnly = (logger: Logger, step: string) => {
   logger.warn(`Seeding demo data (${step}). The demo seed is for local demos only: never run it against a production database.`)
 }
 
+/**
+ * Stops a seed script that already ran partly on this database. Medusa runs a
+ * script again when it did not finish, but these scripts only create data:
+ * rather than duplicate it, they stop and ask for an empty database.
+ */
+export const assertNotSeeded = (alreadySeeded: boolean, step: string) => {
+  if (alreadySeeded) {
+    throw new Error(`The demo seed (${step}) already ran partly on this database and cannot resume. Run \`docker compose down -v\`, then start again.`)
+  }
+}
+
 export const getDemoSalesChannel = async (container: MedusaContainer) => {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: [salesChannel] } = await query.graph({

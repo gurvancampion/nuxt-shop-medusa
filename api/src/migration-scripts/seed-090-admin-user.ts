@@ -14,7 +14,7 @@ import type { MedusaContainer } from '@medusajs/framework/types'
 import { ContainerRegistrationKeys, Modules, RBAC_SUPER_ADMIN_ROLE_ID } from '@medusajs/framework/utils'
 import { createUsersWorkflow } from '@medusajs/medusa/core-flows'
 
-import { warnDemoOnly } from '../lib/demo-seed'
+import { assertNotSeeded, warnDemoOnly } from '../lib/demo-seed'
 
 export default async function seedAdminUser({ container }: { container: MedusaContainer }) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
@@ -22,6 +22,9 @@ export default async function seedAdminUser({ container }: { container: MedusaCo
 
   const email = process.env.MEDUSA_ADMIN_EMAIL || 'admin@example.com'
   const password = process.env.MEDUSA_ADMIN_PASSWORD || 'supersecret'
+
+  const existingUsers = await container.resolve(Modules.USER).listUsers({ email })
+  assertNotSeeded(existingUsers.length > 0, 'admin user')
 
   // Give the super admin role when role-based access control is installed
   let roles: { role_id: string }[] = []

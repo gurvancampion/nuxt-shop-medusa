@@ -19,11 +19,19 @@ import {
   updateStoresWorkflow
 } from '@medusajs/medusa/core-flows'
 
-import { DEMO_PUBLISHABLE_KEY_TITLE, DEMO_SALES_CHANNEL_NAME, warnDemoOnly } from '../lib/demo-seed'
+import { assertNotSeeded, DEMO_PUBLISHABLE_KEY_TITLE, DEMO_SALES_CHANNEL_NAME, warnDemoOnly } from '../lib/demo-seed'
 
 export default async function seedStore({ container }: { container: MedusaContainer }) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
   warnDemoOnly(logger, 'store')
+
+  const { data: existingChannels } = await query.graph({
+    entity: 'sales_channel',
+    fields: ['id'],
+    filters: { name: DEMO_SALES_CHANNEL_NAME }
+  })
+  assertNotSeeded(existingChannels.length > 0, 'store')
 
   const { result: [salesChannel] } = await createSalesChannelsWorkflow(container).run({
     input: {

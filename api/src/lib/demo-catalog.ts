@@ -161,7 +161,7 @@ export const OPTIONS: DemoOption[] = [
   },
   {
     title: { en: 'Waist', fr: 'Tour de taille' },
-    values: ['28', '30', '32', '34', '36'].map(value => ({ value }))
+    values: ['28', '30', '32', '34'].map(value => ({ value }))
   },
   {
     title: { en: 'Color', fr: 'Couleur' },

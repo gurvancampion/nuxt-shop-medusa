@@ -1,6 +1,6 @@
 /**
- * Demo seed, step 4: the French translation of the catalog, regions and
- * shipping options, through the Translation Module. The source text is
+ * Demo seed, step 4: the French translation of the catalog and the shipping
+ * options, through the Translation Module. The source text is
  * English; a request for the `fr-FR` locale gets the French text.
  *
  * The demo seed is for local demos only. Never run it against a production
@@ -13,12 +13,6 @@ import { createTranslationsWorkflow } from '@medusajs/medusa/core-flows'
 
 import { COLLECTIONS, DEPARTMENTS, OPTIONS, PRODUCTS, TAGS, TYPES } from '../lib/demo-catalog'
 import { DEMO_TRANSLATION_LOCALE, warnDemoOnly } from '../lib/demo-seed'
-
-const REGION_NAMES: Record<string, string> = {
-  'United States': 'États-Unis',
-  'Europe': 'Europe',
-  'United Kingdom': 'Royaume-Uni'
-}
 
 const SHIPPING_OPTION_NAMES: Record<string, string> = {
   'Standard Shipping': 'Livraison standard',
@@ -114,13 +108,8 @@ export default async function seedTranslations({ container }: { container: Medus
     translate('product_tag', tag.id, { value: TAGS.find(({ en }) => en === tag.value)!.fr })
   }
 
-  const { data: regions } = await query.graph({ entity: 'region', fields: ['id', 'name'] })
-
-  for (const region of regions) {
-    const name = REGION_NAMES[region.name]
-    if (name) translate('region', region.id, { name })
-  }
-
+  // Shipping options come translated in a cart's locale. Regions are not
+  // translated by the Store API, so they are left in English.
   const { data: shippingOptions } = await query.graph({
     entity: 'shipping_option',
     fields: ['id', 'name', 'type.id', 'type.code']

@@ -5,9 +5,11 @@
  *
  *   medusa exec ./src/scripts/write-storefront-env.ts
  *
- * The file goes to `STOREFRONT_ENV_FILE` (default `.demo/storefront.env`).
+ * The file goes to `STOREFRONT_ENV_FILE` (default `.demo/storefront.env`). In
+ * Docker, the start script deletes it before seeding, so a key left by an
+ * earlier stack is never taken for the current one.
  */
-import { mkdir, writeFile } from 'node:fs/promises'
+import { chown, mkdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 
 import type { ExecArgs } from '@medusajs/framework/types'
@@ -39,6 +41,11 @@ export default async function writeStorefrontEnv({ container }: ExecArgs) {
     `MEDUSA_PUBLISHABLE_KEY=${key.token}`,
     ''
   ].join('\n'), { mode: 0o644 })
+
+  // Give the file to the owner of its directory: in Docker on Linux that is the
+  // host user of the bind mount rather than root
+  const { uid, gid } = await stat(dirname(file))
+  await chown(file, uid, gid).catch(() => {})
 
   logger.info(`Wrote the storefront env file to ${file}`)
 }

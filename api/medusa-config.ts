@@ -17,7 +17,11 @@ module.exports = defineConfig({
       authCors: process.env.AUTH_CORS!,
       jwtSecret: process.env.JWT_SECRET,
       cookieSecret: process.env.COOKIE_SECRET
-    }
+    },
+    // In production Medusa marks the admin session cookie `Secure`, and the
+    // session middleware never sets such a cookie over plain HTTP, so the admin
+    // could not sign in on http://localhost. Lift it only for an http URL.
+    cookieOptions: backendUrl.startsWith('http://') ? { secure: false } : undefined
   },
   modules: [
     {

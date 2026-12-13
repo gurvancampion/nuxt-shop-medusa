@@ -1,18 +1,26 @@
 # Demo backend for the storefront: PostgreSQL, Redis and a seeded Medusa.
 # For local demos only. See api/README.md.
 #
+# Do not deploy this file as is: it has a demo database password, a database
+# connection without SSL, Redis without authentication, demo secrets and a
+# demo admin password.
+#
 #   docker compose up -d --wait
 #
 # The first start migrates the database and seeds the demo data; later starts
 # reuse it. `docker compose down -v` deletes the data and the uploaded images.
 #
-# Host ports can be changed to run several checkouts side by side:
-# MEDUSA_PORT (default 9000) and STOREFRONT_URL (default http://localhost:3000).
+# Medusa is only reachable from this machine. Change MEDUSA_PORT (default 9000)
+# and STOREFRONT_URL (default http://localhost:3000) to run several checkouts
+# side by side, and MEDUSA_BIND_ADDRESS (default 127.0.0.1) to reach it from
+# another device.
+#
+# If the first start fails while seeding, Medusa stays stopped: run
+# `docker compose down -v` and start again.
 
 services:
   postgres:
     image: postgres:17-alpine
-    restart: unless-stopped
     environment:
       POSTGRES_USER: medusa
       POSTGRES_PASSWORD: medusa
@@ -27,7 +35,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    restart: unless-stopped
     volumes:
       - redis:/data
     healthcheck:
@@ -38,17 +45,18 @@ services:
 
   medusa:
     build: ./api
-    restart: unless-stopped
+    # No restart policy: a half-done seed cannot resume, so a failed first
+    # start must stop instead of looping. tini forwards stop signals.
+    init: true
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     ports:
-      - ${MEDUSA_PORT:-9000}:9000
+      - ${MEDUSA_BIND_ADDRESS:-127.0.0.1}:${MEDUSA_PORT:-9000}:9000
     environment:
-      # Development mode keeps the admin's session cookie usable over plain HTTP
-      NODE_ENV: development
+      NODE_ENV: production
       DATABASE_URL: postgres://medusa:medusa@postgres:5432/medusa?sslmode=disable
       REDIS_URL: redis://redis:6379
       # Demo secrets: never reuse them outside this stack
