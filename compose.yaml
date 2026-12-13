@@ -1,0 +1,80 @@
+# Demo backend for the storefront: PostgreSQL, Redis and a seeded Medusa.
+# For local demos only. See api/README.md.
+#
+#   docker compose up -d --wait
+#
+# The first start migrates the database and seeds the demo data; later starts
+# reuse it. `docker compose down -v` deletes the data and the uploaded images.
+#
+# Host ports can be changed to run several checkouts side by side:
+# MEDUSA_PORT (default 9000) and STOREFRONT_URL (default http://localhost:3000).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: medusa
+      POSTGRES_DB: medusa
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U medusa -d medusa]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  medusa:
+    build: ./api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - ${MEDUSA_PORT:-9000}:9000
+    environment:
+      # Development mode keeps the admin's session cookie usable over plain HTTP
+      NODE_ENV: development
+      DATABASE_URL: postgres://medusa:medusa@postgres:5432/medusa?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      # Demo secrets: never reuse them outside this stack
+      JWT_SECRET: demo-jwt-secret
+      COOKIE_SECRET: demo-cookie-secret
+      # The URL the browser reaches Medusa on, used for the admin and image URLs
+      MEDUSA_BACKEND_URL: http://localhost:${MEDUSA_PORT:-9000}
+      STORE_CORS: ${STOREFRONT_URL:-http://localhost:3000}
+      ADMIN_CORS: http://localhost:${MEDUSA_PORT:-9000}
+      AUTH_CORS: ${STOREFRONT_URL:-http://localhost:3000},http://localhost:${MEDUSA_PORT:-9000}
+      MEDUSA_ADMIN_EMAIL: admin@example.com
+      MEDUSA_ADMIN_PASSWORD: supersecret
+      # Read by the storefront: the publishable key, written once seeding is done
+      STOREFRONT_ENV_FILE: /app/.demo/storefront.env
+    volumes:
+      - ./api/.demo:/app/.demo
+      - uploads:/app/.medusa/server/static
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://localhost:9000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      # The first start migrates and seeds before the server answers
+      start_period: 5m
+
+volumes:
+  postgres:
+  redis:
+  uploads:
