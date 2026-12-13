@@ -7,41 +7,61 @@ const props = defineProps<{
 }>()
 
 const localePath = useLocalePath()
+const market = useMarket()
+const route = useRoute()
 const { t } = useI18n()
 
 const { data: menu } = await useMenu('main-menu')
-const { data: collections } = await useStoreCollections()
+const { data: catalog, error: catalogError } = await useCatalog()
 
-const types = useCollectionTypes(collections, menu)
+// Without the catalog or its category counts, the tabs miss types or offer empty ones: shown, not cached
+if (catalogError.value || (catalog.value && !catalog.value.counted)) skipPageCache()
 
-// The main menu item of a department, like Men, whose sub-items become the tabs
-const department = computed(() => menu.value?.find(item => item.kind === 'collection' && item.handle === props.handle))
+const sections = useCatalogSections(catalog, menu)
 
-// Only departments without nested menu items need their products' tags
-const { data: tags } = await useDepartmentTags(() => department.value && !department.value.children.length ? props.handle : undefined)
+// The main menu item of a department, like Men, whose sub-items or types become the tabs
+const item = computed(() => menu.value?.find(item => item.kind === 'collection' && item.handle === props.handle))
+const department = computed(() => item.value ? sections.value.departments.find(entry => entry.handle === props.handle) : undefined)
+
+// How long the types of a department may take, in seconds. Without them the department shows no type tabs, and the page
+// isn't cached
+const TYPES_TIMEOUT = 3
+
+// Only departments without nested menu items need the types they have products in, from the search index
+const { data: departmentTypes, error } = await useAsyncData(() => `department-types-${market.value.code}-${props.handle}`, async (nuxtApp) => {
+  if (!department.value || item.value?.children.length || !catalog.value) return null
+
+  const types = await withTimeout(signal => loadDepartmentTypes(nuxtApp.$catalog, department.value!, sections.value.types, catalog.value!, { signal }), TYPES_TIMEOUT)
+
+  return types.map(({ handle, title }) => ({ handle, title }))
+}, {
+  getCachedData: keepCachedData
+})
+
+if (error.value) skipPageCache()
 
 // Unlike the other links, the tabs prefetch once visible: they're few, and the payload of a collection that a market
 // rarely visits is rendered again on the first request, which made a click on a tab wait for it
 const prefetchOn = { visibility: true }
 
 const items = computed(() => {
-  if (department.value) {
-    const base = department.value.to
+  if (item.value && department.value) {
+    const base = item.value.to
+
+    // The sub-items the store owner nested under the department in the menu, else the types it has products in
+    const links = item.value.children.length
+      ? item.value.children.map(child => ({ label: child.label, to: child.to, active: child.to === route.path }))
+      : (departmentTypes.value ?? []).map(type => ({ label: type.title, to: `${base}/${type.handle}`, active: type.handle === props.type }))
 
     return [
       { label: t('collection.tabs.all'), to: base, active: !props.type, prefetchOn },
-      ...departmentLinks(department.value, types.value, tags.value, localePath).map(link => ({
-        label: link.label,
-        to: link.to,
-        active: 'handle' in link ? link.handle === props.type : false,
-        prefetchOn
-      }))
+      ...links.map(link => ({ ...link, prefetchOn }))
     ]
   }
 
   return [
     { label: t('collection.allProducts.title'), to: localePath('/collections/all'), active: props.handle === 'all', prefetchOn },
-    ...types.value.map(item => ({ label: item.title, to: localePath(`/collections/${item.handle}`), active: item.handle === props.handle, prefetchOn }))
+    ...sections.value.types.map(type => ({ label: type.title, to: localePath(`/collections/${type.handle}`), active: type.handle === props.handle, prefetchOn }))
   ]
 })
 

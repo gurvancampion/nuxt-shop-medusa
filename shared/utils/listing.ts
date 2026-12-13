@@ -1,0 +1,293 @@
+import type { Market } from '../types/market'
+import type { Catalog, CatalogEntry, CatalogRequestOptions } from './catalog'
+import type { CatalogClient } from './medusa'
+import type { ProductCard } from './product'
+
+// The listing loader: which products a collection, category, all-products or search page shows, in which order, and
+// how many there are. The search route (`POST /store/search`, see `api/README.md`) decides the products, their order
+// and the exact total, then the cards of the page are read from the Store API by id, in the market's region and locale.
+// It only takes the catalog client, so the pages (`useCatalogClient()`) and the server routes
+// (`useServerCatalogClient(event)`) share it and read the same prices
+
+/**
+ * A sort of the listings, the template's `sort_by` value. `collection-default` is "Featured", which is newest first
+ * since Medusa keeps no manual order for a collection or a category, and `relevance` is the search page's default
+ */
+export type ListingSort
+  = | 'collection-default'
+    | 'relevance'
+    | 'title-ascending'
+    | 'title-descending'
+    | 'price-ascending'
+    | 'price-descending'
+    | 'created-ascending'
+    | 'created-descending'
+
+/** The sorts a collection, category or all-products page offers, its default first */
+export const COLLECTION_SORTS: readonly ListingSort[] = [
+  'collection-default',
+  'title-ascending',
+  'title-descending',
+  'price-ascending',
+  'price-descending',
+  'created-ascending',
+  'created-descending'
+]
+
+/** The sorts the search page offers, its default first */
+export const SEARCH_SORTS: readonly ListingSort[] = ['relevance', 'price-ascending', 'price-descending']
+
+/** The query parameters of a listing URL. Filters (`filter.*`) are read by the filters, see `ListingRequest.filters` */
+export const LISTING_PARAMS = {
+  sort: 'sort_by',
+  page: 'page',
+  term: 'q'
+} as const
+
+/** What a listing URL asks for, see `parseListingParams` */
+export interface ListingParams {
+  /** One of the sorts on offer, their first when the URL has none or one that isn't offered */
+  sort: ListingSort
+  /**
+   * From 1. Missing, not written in digits only, or below 1 reads as the first page. Past `MAX_LISTING_PAGE` reads as
+   * `Infinity`, past the last page of any listing, which `loadListing` answers without a request, see
+   * `ListingPageNotFoundError`
+   */
+  page: number
+  /** The search term, trimmed. Missing when empty */
+  term?: string
+}
+
+/** The most hits the search route returns for one query */
+const MAX_TAKE = 100
+
+/**
+ * The last page a listing request can ask for: the search route takes a `skip` up to the largest safe integer, which a
+ * page past this one could exceed at `MAX_TAKE` products per page. No catalogue has that many pages, so a page past it
+ * is a page past the last one without asking
+ */
+export const MAX_LISTING_PAGE = Math.floor(Number.MAX_SAFE_INTEGER / MAX_TAKE)
+
+const readPage = (value: string | null) => {
+  if (!value || !/^\d+$/.test(value)) return 1
+
+  const page = Number(value)
+
+  return page > MAX_LISTING_PAGE ? Infinity : Math.max(page, 1)
+}
+
+/** The sort, page and search term of a listing URL's query, like `sort_by=price-ascending&page=2` */
+export const parseListingParams = (search: URLSearchParams | string, sorts: readonly ListingSort[] = COLLECTION_SORTS): ListingParams => {
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search
+  const sort = params.get(LISTING_PARAMS.sort) as ListingSort | null
+  const page = params.get(LISTING_PARAMS.page)
+  const term = params.get(LISTING_PARAMS.term)?.trim()
+
+  return {
+    sort: sort && sorts.includes(sort) ? sort : sorts[0]!,
+    page: readPage(page),
+    term: term || undefined
+  }
+}
+
+/**
+ * The query of a listing URL on another page, the first page without a `page` parameter. Every other parameter stays,
+ * like the sort, the filters and the search term. Without `?` and empty when nothing is left
+ */
+export const listingPageSearch = (search: string, page: number) => {
+  const params = new URLSearchParams(search)
+
+  if (page > 1) params.set(LISTING_PARAMS.page, String(page))
+  else params.delete(LISTING_PARAMS.page)
+
+  return params.toString()
+}
+
+/**
+ * The query of a listing URL without its page, which tells two pages of the same list apart from two lists: a new sort,
+ * filter or term starts a new list
+ */
+export const listingListSearch = (search: string) => listingPageSearch(search, 1)
+
+/** Which products a page lists. Nothing narrows it on the all-products and search pages */
+export interface ListingScope {
+  /** The products of a collection */
+  collectionId?: string
+  /**
+   * The products in each of these categories: a department, a type, or a department and a type for
+   * `/collections/<department>/<type>`
+   */
+  categoryIds?: string[]
+}
+
+/** A filter tree on the search index's fields, see `POST /store/search` and `api/README.md` */
+export type SearchFilters = Record<string, unknown>
+
+export interface ListingRequest {
+  /** Which products: a collection, categories, or every product when missing */
+  scope?: ListingScope
+  /**
+   * More conditions on the index's fields, ANDed with the scope, like the filters of the filter panel:
+   * `{ $and: [{ option_values_fr_fr: { $in: ['Taille:S'] } }], on_sale_eur: true }`. The scope can't be widened
+   */
+  filters?: SearchFilters
+  /** Free text, matched against every searchable field of the index */
+  term?: string
+  sort: ListingSort
+  /**
+   * From 1. Any other page, like one past `MAX_LISTING_PAGE` (the search route would refuse it), `NaN`, 0 or 2.5, is a
+   * `ListingPageNotFoundError`, before any request
+   */
+  page: number
+  /** Products per page, from 1 to 100: the search route returns no more for one query */
+  perPage: number
+}
+
+/** A page of a listing */
+export interface Listing {
+  /** The cards of the page, in the order of the search route. A product the Store API no longer has is left out */
+  products: ProductCard[]
+  /** How many products the whole listing has, the search route's exact count */
+  count: number
+  page: number
+  /** How many pages the listing has, at least 1 */
+  pageCount: number
+}
+
+/**
+ * The order of a sort on the index's sortable fields. Prices are the lowest price of the product in the market's
+ * currency, the one its card shows. The index has no sortable unique field, so ties are broken by date, then title:
+ * without it a product could show on two pages, or on none, as the engine orders ties as it likes. Products without a
+ * price in the currency come last both ways. Relevance has no order: the engine ranks by score
+ */
+export const listingOrder = (sort: ListingSort, currencyCode: string): Record<string, 'ASC' | 'DESC'> | undefined => {
+  const price = `min_price_${currencyCode.toLowerCase()}`
+
+  switch (sort) {
+    case 'relevance': return undefined
+    case 'title-ascending': return { title: 'ASC', created_at: 'DESC' }
+    case 'title-descending': return { title: 'DESC', created_at: 'DESC' }
+    case 'price-ascending': return { [price]: 'ASC', created_at: 'DESC' }
+    case 'price-descending': return { [price]: 'DESC', created_at: 'DESC' }
+    case 'created-ascending': return { created_at: 'ASC', title: 'ASC' }
+    case 'created-descending':
+    case 'collection-default': return { created_at: 'DESC', title: 'ASC' }
+  }
+}
+
+/**
+ * The search filters of a scope: a collection's id, and every category at once with `$contains`. A plain list of
+ * categories would match products in any of them
+ */
+export const listingScopeFilters = (scope: ListingScope = {}): SearchFilters => {
+  const categories = scope.categoryIds ?? []
+
+  return {
+    ...scope.collectionId && { collection_id: scope.collectionId },
+    ...categories.length === 1 && { category_ids: categories[0] },
+    ...categories.length > 1 && { category_ids: { $contains: categories } }
+  }
+}
+
+/**
+ * A page a listing doesn't have: past its last page, or no page at all, like one past `MAX_LISTING_PAGE`, `NaN`, 0 or
+ * 2.5. A page or a server route answers it with a 404
+ */
+export class ListingPageNotFoundError extends Error {
+  constructor(readonly page: number) {
+    super(`The listing has no page ${page}`)
+    this.name = 'ListingPageNotFoundError'
+  }
+}
+
+/**
+ * Throws a `ListingPageNotFoundError` unless `page` is one of a listing's pages: from 1 to `pageCount`, and never past
+ * `MAX_LISTING_PAGE`. The one rule for a page past the last, before the request and after it
+ */
+export const assertListingPage = (page: number, pageCount = MAX_LISTING_PAGE) => {
+  if (!Number.isInteger(page) || page < 1 || page > Math.min(pageCount, MAX_LISTING_PAGE)) throw new ListingPageNotFoundError(page)
+}
+
+/**
+ * The search route's query for a page of a listing: the products and the exact count. A query of a batched request,
+ * where the filters add the queries of their counts, see `searchProducts`
+ */
+export const listingSearchQuery = (market: Pick<Market, 'currencyCode'>, request: ListingRequest) => {
+  assertListingPage(request.page)
+
+  const take = Math.min(Math.max(Math.floor(request.perPage) || 1, 1), MAX_TAKE)
+  const scope = listingScopeFilters(request.scope)
+  const filters = request.filters && Object.keys(request.filters).length
+    ? Object.keys(scope).length ? { $and: [scope, request.filters] } : request.filters
+    : scope
+  const order = listingOrder(request.sort, market.currencyCode)
+
+  return {
+    entity: 'product',
+    filters: { ...filters, ...request.term && { q: request.term } },
+    pagination: { skip: (request.page - 1) * take, take, ...order && { order } },
+    search_options: { count: 'exact' as const }
+  }
+}
+
+/** A query of the search route, like `listingSearchQuery`'s */
+export type SearchQuery = Record<string, unknown>
+
+/** A query's answer: the ids of the products in order, the facets it asked for and the total */
+export interface SearchResult {
+  hits: { id: string }[]
+  facets?: Record<string, { type: string, values?: { value: string, count: number }[], min?: number, max?: number }>
+  /** `count` is `null` for a query sent with `count: 'none'` */
+  metadata: { skip: number, take: number, count: number | null }
+}
+
+/** Sends queries to the search route in one request, 20 at most, and gives their results in the same order */
+export const searchProducts = async (client: CatalogClient, queries: SearchQuery[], { signal }: CatalogRequestOptions = {}) => {
+  const { results } = await client.client.fetch<{ results: SearchResult[] }>('/store/search', {
+    method: 'POST',
+    body: { queries },
+    signal
+  })
+
+  return results
+}
+
+/**
+ * A page of a listing in a market: one search request for the products and the count, then one product request for
+ * the cards of the hits, none when there are no hits. See `ListingRequest` for where the filters go.
+ * A page the listing doesn't have is a `ListingPageNotFoundError`: without any request when no listing can have it,
+ * like one past `MAX_LISTING_PAGE`, after the search when it is past the last page
+ */
+export const loadListing = async (client: CatalogClient, market: Market, request: ListingRequest, { signal }: CatalogRequestOptions = {}): Promise<Listing> => {
+  const query = listingSearchQuery(market, request)
+  const [result] = await searchProducts(client, [query], { signal })
+  const count = result?.metadata.count ?? 0
+  const pageCount = Math.max(1, Math.ceil(count / query.pagination.take))
+
+  assertListingPage(request.page, pageCount)
+
+  return {
+    products: await loadProductCards(client, market, { id: result?.hits.map(hit => hit.id) ?? [] }, { signal }),
+    count,
+    page: request.page,
+    pageCount
+  }
+}
+
+/**
+ * What `/collections/<handle>` and `/collections/<handle>/<type>` list, `undefined` when there is no such listing:
+ * - `handle` is a collection when one has it, else a category: a department, a type or a nested category
+ * - `type` must be one of the types, see `catalogSections`, other than `handle`: the products in both
+ */
+export const resolveListing = (catalog: Catalog | null | undefined, types: CatalogEntry[], handle: string, typeHandle?: string) => {
+  const entry = findCatalogEntry(catalog, handle)
+  const type = typeHandle ? types.find(type => type.handle === typeHandle) : undefined
+
+  if (!entry || (typeHandle && (!type || type.id === entry.id))) return
+
+  const scope: ListingScope = entry.kind === 'collection'
+    ? { collectionId: entry.id, ...type && { categoryIds: [type.id] } }
+    : { categoryIds: type ? [entry.id, type.id] : [entry.id] }
+
+  return { entry, type, scope }
+}

@@ -339,8 +339,9 @@
   "sort": {
     "label": "Ordenar por",
     "sortedBy": "Ordenado por: {sort}",
+    "description": "Elige el orden de los productos.",
+    "close": "Cerrar la ordenación",
     "featured": "Destacados",
-    "bestSelling": "Más vendidos",
     "relevance": "Relevancia",
     "titleAscending": "Alfabéticamente, A–Z",
     "titleDescending": "Alfabéticamente, Z–A",
