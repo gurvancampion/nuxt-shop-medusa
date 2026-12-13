@@ -40,6 +40,9 @@
     "error": "Ihr Warenkorb konnte nicht aktualisiert werden.",
     "continue": "Weiter einkaufen",
     "total": "Gesamt",
+    "shipping": "Versand",
+    "tax": "Steuern",
+    "credit": "Guthaben",
     "taxes": "Steuern und Versand werden an der Kasse berechnet.",
     "view": "Warenkorb ansehen",
     "discount": {
@@ -57,6 +60,17 @@
       "label": "Bestellnotiz",
       "placeholder": "Fügen Sie Ihrer Bestellung eine Notiz hinzu",
       "save": "Notiz speichern"
+    },
+    "errors": {
+      "stock": "Für diese Menge ist nicht genug auf Lager.",
+      "left": "Nur noch {count} auf Lager. | Nur noch {count} auf Lager.",
+      "soldOut": "Dieser Artikel ist ausverkauft.",
+      "unavailable": "Dieser Artikel wird in Ihrem Land nicht verkauft."
+    },
+    "notices": {
+      "load": "Ihr Warenkorb konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
+      "move": "Ihr Warenkorb konnte nicht in dieses Land übernommen werden. Seine Preise sind noch in der bisherigen Währung.",
+      "removed": "{items} wird in diesem Land nicht verkauft und wurde aus Ihrem Warenkorb entfernt. | {items} werden in diesem Land nicht verkauft und wurden aus Ihrem Warenkorb entfernt."
     }
   },
   "search": {

@@ -1,9 +1,12 @@
 <script setup lang="ts">
+// Rendered for each visitor, with their cart, and never cached, see `routeRules`
 definePageMeta({
   cart: true
 })
 
-const lines = useCart(state => state.data.lines.nodes)
+const cart = useCart()
+
+const lines = computed(() => cart.lines.value)
 
 usePageSeo({
   title: () => $t('cart.title'),
@@ -26,19 +29,12 @@ usePageSeo({
       <CartLines size="lg" />
 
       <UCard
-        v-if="lines.length"
+        v-if="lines.length && cart.cart.value"
         as="aside"
         :ui="{ body: 'flex flex-col gap-7 p-7 sm:p-7' }"
         class="lg:sticky lg:top-[calc(var(--ui-header-height)+--spacing(6))]"
       >
-        <CartDiscounts size="lg" />
-
-        <CartNote />
-
-        <CartSummary
-          size="lg"
-          class="pt-6 border-t border-default"
-        />
+        <CartSummary size="lg" />
       </UCard>
     </div>
   </UContainer>

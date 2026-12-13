@@ -2,7 +2,7 @@
 import * as z from 'zod'
 
 const props = withDefaults(defineProps<{
-  product: Pick<ProductDetail, 'title'>
+  product: Pick<ProductDetail, 'title' | 'handle' | 'thumbnail' | 'images'>
   /**
    * The URL each option value leads to, on the product page, see `ProductOptionGroup`. The choose options modal has none
    */
@@ -17,8 +17,8 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   /**
-   * The shopper adds the chosen variant to the cart. Nothing listens yet: the button is in place, with its label and
-   * state, for the cart to handle it
+   * The chosen variant is on its way to the cart, which shows it in the drawer at once. For the options modal, which
+   * closes then
    */
   add: [variantId: string, quantity: number]
 }>()
@@ -106,9 +106,43 @@ if (!props.compact) {
   })
 }
 
-const submit = () => {
-  if (variant.value && addable.value) emit('add', variant.value.id, quantity.value)
+const cart = useCart()
+const drawer = useCartDrawer()
+
+// The failure of the last add, like asking for more than the stock: the drawer shows it on the line, and an agent reads it
+const adding = ref(false)
+
+/**
+ * Adds the chosen variant with the quantity, opening the drawer at once with its line. Resolves once the cart has
+ * answered. `quiet` leaves the drawer closed, for an agent whose panel already shows what it does
+ */
+const add = async ({ quiet = false } = {}): Promise<CartResult | undefined> => {
+  const chosen = variant.value
+
+  if (!chosen || !addable.value) return
+
+  const image = props.product.images.find(image => image.id === chosen.images[0])?.url ?? props.product.thumbnail
+
+  if (!quiet) drawer.value = true
+
+  emit('add', chosen.id, quantity.value)
+
+  adding.value = true
+
+  try {
+    return await cart.add(chosen.id, quantity.value, {
+      handle: props.product.handle,
+      title: props.product.title,
+      variantTitle: chosen.title,
+      thumbnail: image,
+      unitPrice: chosen.price
+    })
+  } finally {
+    adding.value = false
+  }
 }
+
+const submit = () => add()
 
 const { locale } = useI18n()
 const route = useRoute()
@@ -154,6 +188,33 @@ useAgentTool(defineAgentTool({
     await until(settled)
 
     return describe()
+  }
+})
+
+// Adds like the button does, so the drawer opens on the new line, unless the assistant's panel already shows what the
+// agent did
+useAgentTool(defineAgentTool({
+  name: 'add_to_cart',
+  description: 'Add the product on screen to the cart, with the options selected on the page. Use when the user wants to buy it, after choosing its options with select_options.',
+  input: z.object({
+    quantity: z.number().int().min(1).max(10).optional().describe('How many to add, 1 by default.')
+  })
+}), {
+  enabled: () => addable.value && !covered.value,
+  async execute({ quantity: count = 1 }) {
+    if (count > maxQuantity.value) throw new Error(`The quantity must be a whole number from 1 to ${maxQuantity.value}.`)
+
+    quantity.value = count
+
+    await nextTick()
+
+    const added = summary.value
+    const result = await add({ quiet: assistant.open.value })
+
+    if (!result) throw new Error(`${describe().reason ?? 'This choice'} can't be added to the cart.`)
+    if (!result.ok) throw new Error(result.message)
+
+    return `Added ${added} to the cart. The cart now holds ${cart.count.value} items.`
   }
 })
 </script>
@@ -279,6 +340,7 @@ useAgentTool(defineAgentTool({
             name="add-to-cart"
             size="xl"
             block
+            :loading="adding"
             :disabled="!addable"
             :label="label"
             class="min-w-0 flex-1 px-2"

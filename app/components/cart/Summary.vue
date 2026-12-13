@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { VNode } from 'vue'
 
-import { formatMoney } from '@shopify/hydrogen'
+import { cartSummary } from '#shared/cart'
 
 const props = withDefaults(defineProps<{
   /** `md` for the drawer, `lg` for the cart page */
@@ -15,29 +15,29 @@ defineSlots<{
   default?: () => VNode[]
 }>()
 
-const cost = useCart(state => state.data.cost)
-const checkoutUrl = useCart(state => state.data.checkoutUrl)
-const pending = useCart(state => state.pending.cost === true || state.revalidating)
-const discountAllocations = useCart(state => state.data.discountAllocations)
-
+const cart = useCart()
 const { locale } = useI18n()
 
-const format = (amount: number, currencyCode: string) => formatMoney({ amount: String(amount), currencyCode }, { locale: locale.value }).toString()
+// Medusa's last totals: faded while a change is on its way
+const pending = computed(() => cart.pending.value)
+const summary = computed(() => cart.cart.value ? cartSummary(cart.cart.value) : undefined)
 
-// Shopify returns one allocation per discounted line, so the amounts add up to one row per code
-const discounts = computed(() => {
-  const totals = new Map<string, number>()
+const format = (amount: number) => summary.value ? formatMoney(amount, summary.value.currencyCode, locale.value) : ''
 
-  for (const allocation of discountAllocations.value ?? []) {
-    const label = ('code' in allocation && allocation.code) || ('title' in allocation && allocation.title) || ''
+// A promotion's row reads as an amount taken off
+const labels = computed(() => ({
+  subtotal: $t('cart.subtotal'),
+  discount: $t('cart.discount.title'),
+  shipping: $t('cart.shipping'),
+  tax: $t('cart.tax'),
+  credit: $t('cart.credit')
+}))
 
-    totals.set(label, (totals.get(label) ?? 0) + Number(allocation.discountedAmount.amount))
-  }
-
-  return [...totals].map(([label, amount]) => ({ label, amount }))
-})
-
-const savings = computed(() => discounts.value.reduce((sum, discount) => sum + discount.amount, 0))
+const rows = computed(() => (summary.value?.rows ?? []).map(row => ({
+  kind: row.kind,
+  label: labels.value[row.kind],
+  value: row.amount < 0 ? `−${format(-row.amount)}` : format(row.amount)
+})))
 
 const lg = computed(() => props.size === 'lg')
 </script>
@@ -50,35 +50,35 @@ const lg = computed(() => props.size === 'lg')
       :aria-busy="pending"
     >
       <div
+        v-for="row in rows"
+        :key="row.kind"
         class="flex justify-between gap-4"
-        :class="lg ? 'text-[15px]' : 'text-sm'"
+        :class="[lg ? 'text-[15px]' : 'text-sm', { 'text-success': row.kind === 'discount' }]"
       >
-        <dt class="text-muted">
-          {{ $t('cart.subtotal') }}
-        </dt>
-
-        <dd class="tabular-nums">
-          <ProductPrice :price="cost.subtotalAmount" />
-        </dd>
-      </div>
-
-      <div
-        v-for="discount in discounts"
-        :key="discount.label"
-        class="flex justify-between gap-4 text-success"
-        :class="lg ? 'text-[15px]' : 'text-sm'"
-      >
-        <dt class="flex items-center gap-1.5 min-w-0">
+        <dt
+          v-if="row.kind === 'discount'"
+          class="flex items-center gap-1.5 min-w-0"
+        >
           <UIcon
             name="i-lucide-tag"
             class="size-3.5 shrink-0"
           />
 
-          <span class="truncate">{{ discount.label ? $t('cart.discount.amount', { code: discount.label }) : $t('cart.discount.title') }}</span>
+          <span class="truncate">{{ row.label }}</span>
         </dt>
 
-        <dd class="tabular-nums font-medium">
-          {{ format(-discount.amount, cost.totalAmount.currencyCode) }}
+        <dt
+          v-else
+          class="text-muted"
+        >
+          {{ row.label }}
+        </dt>
+
+        <dd
+          class="tabular-nums"
+          :class="{ 'font-medium': row.kind === 'discount' }"
+        >
+          {{ row.value }}
         </dd>
       </div>
 
@@ -88,17 +88,8 @@ const lg = computed(() => props.size === 'lg')
       >
         <dt>{{ $t('cart.total') }}</dt>
 
-        <dd class="flex items-baseline gap-2 tabular-nums">
-          <s
-            v-if="savings > 0"
-            class="text-muted font-normal"
-            :class="lg ? 'text-[15px]' : 'text-sm'"
-          >
-            <span class="sr-only">{{ $t('cart.discount.before') }}</span>
-            {{ format(Number(cost.totalAmount.amount) + savings, cost.totalAmount.currencyCode) }}
-          </s>
-
-          <ProductPrice :price="cost.totalAmount" />
+        <dd class="tabular-nums">
+          {{ summary ? format(summary.total) : '' }}
         </dd>
       </div>
     </dl>
@@ -113,13 +104,13 @@ const lg = computed(() => props.size === 'lg')
     <div :class="{ 'grid grid-cols-2 gap-2': !!$slots.default }">
       <slot />
 
+      <!-- Leads to the storefront's checkout once it has its page -->
       <UButton
-        :to="checkoutUrl ?? undefined"
         :label="$t('cart.checkout')"
         size="xl"
         class="w-full"
         trailing-icon="i-lucide-arrow-right"
-        :disabled="pending || !checkoutUrl"
+        disabled
       />
     </div>
   </div>

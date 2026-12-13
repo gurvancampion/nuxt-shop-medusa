@@ -40,6 +40,9 @@
     "error": "Your cart could not be updated.",
     "continue": "Continue shopping",
     "total": "Total",
+    "shipping": "Shipping",
+    "tax": "Tax",
+    "credit": "Credit",
     "taxes": "Taxes and shipping are calculated at checkout.",
     "view": "View cart",
     "discount": {
@@ -57,6 +60,17 @@
       "label": "Order note",
       "placeholder": "Add a note to your order",
       "save": "Save note"
+    },
+    "errors": {
+      "stock": "There isn't enough stock for this quantity.",
+      "left": "Only {count} left in stock. | Only {count} left in stock.",
+      "soldOut": "This item is sold out.",
+      "unavailable": "This item isn't sold in your country."
+    },
+    "notices": {
+      "load": "Your cart couldn't be loaded. Please try again.",
+      "move": "Your cart couldn't be moved to this country. Its prices are still in the previous currency.",
+      "removed": "{items} isn't sold in this country and was removed from your cart. | {items} aren't sold in this country and were removed from your cart."
     }
   },
   "search": {

@@ -1,76 +1,50 @@
 <script setup lang="ts">
-import type { CartLine } from '~/utils/cart'
-
-import { attachQuantityInput } from '@shopify/hydrogen'
-
 const props = withDefaults(defineProps<{
-  line: CartLine
+  line: CartLineState
   /** `md` for the drawer, `lg` for the cart page */
   size?: 'md' | 'lg'
 }>(), {
   size: 'md'
 })
 
-const { formProps, register } = useCartForm()
-const pendingLines = useCart(state => state.pending.lines)
-const lineErrors = useCart(state => state.errors.lines)
+const cart = useCart()
 const localePath = useLocalePath()
 
-const merchandise = computed(() => props.line.merchandise)
-const to = computed(() => merchandise.value?.product.handle ? localePath(`/products/${merchandise.value.product.handle}`) : undefined)
-const defaultVariant = computed(() => merchandise.value?.title === 'Default Title')
+const to = computed(() => props.line.handle ? localePath(`/products/${props.line.handle}`) : undefined)
 
-const optimistic = computed(() => props.line.id.startsWith('optimistic:'))
-const pending = computed(() => pendingLines.value.has(props.line.id))
-const errors = computed(() => lineErrors.value.get(props.line.id)?.userErrors ?? [])
+// A line still being added has no id until Medusa answers: it can't be changed yet
+const optimistic = computed(() => !props.line.id)
+const pending = computed(() => props.line.pending)
+const error = computed(() => cart.lineError(props.line.variantId))
 
 const lg = computed(() => props.size === 'lg')
 
 const errorId = useId()
 
-const formRef = useTemplateRef('form')
-const quantityRef = useTemplateRef('quantity')
-
-let detachQuantityInput: (() => void) | undefined
-
-onMounted(() => {
-  if (formRef.value && quantityRef.value) detachQuantityInput = attachQuantityInput(quantityRef.value, formRef.value)
-})
-
-onBeforeUnmount(() => detachQuantityInput?.())
+const change = (quantity: number) => {
+  if (props.line.id) cart.setQuantity(props.line.id, quantity)
+}
 </script>
 
 <template>
-  <li class="border-b border-default">
-    <form
-      ref="form"
-      v-bind="formProps()"
+  <li
+    class="border-b border-default"
+    :aria-busy="pending || undefined"
+  >
+    <div
       class="relative grid grid-cols-[96px_minmax(0,1fr)]"
       :class="lg ? 'gap-6 py-6 md:grid-cols-[128px_minmax(0,1fr)]' : 'gap-4 py-5'"
     >
-      <button
-        v-bind="register('set')"
-        class="sr-only"
-        tabindex="-1"
-      />
-
-      <input
-        type="hidden"
-        v-bind="register('lineId', { value: line.id })"
-      >
-
       <NuxtLink
         :to="to"
-        :aria-label="`${$t('product.view')}: ${merchandise?.product.title}`"
+        :aria-label="`${$t('product.view')}: ${line.title}`"
         class="group block aspect-square overflow-hidden rounded-lg bg-elevated"
       >
-        <NuxtImg
-          v-if="merchandise?.image?.url"
-          provider="shopify"
-          :src="merchandise.image.url"
-          :alt="merchandise.image.altText ?? merchandise.product.title"
-          width="256"
-          height="256"
+        <ProductImage
+          v-if="line.thumbnail"
+          :src="line.thumbnail"
+          :alt="line.title"
+          sizes="96px md:128px"
           class="size-full object-cover transition-transform duration-600 ease-soft group-hover:scale-105"
         />
       </NuxtLink>
@@ -89,29 +63,30 @@ onBeforeUnmount(() => detachQuantityInput?.())
               class="block font-medium text-highlighted"
               :class="lg ? 'text-[17px]' : 'text-[15px]'"
             >
-              {{ merchandise?.product.title }}
+              {{ line.title }}
             </NuxtLink>
 
             <p
-              v-if="merchandise?.title && !defaultVariant"
+              v-if="line.variantTitle"
               class="text-muted"
               :class="lg ? 'mt-1 text-sm' : 'mt-0.75 text-[13px]'"
             >
-              {{ merchandise.title }}
+              {{ line.variantTitle }}
             </p>
 
+            <!-- The price of one, its price before a sale struck through -->
             <ProductPrice
-              v-if="lg && line.cost.amountPerQuantity"
-              :price="line.cost.amountPerQuantity"
-              :compare-at-price="line.cost.compareAtAmountPerQuantity"
+              v-if="lg && line.unitPrice"
+              :price="line.unitPrice"
               class="mt-0.5 text-sm text-muted tabular-nums"
             />
           </div>
 
-          <!-- `subtotalAmount` is the line before its own discounts, so it's struck through when one applies -->
+          <!-- The line's amount, struck through before the promotions that lowered it. It is Medusa's last answer, faded
+            while a change is on its way -->
           <ProductPrice
-            :price="line.cost.totalAmount"
-            :compare-at-price="line.cost.subtotalAmount"
+            v-if="line.amount"
+            :price="line.amount"
             class="h-fit font-medium tabular-nums whitespace-nowrap transition-opacity"
             :class="[lg ? 'text-[17px]' : 'text-[15px]', { 'opacity-50': pending }]"
           />
@@ -128,8 +103,6 @@ onBeforeUnmount(() => detachQuantityInput?.())
             :class="{ 'opacity-50': pending }"
           >
             <UButton
-              type="submit"
-              v-bind="register('decrease')"
               icon="i-lucide-minus"
               color="neutral"
               variant="ghost"
@@ -138,24 +111,26 @@ onBeforeUnmount(() => detachQuantityInput?.())
               :ui="{ leadingIcon: 'size-3.5' }"
               :aria-label="$t('cart.decrease')"
               :disabled="optimistic"
+              @click="change(line.quantity - 1)"
             />
 
+            <!-- Announced when the quantity changes. The steppers change it, the arrow keys too once it has focus -->
             <input
-              ref="quantity"
               data-vaul-no-drag
-              v-bind="register('quantity', { value: line.quantity, interactive: true })"
+              :value="line.quantity"
               readonly
-              class="text-center font-medium tabular-nums bg-transparent pointer-events-none focus:outline-none"
+              inputmode="numeric"
+              class="text-center font-medium tabular-nums bg-transparent focus:outline-none"
               :class="lg ? 'w-8 text-[15px]' : 'w-7 text-sm'"
               :aria-label="$t('product.quantity')"
-              :aria-invalid="errors.length > 0 || undefined"
-              :aria-describedby="errors.length ? errorId : undefined"
+              :aria-invalid="!!error || undefined"
+              :aria-describedby="error ? errorId : undefined"
               :disabled="optimistic"
+              @keydown.up.prevent="change(line.quantity + 1)"
+              @keydown.down.prevent="line.quantity > 1 && change(line.quantity - 1)"
             >
 
             <UButton
-              type="submit"
-              v-bind="register('increase')"
               icon="i-lucide-plus"
               color="neutral"
               variant="ghost"
@@ -164,13 +139,11 @@ onBeforeUnmount(() => detachQuantityInput?.())
               :ui="{ leadingIcon: 'size-3.5' }"
               :aria-label="$t('cart.increase')"
               :disabled="optimistic"
+              @click="change(line.quantity + 1)"
             />
           </div>
 
-          <!-- Still a submit button of the line's form, so removing works without JavaScript -->
           <UButton
-            type="submit"
-            v-bind="register('remove')"
             color="neutral"
             variant="soft"
             icon="i-lucide-trash-2"
@@ -178,23 +151,19 @@ onBeforeUnmount(() => detachQuantityInput?.())
             :aria-label="$t('cart.remove')"
             class="text-muted hover:text-highlighted rounded-full"
             :disabled="optimistic"
+            @click="change(0)"
           />
         </div>
 
-        <div
-          v-if="errors.length"
+        <p
+          v-if="error"
           :id="errorId"
           role="alert"
           class="text-sm text-error"
         >
-          <p
-            v-for="error in errors"
-            :key="error.message"
-          >
-            {{ error.message }}
-          </p>
-        </div>
+          {{ error }}
+        </p>
       </div>
-    </form>
+    </div>
   </li>
 </template>

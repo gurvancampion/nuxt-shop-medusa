@@ -1,10 +1,14 @@
 <script setup lang="ts">
+// The header's cart button, with the count of items, and the cart drawer it opens. On a cached page the count shows
+// once the browser has read the cart, see `app/plugins/cart.ts`
 const open = useCartDrawer()
 const localePath = useLocalePath()
 const route = useRoute()
+const cart = useCart()
 
-const totalQuantity = useCart(state => state.data.totalQuantity)
-const hasLines = useCart(state => state.data.lines.nodes.length > 0)
+const totalQuantity = computed(() => cart.count.value)
+// The totals are Medusa's: a first add shows its line at once and the summary once the cart exists
+const hasLines = computed(() => cart.lines.value.length > 0 && !!cart.cart.value)
 
 const openDrawer = (event: MouseEvent) => {
   if (route.meta.cart) return
@@ -16,12 +20,6 @@ const openDrawer = (event: MouseEvent) => {
 
 const focus = useDrawerFocus(open)
 const drawer = useLazyDrawer(open)
-
-onMounted(() => window.Shopify?.actions?.openCart?.configure({
-  handler: async () => {
-    open.value = true
-  }
-}))
 
 // Every navigation closes the drawer, also a link to the current URL or one that only changes the query, which
 // leave the path as it was and would otherwise keep the drawer open
@@ -104,9 +102,7 @@ onScopeDispose(useRouter().afterEach(() => {
       v-if="hasLines"
       #footer
     >
-      <LazyCartDiscounts />
-
-      <LazyCartSummary class="mt-5">
+      <LazyCartSummary>
         <UButton
           :to="localePath('/cart')"
           color="neutral"

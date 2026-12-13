@@ -7,25 +7,35 @@ const props = withDefaults(defineProps<{
 })
 
 const localePath = useLocalePath()
+const cart = useCart()
 
-const cartState = useCart(state => state)
-const lines = useCart(state => state.data.lines.nodes)
-const loading = useCart(state => state.loading)
-const errors = useCart(state => state.errors)
+const lines = computed(() => cart.lines.value)
+// Not read yet: a cached page reads the cart once hydrated
+const loading = computed(() => !cart.ready.value)
 
-const orphanedLineErrors = computed(() => [...errors.value.lines]
-  .filter(([id]) => !lines.value.some(line => line.id === id))
-  .flatMap(([, group]) => group.userErrors))
+// A notice about the whole cart, like a cart that couldn't be loaded, and failures on lines the cart doesn't show, like
+// a product that couldn't be added
+const alert = computed(() => {
+  const notice = cart.notice.value?.message
+  const orphans = cart.orphanErrors.value
 
-const messages = computed(() => [
-  ...errors.value.network,
-  ...errors.value.cart.userErrors,
-  ...orphanedLineErrors.value
-].map(error => error.message))
+  if (orphans.length) return { title: $t('cart.error'), description: [notice, ...orphans].filter(Boolean).join(' ') }
 
+  return notice ? { title: notice, description: undefined } : undefined
+})
+
+// Closed until a new message comes
 const dismissedAt = ref(0)
+const changedAt = ref(0)
 
-const showErrors = computed(() => messages.value.length > 0 && errors.value.lastUpdatedAt > dismissedAt.value)
+watch(() => cart.orphanErrors.value.join('\n'), () => changedAt.value = Date.now())
+
+const showErrors = computed(() => !!alert.value && Math.max(changedAt.value, cart.notice.value?.at ?? 0) > dismissedAt.value)
+
+const dismiss = () => {
+  dismissedAt.value = Date.now()
+  cart.dismissNotice()
+}
 
 const lg = computed(() => props.size === 'lg')
 </script>
@@ -34,14 +44,15 @@ const lg = computed(() => props.size === 'lg')
   <div class="flex flex-col">
     <UAlert
       v-if="showErrors"
+      role="alert"
       color="error"
       variant="subtle"
       icon="i-lucide-circle-alert"
-      :title="$t('cart.error')"
-      :description="messages.join(' ')"
+      :title="alert?.title"
+      :description="alert?.description"
       close
       :class="lg ? 'mb-6' : 'mx-6 mt-5 w-auto'"
-      @update:open="dismissedAt = errors.lastUpdatedAt"
+      @update:open="dismiss"
     />
 
     <ul
@@ -70,7 +81,7 @@ const lg = computed(() => props.size === 'lg')
 
       <CartLineItem
         v-for="line in lines"
-        :key="line.id"
+        :key="line.id ?? `adding:${line.variantId}`"
         :line="line"
         :size="size"
       />
@@ -93,7 +104,5 @@ const lg = computed(() => props.size === 'lg')
         description: 'text-toned'
       }"
     />
-
-    <ShopifyCartView :cart="cartState" />
   </div>
 </template>
