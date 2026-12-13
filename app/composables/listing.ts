@@ -50,24 +50,27 @@ export const useListing = async (options: {
     const dataSearch = search.value
     const { sort, page, term } = parseListingParams(dataSearch, options.sorts)
 
-    // Past the last page of any listing, which the backend would refuse
-    if (page > MAX_LISTING_PAGE) throw pastLastPage()
+    try {
+      if (!hasBackend(nuxtApp)) {
+        assertListingPage(page, 1)
 
-    const listing: Listing = hasBackend(nuxtApp)
-      ? await withTimeout(signal => loadListing(nuxtApp.$catalog, market.value, {
-          scope: toValue(options.scope),
-          term: options.search ? term : undefined,
-          sort,
-          page,
-          perPage: store.collection.perPage
-        }, { signal }), CATALOG_TIMEOUT)
-      : { products: [], count: 0, page, pageCount: 1 }
+        return { dataSearch, listing: { products: [], count: 0, page, pageCount: 1 } satisfies Listing }
+      }
 
-    // An error rather than data, so the server's render and a navigation in the browser both end on the 404, also
-    // when the listing has fewer pages than when its link was made
-    if (listing.page > listing.pageCount) throw pastLastPage()
+      const listing = await withTimeout(signal => loadListing(nuxtApp.$catalog, market.value, {
+        scope: toValue(options.scope),
+        term: options.search ? term : undefined,
+        sort,
+        page,
+        perPage: store.collection.perPage
+      }, { signal }), CATALOG_TIMEOUT)
 
-    return { dataSearch, listing }
+      return { dataSearch, listing }
+    } catch (error) {
+      // An error rather than data, so the server's render and a navigation in the browser both end on the 404, also
+      // when the listing has fewer pages than when its link was made
+      throw error instanceof ListingPageNotFoundError ? pastLastPage() : error
+    }
   })
 
   const { data, error, status } = asyncData

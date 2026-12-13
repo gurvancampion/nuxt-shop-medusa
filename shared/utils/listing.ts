@@ -50,7 +50,8 @@ export interface ListingParams {
   sort: ListingSort
   /**
    * From 1. Missing, not written in digits only, or below 1 reads as the first page. Past `MAX_LISTING_PAGE` reads as
-   * `Infinity`, past the last page of any listing: no request can ask for it, see `MAX_LISTING_PAGE`
+   * `Infinity`, past the last page of any listing, which `loadListing` answers without a request, see
+   * `ListingPageNotFoundError`
    */
   page: number
   /** The search term, trimmed. Missing when empty */
@@ -133,9 +134,12 @@ export interface ListingRequest {
   /** Free text, matched against every searchable field of the index */
   term?: string
   sort: ListingSort
-  /** From 1 to `MAX_LISTING_PAGE`, past which the search route refuses the query */
+  /**
+   * From 1. Any other page, like one past `MAX_LISTING_PAGE` (the search route would refuse it), `NaN`, 0 or 2.5, is a
+   * `ListingPageNotFoundError`, before any request
+   */
   page: number
-  /** Products per page, 100 at most: the search route returns no more for one query */
+  /** Products per page, from 1 to 100: the search route returns no more for one query */
   perPage: number
 }
 
@@ -186,11 +190,32 @@ export const listingScopeFilters = (scope: ListingScope = {}): SearchFilters => 
 }
 
 /**
+ * A page a listing doesn't have: past its last page, or no page at all, like one past `MAX_LISTING_PAGE`, `NaN`, 0 or
+ * 2.5. A page or a server route answers it with a 404
+ */
+export class ListingPageNotFoundError extends Error {
+  constructor(readonly page: number) {
+    super(`The listing has no page ${page}`)
+    this.name = 'ListingPageNotFoundError'
+  }
+}
+
+/**
+ * Throws a `ListingPageNotFoundError` unless `page` is one of a listing's pages: from 1 to `pageCount`, and never past
+ * `MAX_LISTING_PAGE`. The one rule for a page past the last, before the request and after it
+ */
+export const assertListingPage = (page: number, pageCount = MAX_LISTING_PAGE) => {
+  if (!Number.isInteger(page) || page < 1 || page > Math.min(pageCount, MAX_LISTING_PAGE)) throw new ListingPageNotFoundError(page)
+}
+
+/**
  * The search route's query for a page of a listing: the products and the exact count. A query of a batched request,
  * where the filters add the queries of their counts, see `searchProducts`
  */
 export const listingSearchQuery = (market: Pick<Market, 'currencyCode'>, request: ListingRequest) => {
-  const take = Math.min(Math.max(request.perPage, 1), MAX_TAKE)
+  assertListingPage(request.page)
+
+  const take = Math.min(Math.max(Math.floor(request.perPage) || 1, 1), MAX_TAKE)
   const scope = listingScopeFilters(request.scope)
   const filters = request.filters && Object.keys(request.filters).length
     ? Object.keys(scope).length ? { $and: [scope, request.filters] } : request.filters
@@ -229,18 +254,23 @@ export const searchProducts = async (client: CatalogClient, queries: SearchQuery
 
 /**
  * A page of a listing in a market: one search request for the products and the count, then one product request for
- * the cards of the hits, none when there are no hits. See `ListingRequest` for where the filters go
+ * the cards of the hits, none when there are no hits. See `ListingRequest` for where the filters go.
+ * A page the listing doesn't have is a `ListingPageNotFoundError`: without any request when no listing can have it,
+ * like one past `MAX_LISTING_PAGE`, after the search when it is past the last page
  */
 export const loadListing = async (client: CatalogClient, market: Market, request: ListingRequest, { signal }: CatalogRequestOptions = {}): Promise<Listing> => {
   const query = listingSearchQuery(market, request)
   const [result] = await searchProducts(client, [query], { signal })
   const count = result?.metadata.count ?? 0
+  const pageCount = Math.max(1, Math.ceil(count / query.pagination.take))
+
+  assertListingPage(request.page, pageCount)
 
   return {
     products: await loadProductCards(client, market, { id: result?.hits.map(hit => hit.id) ?? [] }, { signal }),
     count,
     page: request.page,
-    pageCount: Math.max(1, Math.ceil(count / query.pagination.take))
+    pageCount
   }
 }
 
