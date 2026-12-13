@@ -1,34 +1,38 @@
 <script setup lang="ts">
 import type { FormSubmitEvent } from '@nuxt/ui'
-import type { CustomerFieldsFragment } from '#shopify/customer-account'
+import type { HttpTypes } from '@medusajs/types'
 
-import type * as z from 'zod'
+import * as z from 'zod'
 
 const props = defineProps<{
-  customer: CustomerFieldsFragment
-}>()
-
-const emit = defineEmits<{
-  updated: []
+  customer: HttpTypes.StoreCustomer
 }>()
 
 const { updateProfile, loading } = useAccount()
+const { language } = useLocalization()
+const { t } = useI18n()
 
-const schema = customerUpdateInputSchema
+// An empty name is removed, and the greeting falls back to a general welcome
+const name = z.string().trim().max(ADDRESS_MAX_LENGTH, { error: () => t('account.addresses.fields.tooLong') }).optional().transform(value => value || null)
+
+const schema = z.object({
+  first_name: name,
+  last_name: name
+})
 
 type Schema = z.output<typeof schema>
 
 const editing = ref(false)
 const saved = ref(false)
 
-const state = reactive<Partial<Schema>>({
-  firstName: undefined,
-  lastName: undefined
+const state = reactive<Partial<z.input<typeof schema>>>({
+  first_name: undefined,
+  last_name: undefined
 })
 
 const reset = () => {
-  state.firstName = props.customer.firstName ?? undefined
-  state.lastName = props.customer.lastName ?? undefined
+  state.first_name = props.customer.first_name ?? undefined
+  state.last_name = props.customer.last_name ?? undefined
 }
 
 /**
@@ -43,22 +47,24 @@ const editProfile = () => {
   editing.value = true
 }
 
+const defaultAddress = computed(() => props.customer.addresses?.find(address => address.is_default_shipping))
+
 const fields = computed(() => [
   {
-    label: $t('account.profile.name'),
-    value: [props.customer.firstName, props.customer.lastName].filter(Boolean).join(' ')
+    label: t('account.profile.name'),
+    value: addressName(props.customer)
   },
   {
-    label: $t('account.profile.email'),
-    value: props.customer.emailAddress?.emailAddress
+    label: t('account.profile.email'),
+    value: props.customer.email
   },
   {
-    label: $t('account.profile.phone'),
-    value: props.customer.phoneNumber?.phoneNumber
+    label: t('account.profile.phone'),
+    value: props.customer.phone
   },
   {
-    label: $t('account.profile.address'),
-    value: props.customer.defaultAddress?.formatted.join(', ')
+    label: t('account.profile.address'),
+    value: defaultAddress.value && addressLines(defaultAddress.value, language.value).join(', ')
   }
 ])
 
@@ -74,8 +80,6 @@ const saveProfile = async ({ data }: FormSubmitEvent<Schema>) => {
 
   editing.value = false
   saved.value = true
-
-  emit('updated')
 }
 
 watch(() => props.customer, reset, { immediate: true })
@@ -110,21 +114,23 @@ watch(() => props.customer, reset, { immediate: true })
       <div class="grid gap-x-4 gap-y-5 md:grid-cols-2">
         <UFormField
           :label="$t('account.profile.firstName')"
-          name="firstName"
+          name="first_name"
         >
           <UInput
-            v-model="state.firstName"
+            v-model="state.first_name"
             autocomplete="given-name"
+            class="w-full"
           />
         </UFormField>
 
         <UFormField
           :label="$t('account.profile.lastName')"
-          name="lastName"
+          name="last_name"
         >
           <UInput
-            v-model="state.lastName"
+            v-model="state.last_name"
             autocomplete="family-name"
+            class="w-full"
           />
         </UFormField>
       </div>
@@ -181,7 +187,7 @@ watch(() => props.customer, reset, { immediate: true })
     </template>
 
     <p class="mt-6 text-[13px]/[1.6] text-muted">
-      {{ $t('account.profile.managedByShopify') }}
+      {{ $t('account.profile.emailFixed') }}
     </p>
   </section>
 </template>

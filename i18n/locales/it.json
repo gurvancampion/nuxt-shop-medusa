@@ -101,7 +101,7 @@
       "firstName": "Nome",
       "lastName": "Cognome",
       "save": "Salva modifiche",
-      "managedByShopify": "Il tuo indirizzo e-mail e il tuo numero di telefono sono gestiti da Shopify e non possono essere modificati qui.",
+      "emailFixed": "Il tuo indirizzo e-mail e il tuo numero di telefono non possono essere modificati qui.",
       "toast": {
         "updated": "Il tuo profilo è stato aggiornato.",
         "error": "Impossibile aggiornare il tuo profilo."
@@ -115,14 +115,16 @@
       "viewLabel": "Vedi ordine {name}",
       "items": "{count} articolo | {count} articoli",
       "status": {
-        "PAID": "Pagato",
-        "PENDING": "In attesa",
-        "AUTHORIZED": "Autorizzato",
-        "PARTIALLY_PAID": "Parzialmente pagato",
-        "PARTIALLY_REFUNDED": "Parzialmente rimborsato",
-        "REFUNDED": "Rimborsato",
-        "VOIDED": "Annullato",
-        "EXPIRED": "Scaduto"
+        "not_paid": "Non pagato",
+        "awaiting": "Pagamento in attesa",
+        "authorized": "Autorizzato",
+        "partially_authorized": "Parzialmente autorizzato",
+        "captured": "Pagato",
+        "partially_captured": "Parzialmente pagato",
+        "partially_refunded": "Parzialmente rimborsato",
+        "refunded": "Rimborsato",
+        "canceled": "Pagamento annullato",
+        "requires_action": "Azione richiesta"
       },
       "notFound": "Impossibile trovare questo ordine.",
       "detail": {
@@ -131,26 +133,25 @@
         "items": "Articoli",
         "summary": "Riepilogo",
         "subtotal": "Subtotale",
+        "discount": "Sconti",
         "shipping": "Spedizione",
         "tax": "Imposte",
+        "credit": "Rimborsi e accrediti",
         "total": "Totale",
         "quantity": "Quantità: {count}",
         "shippingAddress": "Indirizzo di spedizione",
         "billingAddress": "Indirizzo di fatturazione",
-        "manage": "Gestisci ordine"
+        "shippingMethod": "Metodo di spedizione"
       },
       "fulfillment": {
-        "FULFILLED": "Spedito",
-        "IN_PROGRESS": "In corso",
-        "ON_HOLD": "In sospeso",
-        "OPEN": "Aperto",
-        "PARTIALLY_FULFILLED": "Parzialmente spedito",
-        "PENDING_FULFILLMENT": "Spedizione in attesa",
-        "READY_FOR_DELIVERY": "Pronto per la consegna",
-        "READY_FOR_PICKUP": "Pronto per il ritiro",
-        "RESTOCKED": "Riportato in magazzino",
-        "SCHEDULED": "Programmato",
-        "UNFULFILLED": "Non spedito"
+        "not_fulfilled": "Non spedito",
+        "partially_fulfilled": "Parzialmente preparato",
+        "fulfilled": "Preparato",
+        "partially_shipped": "Parzialmente spedito",
+        "shipped": "Spedito",
+        "partially_delivered": "Parzialmente consegnato",
+        "delivered": "Consegnato",
+        "canceled": "Spedizione annullata"
       },
       "back": "Torna agli ordini"
     },
@@ -173,11 +174,15 @@
       "deleteLabel": "Elimina {address}",
       "save": "Salva indirizzo",
       "default": "Predefinito",
+      "defaultShipping": "Predefinito per la spedizione",
+      "defaultBilling": "Predefinito per la fatturazione",
       "setDefault": "Imposta come predefinito",
+      "setDefaultLabel": "Imposta {address} come predefinito",
       "empty": "Non hai ancora salvato nessun indirizzo.",
       "confirm": {
         "title": "Eliminare questo indirizzo?",
-        "description": "L'operazione non può essere annullata."
+        "description": "L'operazione non può essere annullata.",
+        "defaultDescription": "È il tuo indirizzo predefinito. Il tuo account non ne avrà uno finché non ne imposti un altro. L'operazione non può essere annullata."
       },
       "fields": {
         "firstName": "Nome",
@@ -189,9 +194,12 @@
         "zip": "CAP",
         "country": "Paese",
         "zone": "Provincia / stato",
-        "zoneHint": "Codice, ad es. BE",
+        "zoneHint": "Codice, ad es. CA",
+        "zoneInvalid": "Inserisci il codice, ad es. CA",
+        "zoneCountry": "Questo codice è di un altro paese",
         "phone": "Telefono",
-        "required": "Obbligatorio"
+        "required": "Obbligatorio",
+        "tooLong": "Troppo lungo"
       },
       "toast": {
         "created": "Indirizzo aggiunto.",

@@ -1,25 +1,27 @@
 <script setup lang="ts">
-import type { OrderDetailsFieldsFragment, OrderFieldsFragment } from '#shopify/customer-account'
-
-import { formatMoney } from '@shopify/hydrogen'
+import type { HttpTypes } from '@medusajs/types'
 
 const props = defineProps<{
-  order: OrderFieldsFragment & Partial<Pick<OrderDetailsFieldsFragment, 'fulfillmentStatus'>>
+  order: HttpTypes.StoreOrder
 }>()
 
 const localePath = useLocalePath()
 const { locale } = useI18n()
 
-const to = computed(() => localePath(`/account/orders/${parseGid(props.order.id)}`))
+const to = computed(() => localePath(`/account/orders/${props.order.id}`))
 
-const items = computed(() => flattenConnection(props.order.lineItems))
+const name = computed(() => orderNumber(props.order))
+
+const items = computed(() => props.order.items ?? [])
+
+const count = computed(() => items.value.reduce((sum, item) => sum + item.quantity, 0))
 
 const date = computed(() => new Intl.DateTimeFormat(locale.value, {
   dateStyle: 'medium',
   timeZone: 'UTC'
-}).format(new Date(props.order.processedAt)))
+}).format(new Date(props.order.created_at)))
 
-const total = computed(() => formatMoney(props.order.totalPrice, { locale: locale.value }).toString())
+const total = computed(() => formatMoney(props.order.total, props.order.currency_code, locale.value))
 </script>
 
 <template>
@@ -32,9 +34,8 @@ const total = computed(() => formatMoney(props.order.totalPrice, { locale: local
       <UAvatar
         v-for="item in items.slice(0, 2)"
         :key="item.id"
-        provider="shopify"
-        :src="item.image?.url"
-        :alt="item.image?.altText ?? item.title ?? ''"
+        :src="item.thumbnail ?? undefined"
+        :alt="item.product_title ?? item.title"
         icon="i-lucide-image"
         width="128"
         height="128"
@@ -49,12 +50,12 @@ const total = computed(() => formatMoney(props.order.totalPrice, { locale: local
           :to="to"
           class="outline-none after:absolute after:inset-0"
         >
-          {{ order.name }}
+          {{ $t('account.orders.detail.title', { name }) }}
         </NuxtLink>
       </h3>
 
       <p class="mt-1 text-sm text-muted">
-        <time :datetime="order.processedAt">{{ date }}</time> &middot; {{ $t('account.orders.items', { count: items.length }) }}
+        <time :datetime="order.created_at">{{ date }}</time> &middot; {{ $t('account.orders.items', { count }) }}
       </p>
 
       <AccountOrderStatuses
@@ -74,7 +75,7 @@ const total = computed(() => formatMoney(props.order.totalPrice, { locale: local
         variant="soft"
         size="lg"
         :label="$t('account.orders.view')"
-        :aria-label="$t('account.orders.viewLabel', { name: order.name })"
+        :aria-label="$t('account.orders.viewLabel', { name })"
         trailing-icon="i-lucide-arrow-right"
         class="relative h-10 px-4"
       />

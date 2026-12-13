@@ -101,7 +101,7 @@
       "firstName": "Nombre",
       "lastName": "Apellidos",
       "save": "Guardar cambios",
-      "managedByShopify": "Tu correo electrónico y tu número de teléfono los gestiona Shopify y no se pueden cambiar aquí.",
+      "emailFixed": "Tu correo electrónico y tu número de teléfono no se pueden cambiar aquí.",
       "toast": {
         "updated": "Tu perfil se ha actualizado.",
         "error": "No se pudo actualizar tu perfil."
@@ -115,14 +115,16 @@
       "viewLabel": "Ver pedido {name}",
       "items": "{count} artículo | {count} artículos",
       "status": {
-        "PAID": "Pagado",
-        "PENDING": "Pendiente",
-        "AUTHORIZED": "Autorizado",
-        "PARTIALLY_PAID": "Pagado parcialmente",
-        "PARTIALLY_REFUNDED": "Reembolsado parcialmente",
-        "REFUNDED": "Reembolsado",
-        "VOIDED": "Anulado",
-        "EXPIRED": "Caducado"
+        "not_paid": "No pagado",
+        "awaiting": "Pago pendiente",
+        "authorized": "Autorizado",
+        "partially_authorized": "Autorizado parcialmente",
+        "captured": "Pagado",
+        "partially_captured": "Pagado parcialmente",
+        "partially_refunded": "Reembolsado parcialmente",
+        "refunded": "Reembolsado",
+        "canceled": "Pago cancelado",
+        "requires_action": "Acción necesaria"
       },
       "notFound": "No se ha encontrado este pedido.",
       "detail": {
@@ -131,26 +133,25 @@
         "items": "Artículos",
         "summary": "Resumen",
         "subtotal": "Subtotal",
+        "discount": "Descuentos",
         "shipping": "Envío",
         "tax": "Impuestos",
+        "credit": "Reembolsos y abonos",
         "total": "Total",
         "quantity": "Cantidad: {count}",
         "shippingAddress": "Dirección de envío",
         "billingAddress": "Dirección de facturación",
-        "manage": "Gestionar pedido"
+        "shippingMethod": "Método de envío"
       },
       "fulfillment": {
-        "FULFILLED": "Enviado",
-        "IN_PROGRESS": "En curso",
-        "ON_HOLD": "En espera",
-        "OPEN": "Abierto",
-        "PARTIALLY_FULFILLED": "Enviado parcialmente",
-        "PENDING_FULFILLMENT": "Pendiente de envío",
-        "READY_FOR_DELIVERY": "Listo para entrega",
-        "READY_FOR_PICKUP": "Listo para recoger",
-        "RESTOCKED": "Devuelto al stock",
-        "SCHEDULED": "Programado",
-        "UNFULFILLED": "Sin enviar"
+        "not_fulfilled": "Sin enviar",
+        "partially_fulfilled": "Preparado parcialmente",
+        "fulfilled": "Preparado",
+        "partially_shipped": "Enviado parcialmente",
+        "shipped": "Enviado",
+        "partially_delivered": "Entregado parcialmente",
+        "delivered": "Entregado",
+        "canceled": "Envío cancelado"
       },
       "back": "Volver a los pedidos"
     },
@@ -173,11 +174,15 @@
       "deleteLabel": "Eliminar {address}",
       "save": "Guardar dirección",
       "default": "Predeterminada",
+      "defaultShipping": "Predeterminada para envíos",
+      "defaultBilling": "Predeterminada para facturación",
       "setDefault": "Establecer como predeterminada",
+      "setDefaultLabel": "Establecer {address} como predeterminada",
       "empty": "Todavía no has guardado ninguna dirección.",
       "confirm": {
         "title": "¿Eliminar esta dirección?",
-        "description": "Esta acción no se puede deshacer."
+        "description": "Esta acción no se puede deshacer.",
+        "defaultDescription": "Es tu dirección predeterminada. Tu cuenta no tendrá ninguna hasta que establezcas otra. Esta acción no se puede deshacer."
       },
       "fields": {
         "firstName": "Nombre",
@@ -189,9 +194,12 @@
         "zip": "Código postal",
         "country": "País",
         "zone": "Provincia / estado",
-        "zoneHint": "Código, p. ej. BE",
+        "zoneHint": "Código, p. ej. CA",
+        "zoneInvalid": "Introduce el código, p. ej. CA",
+        "zoneCountry": "Este código es de otro país",
         "phone": "Teléfono",
-        "required": "Obligatorio"
+        "required": "Obligatorio",
+        "tooLong": "Demasiado largo"
       },
       "toast": {
         "created": "Dirección añadida.",
