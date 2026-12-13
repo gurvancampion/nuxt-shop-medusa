@@ -3,12 +3,15 @@ import type { NuxtError } from '#app'
 
 import { useLocale } from '@nuxt/ui/composables/useLocale'
 
+import { CartProvider } from '~/utils/cart'
+
 const props = defineProps<{
   error: NuxtError
 }>()
 
-const { store: { shopName } } = useAppConfig()
+const { shopify: { shopName } } = useAppConfig()
 const { t, localeProperties } = useI18n()
+const { params: localization } = useLocalization()
 const localePath = useLocalePath()
 
 const { dir } = useLocale()
@@ -27,6 +30,20 @@ const message = computed(() => {
   return message
 })
 
+// Errors never block on this, a failing request only hides the section
+const { data: bestsellers } = useStorefrontData(localizedKey('error', 'bestsellers'), `#graphql
+  query FetchErrorBestsellers($language: LanguageCode, $country: CountryCode)
+  @inContext(language: $language, country: $country) {
+    products(first: 4, sortKey: BEST_SELLING) {
+      ...ProductConnectionFields
+    }
+  }
+`, {
+  variables: localization,
+  transform: data => flattenConnection(data?.products),
+  cache: 'long'
+})
+
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
@@ -38,13 +55,48 @@ useHead({
 
 <template>
   <UApp>
-    <NuxtLayout>
-      <UError
-        as="section"
-        :error="{ status, statusText: title, message }"
-        :redirect="localePath('/')"
-        :clear="{ size: 'xl', label: $t('error.home'), class: 'min-w-60' }"
-      />
-    </NuxtLayout>
+    <CartProvider>
+      <NuxtLayout>
+        <UError
+          as="section"
+          :error="{ status, statusText: title, message }"
+          :redirect="localePath('/')"
+          :clear="{ size: 'xl', label: $t('error.home'), class: 'min-w-60' }"
+        />
+
+        <UContainer
+          v-if="bestsellers?.length"
+          as="section"
+          aria-labelledby="error-bestsellers"
+          class="pb-28"
+        >
+          <div class="mb-8 flex items-end justify-between gap-6 border-t border-default pt-12">
+            <h2
+              id="error-bestsellers"
+              class="text-[32px]/[1.25] font-medium tracking-[-0.01em] text-highlighted"
+            >
+              {{ $t('home.products.bestsellers') }}
+            </h2>
+
+            <NuxtLink
+              :to="localePath('/collections/all')"
+              class="rounded-md text-sm font-medium whitespace-nowrap underline underline-offset-4"
+            >
+              {{ $t('error.viewAll') }}
+            </NuxtLink>
+          </div>
+
+          <div class="grid grid-cols-2 gap-6 lg:grid-cols-4">
+            <ProductCard
+              v-for="product in bestsellers"
+              :key="product.id"
+              :product="product"
+              :quick-add="false"
+              inline
+            />
+          </div>
+        </UContainer>
+      </NuxtLayout>
+    </CartProvider>
   </UApp>
 </template>

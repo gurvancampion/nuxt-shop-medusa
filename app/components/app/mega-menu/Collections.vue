@@ -1,20 +1,46 @@
 <script setup lang="ts">
-// The panel of the collection list. It only links to every product and the item's sub-items until the catalog is
-// ported to Medusa, see `legacy/`. Its data will load in a `prefetch` exported from this file, see
-// `app/utils/mega-menu.ts`
 const props = defineProps<{
   item: MenuItem
-  /** Every item of the main menu, to tell departments from types */
   menu: MenuItem[]
 }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const { params: localization } = useLocalization()
 
-const links = computed(() => [
-  { label: t('megaMenu.allProducts'), to: localePath('/collections/all') },
-  ...props.item.children.map(({ label, to }) => ({ label, to }))
-])
+const { data } = useStorefrontData(localizedKey('mega-menu', 'collections'), MEGA_MENU_COLLECTIONS_QUERY, {
+  variables: localization,
+  transform: data => data?.collections.nodes ?? [],
+  lazy: true,
+  getCachedData: keepCachedData,
+  cache: 'long'
+})
+
+// Departments already have their own menu item and hidden collections only merchandise the home page
+const types = useCollectionTypes(data, () => props.menu)
+
+// Collections with an image come first, so the tiles are not empty when a few of them have none
+const sorted = computed(() => sortByMenu(types.value, props.menu).sort((a, b) => Number(!!b.image) - Number(!!a.image)))
+
+const tiles = computed(() => sorted.value.slice(0, 6))
+
+const wide = computed(() => tiles.value.length % 3 !== 0 && tiles.value.length % 2 === 0)
+
+const links = computed(() => {
+  const base = [{ label: t('megaMenu.allProducts'), to: localePath('/collections/all') }]
+
+  // Sub-items shown as tiles are not repeated
+  if (props.item.children.length) {
+    return [...base, ...props.item.children
+      .filter(child => !tiles.value.some(collection => child.kind === 'collection' && collection.handle === child.handle))
+      .map(({ label, to }) => ({ label, to }))]
+  }
+
+  return [...base, ...sorted.value.slice(6).map(collection => ({
+    label: collection.title,
+    to: localePath(`/collections/${collection.handle}`)
+  }))]
+})
 </script>
 
 <template>
@@ -22,8 +48,26 @@ const links = computed(() => [
     :label="props.item.label"
     :links="links"
   >
-    <p class="text-[15px] text-muted">
-      {{ $t('placeholder.title') }}
-    </p>
+    <!-- The skeleton stays as an invisible sizer under the tiles, so the panel keeps its height whatever the count -->
+    <div class="grid *:[grid-area:1/1]">
+      <AppMegaMenuSkeleton :class="{ 'invisible *:*:animate-none': data }" />
+
+      <!-- 2 or 4 collections fill two columns with wide tiles as tall as the skeleton's -->
+      <ul
+        v-if="tiles.length"
+        class="@container grid content-start gap-x-8 gap-y-10"
+        :class="wide ? 'grid-cols-2' : 'grid-cols-3'"
+      >
+        <AppMegaMenuTile
+          v-for="collection in tiles"
+          :key="collection.id"
+          :to="localePath(`/collections/${collection.handle}`)"
+          :title="collection.title"
+          :image="collection.image"
+          :meta="$t('megaMenu.collection')"
+          :wide="wide"
+        />
+      </ul>
+    </div>
   </AppMegaMenuLayout>
 </template>
