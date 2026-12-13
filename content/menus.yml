@@ -1,11 +1,13 @@
 # The store's navigation. Edit this file to change the header, mobile and footer menus: `nuxt dev` shows the change
 # on the next page load, a production build reads the file when it builds. Its shape is checked when `nuxt dev` starts,
-# on each save and when the storefront builds, see `shared/menus.ts` and `modules/menus.ts`.
+# on each save and when the storefront builds, see `shared/menus.ts` and `modules/menus.ts`. No line may start with
+# `---`, not even a document marker on the first line: Nuxt Content stops reading the file there.
 #
 # Each item has:
 # - `label`: its text in each language, like `{ en: Men, fr: Homme }`. A market whose language is missing shows the
 #   label in the default market's language, so a label that reads the same everywhere is written once
-# - `to`: a path of the store without the market's prefix, like `/collections/men`, or an `https://` URL
+# - `to`: a path of the store without the market's prefix, like `/collections/men`, or an `https://` URL without a
+#   user name
 # - `children`: optional sub-items, with the same fields
 #
 # The path of a main menu item decides what its mega menu panel shows:

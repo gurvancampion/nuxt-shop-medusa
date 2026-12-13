@@ -13,16 +13,34 @@ const file = 'content/menus.yml'
 const emptyMenus = 'main-menu: []\nfooter: []\n'
 
 /**
- * What's wrong with the text of `content/menus.yml`, or `undefined` when it's valid: missing, not YAML, not the shape of
- * `shared/menus.ts`, or, with `languages`, a label in a language `i18n/locales` has no file for
+ * What's wrong with the text of `content/menus.yml`, or `undefined` when it's valid: missing, cut short for Nuxt Content
+ * by a `---` line, not YAML, not the shape of `shared/menus.ts`, or, with `languages`, a label in a language
+ * `i18n/locales` has no file for
  */
 const check = (text: string | undefined, languages?: string[]) => {
   if (text === undefined) return `\`${file}\` is missing. It defines the header and footer menus, see \`shared/menus.ts\`.`
 
+  // Nuxt Content reads a YAML file as front matter, `---\n<text>\n---`, which ends at the first line starting with `---`:
+  // it would store what comes before, nothing when it's the first line, where YAML allows a document marker
+  const marker = /^---/m.exec(text)
+
+  if (marker) {
+    const line = text.slice(0, marker.index).split('\n').length
+
+    return `\`${file}\` has a line starting with \`---\`, line ${line}. Nuxt Content stops reading the file there, remove it.`
+  }
+
   // The YAML parser Nuxt Content uses, through `remark-mdc`
   const document = parseDocument(text, { prettyErrors: true })
 
-  if (document.errors.length) return `\`${file}\` isn't valid YAML: ${document.errors[0]!.message}`
+  const [yamlError] = document.errors
+
+  // A line starting with `...` ends the YAML document, Nuxt Content would ignore what follows
+  if (yamlError?.code === 'MULTIPLE_DOCS') {
+    return `\`${file}\` has a line starting with \`...\`, line ${yamlError.linePos?.[0].line}. It ends the YAML document there, remove it.`
+  }
+
+  if (yamlError) return `\`${file}\` isn't valid YAML: ${yamlError.message}`
 
   let data: unknown
 

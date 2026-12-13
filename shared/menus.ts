@@ -6,17 +6,25 @@ import { z } from 'zod'
 
 const missing = (what: string) => (issue: { input: unknown }) => issue.input === undefined ? `Missing ${what}` : undefined
 
+// No whitespace, control character or backslash, in a path or a URL: browsers drop tabs and line breaks from URLs and
+// read a backslash as a slash, which could turn a link into one to another site
+const safe = String.raw`[^\s\p{Cc}\\]`
+
 // A path of the store with a single leading slash, like `/collections/men`, without the market's prefix, which links
-// add for the visitor's market. `//example.com` and `/\example.com` would leave the store, and browsers drop tabs and
-// line breaks from URLs, so a path has no whitespace or backslash
-const storePath = /^\/(?![/\\])[^\s\\]*$/
+// add for the visitor's market. `//example.com` and `/\example.com` would leave the store
+const storePath = new RegExp(String.raw`^/(?![/\\])${safe}*$`, 'u')
 
 // A link to another site. Only HTTPS: an `http://` link would send shoppers from the store to a page browsers mark as
-// not secure, and the store's own pages are linked by path
-const externalUrl = (value: string) => /^https:\/\/[^\s\\/]+(?:[/?#][^\s\\]*)?$/.test(value) && URL.canParse(value)
+// not secure, and the store's own pages are linked by path. No user name: `https://store.example@other.example` goes
+// to `other.example`
+const httpsUrl = new RegExp(String.raw`^https://[^\s\p{Cc}\\/?#@]+(?:[/?#]${safe}*)?$`, 'u')
+const externalUrl = (value: string) => httpsUrl.test(value) && URL.canParse(value)
 
 const to = z.string({ error: missing('`to`, a path like `/collections/men` or an `https://` URL') })
-  .refine(value => storePath.test(value) || externalUrl(value), 'Expected a path with a single leading slash, like `/collections/men`, or an `https://` URL')
+  .refine(
+    value => storePath.test(value) || externalUrl(value),
+    'Expected a path with a single leading slash, like `/collections/men`, or an `https://` URL without a user name, and no whitespace, control character or backslash'
+  )
 
 /**
  * The menus' schema. With `languages`, a label in any other language is an error, since no market would show it
