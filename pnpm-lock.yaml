@@ -227,6 +227,9 @@ importers:
       '@nuxtjs/sitemap':
         specifier: ^9.2.0
         version: 9.2.0(90a34ae52aa0cbc8e17f099a89abf0ee)
+      '@stripe/stripe-js':
+        specifier: ^10.5.0
+        version: 10.5.0
       ai:
         specifier: ^7.0.184
         version: 7.0.184(zod@4.6.7)
@@ -2445,6 +2448,10 @@ packages:
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@stripe/stripe-js@10.5.0':
+    resolution: {integrity: sha512-gqWxMPhiu7YcrQKFYbHsZr8m0Ws0kgp8Xtts55lzfCpfksnJVy/vVjF/o7H0RI3y5b9ldPi3aRrZWK4j8mpaag==}
+    engines: {node: '>=12.16'}
 
   '@stylistic/eslint-plugin@5.10.0':
     resolution: {integrity: sha512-nPK52ZHvot8Ju/0A4ucSX1dcPV2/1clx0kLcH5wDmrE4naKso7TUC/voUyU1O9OTKTrR6MYip6LP0ogEMQ9jPQ==}
@@ -8647,6 +8654,8 @@ snapshots:
   '@speed-highlight/core@1.2.24': {}
 
   '@standard-schema/spec@1.1.0': {}
+
+  '@stripe/stripe-js@10.5.0': {}
 
   '@stylistic/eslint-plugin@5.10.0(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))':
     dependencies:

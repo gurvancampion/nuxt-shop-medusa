@@ -1,0 +1,61 @@
+{
+  "query": "slowclick=1500",
+  "log": [
+    {
+      "t": 22,
+      "step": "product",
+      "detail": {
+        "title": "Oxford Shirt",
+        "variant": "XS / White",
+        "unitPrice": 59,
+        "currency": "usd",
+        "region": "reg_01M9Q73TEEE36RVX5JBZ15PGK3"
+      }
+    },
+    {
+      "t": 173,
+      "step": "stripe.elements (deferred, no client secret)",
+      "detail": {
+        "mode": "payment",
+        "amount": 5900,
+        "currency": "usd",
+        "captureMethod": "automatic"
+      }
+    },
+    {
+      "t": 978,
+      "step": "ece ready",
+      "detail": {
+        "availablePaymentMethods": {
+          "amazonPay": false,
+          "applePay": false,
+          "googlePay": false,
+          "klarna": false,
+          "link": true,
+          "paypal": false
+        }
+      }
+    },
+    {
+      "t": 3009,
+      "step": "click resolved in 0.1 ms, cart creation started",
+      "detail": {
+        "expressPaymentType": "link"
+      }
+    },
+    {
+      "t": 3077,
+      "step": "medusa POST /store/carts -> 200 (69 ms)",
+      "detail": {
+        "region_id": "reg_01M9Q73TEEE36RVX5JBZ15PGK3",
+        "items": [
+          {
+            "variant_id": "variant_01M9Q73TPHPZ6VRAXK6ZEG4XKV",
+            "quantity": 1
+          }
+        ]
+      }
+    }
+  ],
+  "console": []
+}

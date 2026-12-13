@@ -1,0 +1,269 @@
+{
+  "query": "offset=100",
+  "log": [
+    {
+      "t": 24,
+      "step": "product",
+      "detail": {
+        "title": "Oxford Shirt",
+        "variant": "XS / White",
+        "unitPrice": 59,
+        "currency": "usd",
+        "region": "reg_01M9Q73TEEE36RVX5JBZ15PGK3"
+      }
+    },
+    {
+      "t": 127,
+      "step": "stripe.elements (deferred, no client secret)",
+      "detail": {
+        "mode": "payment",
+        "amount": 5900,
+        "currency": "usd",
+        "captureMethod": "automatic"
+      }
+    },
+    {
+      "t": 944,
+      "step": "ece ready",
+      "detail": {
+        "availablePaymentMethods": {
+          "amazonPay": false,
+          "applePay": false,
+          "googlePay": false,
+          "klarna": false,
+          "link": true,
+          "paypal": false
+        }
+      }
+    },
+    {
+      "t": 1520,
+      "step": "click resolved in 0.1 ms, cart creation started",
+      "detail": {
+        "expressPaymentType": "link"
+      }
+    },
+    {
+      "t": 1584,
+      "step": "medusa POST /store/carts -> 200 (64 ms)",
+      "detail": {
+        "region_id": "reg_01M9Q73TEEE36RVX5JBZ15PGK3",
+        "items": [
+          {
+            "variant_id": "variant_01M9Q73TPHPZ6VRAXK6ZEG4XKV",
+            "quantity": 1
+          }
+        ]
+      }
+    },
+    {
+      "t": 8793,
+      "step": "shippingaddresschange",
+      "detail": {
+        "name": "",
+        "address": {
+          "city": "South San Francisco",
+          "state": "CA",
+          "postal_code": "94080",
+          "country": "US"
+        }
+      }
+    },
+    {
+      "t": 8794,
+      "step": "cart ready after 1 ms in the address handler"
+    },
+    {
+      "t": 8870,
+      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1 -> 200 (76 ms)",
+      "detail": {
+        "shipping_address": {
+          "country_code": "us",
+          "province": "CA",
+          "city": "South San Francisco",
+          "postal_code": "94080"
+        }
+      }
+    },
+    {
+      "t": 8897,
+      "step": "medusa GET /store/shipping-options -> 200 (26 ms)"
+    },
+    {
+      "t": 9013,
+      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1/shipping-methods -> 200 (116 ms)",
+      "detail": {
+        "option_id": "so_01M9Q73TGYASDG6DTQMPX9VAZN"
+      }
+    },
+    {
+      "t": 9378,
+      "step": "elements.update amount=7400"
+    },
+    {
+      "t": 9379,
+      "step": "shippingaddresschange resolved after 586 ms",
+      "detail": {
+        "shippingRates": [
+          {
+            "id": "so_01M9Q73TGYASDG6DTQMPX9VAZN",
+            "displayName": "Express Shipping",
+            "amount": 1500
+          },
+          {
+            "id": "so_01M9Q73TGYBAT6TAVC7H55F01P",
+            "displayName": "Standard Shipping",
+            "amount": 500
+          }
+        ],
+        "lineItems": [
+          {
+            "name": "Oxford Shirt (XS / White) x 1",
+            "amount": 5900
+          },
+          {
+            "name": "Shipping: Express Shipping",
+            "amount": 1500
+          }
+        ]
+      }
+    },
+    {
+      "t": 34562,
+      "step": "confirm",
+      "detail": {
+        "expressPaymentType": "link",
+        "billingDetails": {
+          "email": "spike23-1797149821@example.com",
+          "phone": "+12015550123",
+          "address": {
+            "postal_code": "94080"
+          }
+        },
+        "shippingAddress": {
+          "name": "Jenny Rosen",
+          "address": {
+            "line1": "354 Oyster Point Blvd",
+            "line2": null,
+            "city": "South San Francisco",
+            "state": "CA",
+            "postal_code": "94080",
+            "country": "US"
+          }
+        },
+        "shippingRate": {
+          "id": "so_01M9Q73TGYASDG6DTQMPX9VAZN",
+          "amount": 1500,
+          "displayName": "Express Shipping"
+        }
+      }
+    },
+    {
+      "t": 34568,
+      "step": "elements.submit after 6 ms"
+    },
+    {
+      "t": 34663,
+      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1 -> 200 (95 ms)",
+      "detail": {
+        "email": "spike23-1797149821@example.com",
+        "shipping_address": {
+          "first_name": "Jenny",
+          "last_name": "Rosen",
+          "address_1": "354 Oyster Point Blvd",
+          "address_2": null,
+          "city": "South San Francisco",
+          "province": "CA",
+          "postal_code": "94080",
+          "country_code": "us",
+          "phone": "+12015550123"
+        },
+        "billing_address": {
+          "first_name": "Jenny",
+          "last_name": "Rosen",
+          "address_1": "354 Oyster Point Blvd",
+          "address_2": null,
+          "city": "South San Francisco",
+          "province": "CA",
+          "postal_code": "94080",
+          "country_code": "us",
+          "phone": "+12015550123"
+        }
+      }
+    },
+    {
+      "t": 34663,
+      "step": "cart before the session: total=74 (7400 minor)",
+      "detail": {
+        "shipping_methods": [
+          {
+            "shipping_option_id": "so_01M9Q73TGYASDG6DTQMPX9VAZN",
+            "amount": 15,
+            "name": "Express Shipping",
+            "id": "casm_01M9Q8BRD7JWZ8ZHWTNG2X4BY6"
+          }
+        ]
+      }
+    },
+    {
+      "t": 34678,
+      "step": "medusa POST /store/payment-collections -> 200 (15 ms)",
+      "detail": {
+        "cart_id": "cart_01M9Q8BH6A5YN6VDTPA33MP0A1"
+      }
+    },
+    {
+      "t": 34983,
+      "step": "medusa POST /store/payment-collections/pay_col_01M9Q8CHHJDCM0BRS2C1FYQ7FW/payment-sessions -> 200 (305 ms)",
+      "detail": {
+        "provider_id": "pp_stripe_stripe"
+      }
+    },
+    {
+      "t": 34983,
+      "step": "payment intent created by Medusa",
+      "detail": {
+        "id": "pi_<redacted>",
+        "amount": 7400,
+        "currency": "usd",
+        "capture_method": "automatic",
+        "automatic_payment_methods": {
+          "enabled": true,
+          "allow_redirects": "always"
+        },
+        "payment_method_types": [
+          "card",
+          "link",
+          "paypal"
+        ],
+        "setup_future_usage": null,
+        "payment_method_configuration_details": {
+          "id": "pmc_<redacted>",
+          "parent": null
+        }
+      }
+    },
+    {
+      "t": 37291,
+      "step": "confirmPayment: succeeded after 2730 ms",
+      "detail": {
+        "capture_method": "automatic",
+        "amount": 7400,
+        "payment_method_types": [
+          "card",
+          "link",
+          "paypal"
+        ]
+      }
+    },
+    {
+      "t": 37686,
+      "step": "medusa POST /store/carts/cart_01M9Q8BH6A5YN6VDTPA33MP0A1/complete -> 200 (394 ms)"
+    },
+    {
+      "t": 37686,
+      "step": "ORDER 6 order_01M9Q8CM4PXJTDV5XT3E3MJWCM total=74 after 3125 ms"
+    }
+  ],
+  "console": []
+}

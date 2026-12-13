@@ -1,0 +1,21 @@
+
+## not confirmed (requires_payment_method)
+Stripe intent after confirm: requires_payment_method
+POST /store/carts/:id/complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9Q8RG2ACQ1Y9JW4FEV7AKBV was not authorized with the provider."}
+cart after: completed_at=null sessions=["pending"]
+
+## declined card (pm_card_chargeDeclined)
+Stripe intent after confirm: error: card_declined (requires_payment_method)
+POST /store/carts/:id/complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9Q8RH26RPHGHVH3VCTEAW6S was not authorized with the provider."}
+cart after: completed_at=null sessions=["error"]
+
+## 3DS required (pm_card_authenticationRequired)
+Stripe intent after confirm: requires_action
+POST /store/carts/:id/complete -> 400 {"type":"not_allowed","message":"Session: payses_01M9Q8RJY2R6E881KKH1TJKKX8 was not authorized with the provider."}
+cart after: completed_at=null sessions=["requires_more"]
+
+## succeeded (pm_card_visa)
+Stripe intent after confirm: succeeded
+POST /store/carts/:id/complete -> 200 {"type":"order","order":"order_01M9Q8RP2018XWYPJCDK7A9PVP"}
+cart after: completed_at=2026-12-13T08:37:01.136Z sessions=["authorized"]
+complete again -> 200 order

@@ -1,0 +1,13 @@
+Transcribed from the driver's output (the JSON log was overwritten by a hot reload of the page).
+Real Link sheet, US region, saved Link account, default rates order (Express first). End to end to an order.
+
+[19677] confirm {"expressPaymentType":"link","billingDetails":{"email":"spike23-1797149821@example.com","phone":"+12015550123","address":{"postal_code":"94080"}},"shippingAddress":{"name":"Jenny Rosen","address":{"line1":"354 Oyster Point Blvd","line2":null,"city":"South San Francisco","state":"CA","postal_code":"94080","country":"US"}},"shippingRate":{"id":"so_01M9Q73TGYASDG6DTQMPX9VAZN","amount":1500,"displayName":"Express Shipping"}}
+[19681] elements.submit after 4 ms
+[19795] medusa POST /store/carts/cart_01M9Q7X5VP5VPB3JTZP9JGNK7G -> 200 (113 ms) {"email":"spike23-1797149821@example.com","shipping_address":{"first_name":"Jenny","last_name":"Rosen","address_1":"354 Oyster Point Blvd","address_2":null,"city":"South San Francisco","province":"CA","postal_code":"94080","country_code":"us","phone":"+12015550123"},"billing_address":{"first_name":"Jenny","last_name":"Rosen","address_1":"354 Oyster Point Blvd","address_2":null,"city":"South San Francisco","province":"CA","postal_code":"94080","country_code":"us","phone":"+12015550123"}}
+[19795] cart before the session: total=74 (7400 minor) {"shipping_methods":[{"shipping_option_id":"so_01M9Q73TGYASDG6DTQMPX9VAZN","amount":15,"name":"Express Shipping","id":"casm_01M9Q7XD2ES55E9NMNYEJH33ZH"}]}
+[19815] medusa POST /store/payment-collections -> 200 (20 ms) {"cart_id":"cart_01M9Q7X5VP5VPB3JTZP9JGNK7G"}
+[20123] medusa POST /store/payment-collections/pay_col_01M9Q7XQR8XMS80BMZFAWYA39T/payment-sessions -> 200 (308 ms) {"provider_id":"pp_stripe_stripe"}
+[20123] payment intent created by Medusa {"id":"pi_<redacted>","amount":7400,"currency":"usd","capture_method":"automatic","automatic_payment_methods":{"enabled":true,"allow_redirects":"always"},"payment_method_types":["card","link","paypal"],"setup_future_usage":null,"payment_method_configuration_details":{"id":"pmc_<redacted>","parent":null}}
+[22011] confirmPayment: succeeded after 2334 ms {"capture_method":"automatic","amount":7400,"payment_method_types":["card","link","paypal"]}
+[22420] medusa POST /store/carts/cart_01M9Q7X5VP5VPB3JTZP9JGNK7G/complete -> 200 (410 ms)
+[22421] ORDER 3 order_01M9Q7XSYJAVJFP9MG435HWXG2 total=74 after 2744 ms

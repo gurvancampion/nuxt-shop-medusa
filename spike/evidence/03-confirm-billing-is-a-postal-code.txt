@@ -1,0 +1,14 @@
+Transcribed from the driver's output (the JSON log was overwritten by a hot reload of the page).
+Real Link sheet, US region. The confirm event's billing details hold a postal code only; the first
+version of the handler read billingDetails.address.country and threw, so it called paymentFailed.
+
+[68547] shippingratechange {"id":"so_01M9Q73TGYBAT6TAVC7H55F01P","amount":500,"displayName":"Standard Shipping"}
+[68688] medusa POST /store/carts/cart_01M9Q7Q5JAY562CV9TJDM604RE/shipping-methods -> 200 (140 ms) {"option_id":"so_01M9Q73TGYBAT6TAVC7H55F01P"}
+[69215] elements.update amount=6400
+[69215] shippingratechange resolved after 668 ms {"lineItems":[{"name":"Oxford Shirt (XS / White) x 1","amount":5900},{"name":"Shipping: Standard Shipping","amount":500}]}
+[77422] confirm {"expressPaymentType":"link","billingDetails":{"email":"spike23-1797149821@example.com","phone":"+12015550123","address":{"postal_code":"94080"}},"shippingAddress":{"name":"Jenny Rosen","address":{"line1":"354 Oyster Point Blvd","line2":null,"city":"South San Francisco","state":"CA","postal_code":"94080","country":"US"}},"shippingRate":{"id":"so_01M9Q73TGYBAT6TAVC7H55F01P","amount":500,"displayName":"Standard Shipping"}}
+[77429] elements.submit after 7 ms
+[77429] FAILED at cart update {"name":"TypeError"}
+
+Sheet after paymentFailed({ reason: 'fail' }): stays open, shows "Payment failed. Please verify your
+information and try again." and the Pay button again.

@@ -24,6 +24,31 @@ module.exports = defineConfig({
     cookieOptions: backendUrl.startsWith('http://') ? { secure: false } : undefined
   },
   modules: [
+    // Spike #23: Stripe, only when its secret key is in the environment.
+    // The provider id becomes `pp_stripe_stripe`.
+    ...(process.env.STRIPE_API_KEY
+      ? [
+          {
+            resolve: '@medusajs/medusa/payment',
+            options: {
+              providers: [
+                {
+                  resolve: '@medusajs/medusa/payment-stripe',
+                  id: 'stripe',
+                  options: {
+                    apiKey: process.env.STRIPE_API_KEY,
+                    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+                    // STRIPE_CAPTURE=false switches to manual capture, to test both modes
+                    capture: process.env.STRIPE_CAPTURE !== 'false',
+                    automaticPaymentMethods: true,
+                    ...(process.env.STRIPE_API_VERSION ? { apiVersion: process.env.STRIPE_API_VERSION } : {})
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      : []),
     {
       resolve: '@medusajs/medusa/file',
       options: {

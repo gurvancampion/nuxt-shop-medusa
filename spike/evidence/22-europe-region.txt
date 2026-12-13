@@ -1,0 +1,14 @@
+Transcribed from the driver's output (the JSON log was overwritten by a hot reload of the page).
+Real Link sheet, Europe region (EUR, six countries). The saved US address is hidden ("Select a shipping
+address"); the add-address form offers Belgium, France, Germany, Italy, Netherlands, Spain only.
+
+[87] stripe.elements (deferred, no client secret) {"mode":"payment","amount":5500,"currency":"eur","captureMethod":"automatic"}
+[995] ece ready {"availablePaymentMethods":{"amazonPay":false,"applePay":false,"googlePay":false,"klarna":false,"link":true,"paypal":false}}
+[1449] click resolved in 0.2 ms, cart creation started {"expressPaymentType":"link"}
+[35540] shippingaddresschange {"name":"","address":{"city":"Berlin","state":"","postal_code":"10115","country":"DE"}}
+[36199] elements.update amount=7000
+[36200] shippingaddresschange resolved after 660 ms {"shippingRates":[{"id":"so_01M9Q73TGY5Y7M1CV4CH4M7WDC","displayName":"Express Shipping","amount":1500},{"id":"so_01M9Q73TGY7RZA61ER1VBFV3EY","displayName":"Standard Shipping","amount":500}],"lineItems":[{"name":"Oxford Shirt (XS / White) x 1","amount":5500},{"name":"Shipping: Express Shipping","amount":1500}]}
+[45416] confirm {"expressPaymentType":"link","billingDetails":{"email":"spike23-1797149821@example.com","phone":"+12015550123","address":{"postal_code":"94080"}},"shippingAddress":{"name":"Max Mustermann","address":{"line1":"Invalidenstrasse 1","line2":null,"city":"Berlin","state":"","postal_code":"10115","country":"DE"}},"shippingRate":{"id":"so_01M9Q73TGY5Y7M1CV4CH4M7WDC","amount":1500,"displayName":"Express Shipping"}}
+[45952] payment intent created by Medusa {"id":"pi_<redacted>","amount":7000,"currency":"eur","capture_method":"automatic","automatic_payment_methods":{"enabled":true,"allow_redirects":"always"},"payment_method_types":["card","bancontact","eps","giropay","ideal","link","paypal"],"setup_future_usage":null,"payment_method_configuration_details":{"id":"pmc_<redacted>","parent":null}}
+[48053] confirmPayment: succeeded after 2637 ms {"capture_method":"automatic","amount":7000,"payment_method_types":["card","bancontact","eps","giropay","ideal","link","paypal"]}
+[48437] ORDER 8 order_01M9Q8Q8Q1RN8E8HM1E7YHC2QP total=70 after 3021 ms

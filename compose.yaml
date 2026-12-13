@@ -71,6 +71,11 @@ services:
       MEDUSA_ADMIN_PASSWORD: supersecret
       # Read by the storefront: the publishable key, written once seeding is done
       STOREFRONT_ENV_FILE: /app/.demo/storefront.env
+      # Spike #23: Stripe test keys, read from the shell (for example `set -a; . api/.env`)
+      STRIPE_API_KEY: ${STRIPE_API_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_CAPTURE: ${STRIPE_CAPTURE:-true}
+      STRIPE_API_VERSION: ${STRIPE_API_VERSION:-}
     volumes:
       - ./api/.demo:/app/.demo
       - uploads:/app/.medusa/server/static

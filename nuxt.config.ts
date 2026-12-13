@@ -94,7 +94,8 @@ export default defineNuxtConfig({
         // The publishable key, linked to the storefront's sales channel, `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
         publishableKey: process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || demoBackend?.MEDUSA_PUBLISHABLE_KEY || ''
       },
-      stripe: {},
+      // Spike #23 only: `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+      stripe: { publishableKey: '' },
       assistant: {
         // Whether the server has a model key, set on each request by `server/plugins/assistant.ts`
         enabled: false
