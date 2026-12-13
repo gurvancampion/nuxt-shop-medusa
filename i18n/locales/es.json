@@ -397,7 +397,61 @@
     },
     "stopped": "El visitante lo detuvo."
   },
-  "signIn": {},
+  "signIn": {
+    "title": "Iniciar sesión",
+    "description": "Inicia sesión para seguir tus pedidos y pagar más rápido.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "submit": "Iniciar sesión",
+    "forgotPassword": "¿Has olvidado tu contraseña?",
+    "noAccount": "¿Eres nuevo en la tienda?",
+    "createAccount": "Crear una cuenta",
+    "backToSignIn": "Volver a iniciar sesión",
+    "expired": "Tu sesión ha caducado. Vuelve a iniciar sesión.",
+    "toast": {
+      "signedIn": "Has iniciado sesión.",
+      "signedOut": "Has cerrado sesión.",
+      "registered": "Tu cuenta se ha creado."
+    },
+    "validation": {
+      "required": "Obligatorio",
+      "email": "Introduce un correo electrónico válido",
+      "passwordLength": "Al menos {count} caracteres",
+      "passwordMatch": "Las contraseñas no coinciden"
+    },
+    "error": {
+      "invalid": "Correo electrónico o contraseña incorrectos.",
+      "unsupported": "Esta cuenta necesita un paso de inicio de sesión que esta tienda no ofrece, como la verificación del correo o un segundo factor. Ponte en contacto con la tienda.",
+      "incomplete": "Esta cuenta no se creó por completo. Vuelve a crearla con el mismo correo electrónico y la misma contraseña.",
+      "exists": "No se ha podido crear una cuenta con estos datos. Si ya tienes una, inicia sesión o restablece tu contraseña.",
+      "error": "Algo ha ido mal. Inténtalo de nuevo."
+    },
+    "register": {
+      "title": "Crear una cuenta",
+      "description": "Sigue tus pedidos y guarda tus direcciones para pagar más rápido.",
+      "firstName": "Nombre",
+      "lastName": "Apellidos",
+      "submit": "Crear cuenta",
+      "haveAccount": "¿Ya tienes una cuenta?"
+    },
+    "recover": {
+      "title": "Restablecer la contraseña",
+      "description": "Introduce el correo electrónico de tu cuenta y te enviaremos un enlace para elegir una nueva contraseña.",
+      "submit": "Enviar el enlace",
+      "sent": "Si existe una cuenta para {email}, le hemos enviado un enlace para restablecer la contraseña. El enlace funciona una vez, durante 15 minutos."
+    },
+    "reset": {
+      "title": "Elegir una nueva contraseña",
+      "description": "Elige una nueva contraseña para tu cuenta.",
+      "password": "Nueva contraseña",
+      "confirm": "Confirma la nueva contraseña",
+      "submit": "Guardar la contraseña",
+      "done": "Tu contraseña se ha cambiado. Inicia sesión con tu nueva contraseña.",
+      "missing": "Este enlace está incompleto. Solicita uno nuevo.",
+      "invalid": "Este enlace ha caducado o ya se ha usado. Solicita uno nuevo.",
+      "requestNew": "Solicitar un nuevo enlace"
+    }
+  },
   "checkout": {},
   "payment": {},
   "expressCheckout": {},

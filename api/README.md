@@ -1,6 +1,6 @@
 # Demo backend
 
-A stock [Medusa](https://medusajs.com) v2.23.2 application with a seeded demo catalog, for trying the storefront locally without any account. It has no custom API route and no custom module: beyond the seed, it only adds the product search index the storefront reads through `POST /store/search`.
+A stock [Medusa](https://medusajs.com) v2.23.2 application with a seeded demo catalog, for trying the storefront locally without any account. It has no custom API route and no custom module: beyond the seed, it only adds the product search index the storefront reads through `POST /store/search`, and a subscriber that logs password reset links.
 
 > [!WARNING]
 > The demo seed is for local demos only. Never run it, or this application's migrations, against a production database, and never reuse the demo secrets and credentials below.
@@ -49,7 +49,7 @@ If seeding went through and only filling the search index failed, the log says s
 |---|---|---|
 | `MEDUSA_PORT` | `9000` | Host port of Medusa. Image URLs are built from it at seed time, so change it before the first start or reset the volumes. |
 | `MEDUSA_BIND_ADDRESS` | `127.0.0.1` | Host address Medusa is published on. Only this machine can reach it by default; `0.0.0.0` opens it to your network, with the public demo credentials. |
-| `STOREFRONT_URL` | `http://localhost:3000` | Origin of the storefront, allowed by the store and auth CORS settings |
+| `STOREFRONT_URL` | `http://localhost:3000` | Origin of the storefront, allowed by the store and auth CORS settings, and of the password reset links the demo logs |
 
 Set them in the shell or in a `.env` file next to `compose.yaml`, for example to run several checkouts side by side. PostgreSQL and Redis are not published on the host; use `docker compose exec postgres psql -U medusa` to reach the database.
 
@@ -118,6 +118,20 @@ Querying it:
 - Boolean facet values come back as the strings `"true"` and `"false"`.
 - Free text searches every searchable field. Typo tolerance (`search_options.typo_tolerance: true`) and prefix matching of the last word (`search_options.match_strategy: "last"`) can be asked per query. The PostgreSQL provider uses one text search language (English) for every field, so French words are not stemmed as French; accents are ignored.
 - Category, collection and tag names are not searchable; the storefront labels categories and tags from the Store API.
+
+## Password reset links
+
+The demo sends no email. When a shopper asks for a password reset on the storefront, `src/subscribers/password-reset-link.ts` logs the link instead, on Medusa's `auth.password_reset` event:
+
+```bash
+docker compose logs medusa | grep "Password reset link"
+```
+
+```text
+Password reset link for ada@example.com (demo only, valid for 15 minutes): http://localhost:3000/account/reset#token=...
+```
+
+The link opens the storefront's reset screen, with the token in the URL fragment so it never reaches a server log. Its origin is `STOREFRONT_URL`; the storefront adds the shopper's market prefix, like `/fr-fr`, in the request's metadata. Medusa makes a token that works once, for 15 minutes, and emits nothing for an email that has no account. A real store replaces this subscriber with one that emails the link through a notification provider, and never logs it.
 
 ## How the seed works
 

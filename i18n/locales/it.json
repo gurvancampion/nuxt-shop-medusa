@@ -397,7 +397,61 @@
     },
     "stopped": "Interrotto dal visitatore."
   },
-  "signIn": {},
+  "signIn": {
+    "title": "Accedi",
+    "description": "Accedi per seguire i tuoi ordini e pagare più velocemente.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Accedi",
+    "forgotPassword": "Password dimenticata?",
+    "noAccount": "Nuovo nel negozio?",
+    "createAccount": "Crea un account",
+    "backToSignIn": "Torna all'accesso",
+    "expired": "La tua sessione è scaduta. Accedi di nuovo.",
+    "toast": {
+      "signedIn": "Hai effettuato l'accesso.",
+      "signedOut": "Sei uscito.",
+      "registered": "Il tuo account è stato creato."
+    },
+    "validation": {
+      "required": "Obbligatorio",
+      "email": "Inserisci un indirizzo email valido",
+      "passwordLength": "Almeno {count} caratteri",
+      "passwordMatch": "Le password non coincidono"
+    },
+    "error": {
+      "invalid": "Email o password non corretti.",
+      "unsupported": "Questo account richiede un passaggio di accesso che questo negozio non offre, come la verifica dell'email o un secondo fattore. Contatta il negozio.",
+      "incomplete": "Questo account non è stato creato del tutto. Crealo di nuovo con lo stesso indirizzo email e la stessa password.",
+      "exists": "Impossibile creare un account con questi dati. Se ne hai già uno, accedi o reimposta la password.",
+      "error": "Qualcosa è andato storto. Riprova."
+    },
+    "register": {
+      "title": "Crea un account",
+      "description": "Segui i tuoi ordini e salva i tuoi indirizzi per un checkout più rapido.",
+      "firstName": "Nome",
+      "lastName": "Cognome",
+      "submit": "Crea account",
+      "haveAccount": "Hai già un account?"
+    },
+    "recover": {
+      "title": "Reimposta la password",
+      "description": "Inserisci l'indirizzo email del tuo account e ti invieremo un link per scegliere una nuova password.",
+      "submit": "Invia il link",
+      "sent": "Se esiste un account per {email}, gli abbiamo inviato un link per reimpostare la password. Il link funziona una volta, entro 15 minuti."
+    },
+    "reset": {
+      "title": "Scegli una nuova password",
+      "description": "Scegli una nuova password per il tuo account.",
+      "password": "Nuova password",
+      "confirm": "Conferma la nuova password",
+      "submit": "Salva la password",
+      "done": "La tua password è stata cambiata. Accedi con la nuova password.",
+      "missing": "Questo link è incompleto. Richiedine uno nuovo.",
+      "invalid": "Questo link è scaduto o è già stato usato. Richiedine uno nuovo.",
+      "requestNew": "Richiedi un nuovo link"
+    }
+  },
   "checkout": {},
   "payment": {},
   "expressCheckout": {},

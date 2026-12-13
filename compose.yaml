@@ -67,6 +67,8 @@ services:
       STORE_CORS: ${STOREFRONT_URL:-http://localhost:3000}
       ADMIN_CORS: http://localhost:${MEDUSA_PORT:-9000}
       AUTH_CORS: ${STOREFRONT_URL:-http://localhost:3000},http://localhost:${MEDUSA_PORT:-9000}
+      # The origin of the password reset links the demo logs, see api/src/subscribers
+      STOREFRONT_URL: ${STOREFRONT_URL:-http://localhost:3000}
       MEDUSA_ADMIN_EMAIL: admin@example.com
       MEDUSA_ADMIN_PASSWORD: supersecret
       # Read by the storefront: the publishable key, written once seeding is done

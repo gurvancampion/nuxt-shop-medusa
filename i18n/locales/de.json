@@ -397,7 +397,61 @@
     },
     "stopped": "Vom Besucher gestoppt."
   },
-  "signIn": {},
+  "signIn": {
+    "title": "Anmelden",
+    "description": "Melden Sie sich an, um Ihre Bestellungen zu verfolgen und schneller zu bezahlen.",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "forgotPassword": "Passwort vergessen?",
+    "noAccount": "Neu im Shop?",
+    "createAccount": "Konto erstellen",
+    "backToSignIn": "Zurück zur Anmeldung",
+    "expired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "toast": {
+      "signedIn": "Sie sind angemeldet.",
+      "signedOut": "Sie sind abgemeldet.",
+      "registered": "Ihr Konto wurde erstellt."
+    },
+    "validation": {
+      "required": "Pflichtfeld",
+      "email": "Geben Sie eine gültige E-Mail-Adresse ein",
+      "passwordLength": "Mindestens {count} Zeichen",
+      "passwordMatch": "Die Passwörter stimmen nicht überein"
+    },
+    "error": {
+      "invalid": "E-Mail oder Passwort ist falsch.",
+      "unsupported": "Dieses Konto verlangt einen Anmeldeschritt, den dieser Shop nicht anbietet, etwa eine E-Mail-Bestätigung oder einen zweiten Faktor. Bitte wenden Sie sich an den Shop.",
+      "incomplete": "Dieses Konto wurde nicht vollständig erstellt. Erstellen Sie es erneut mit derselben E-Mail-Adresse und demselben Passwort.",
+      "exists": "Mit diesen Angaben konnte kein Konto erstellt werden. Wenn Sie bereits eines haben, melden Sie sich an oder setzen Sie Ihr Passwort zurück.",
+      "error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+    },
+    "register": {
+      "title": "Konto erstellen",
+      "description": "Verfolgen Sie Ihre Bestellungen und speichern Sie Ihre Adressen für einen schnelleren Checkout.",
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "submit": "Konto erstellen",
+      "haveAccount": "Sie haben bereits ein Konto?"
+    },
+    "recover": {
+      "title": "Passwort zurücksetzen",
+      "description": "Geben Sie die E-Mail-Adresse Ihres Kontos ein, und wir senden Ihnen einen Link, um ein neues Passwort festzulegen.",
+      "submit": "Link senden",
+      "sent": "Falls ein Konto für {email} existiert, haben wir einen Link zum Zurücksetzen des Passworts gesendet. Der Link funktioniert einmal, innerhalb von 15 Minuten."
+    },
+    "reset": {
+      "title": "Neues Passwort festlegen",
+      "description": "Wählen Sie ein neues Passwort für Ihr Konto.",
+      "password": "Neues Passwort",
+      "confirm": "Neues Passwort bestätigen",
+      "submit": "Passwort speichern",
+      "done": "Ihr Passwort wurde geändert. Melden Sie sich mit Ihrem neuen Passwort an.",
+      "missing": "Dieser Link ist unvollständig. Fordern Sie einen neuen an.",
+      "invalid": "Dieser Link ist abgelaufen oder wurde bereits verwendet. Fordern Sie einen neuen an.",
+      "requestNew": "Neuen Link anfordern"
+    }
+  },
   "checkout": {},
   "payment": {},
   "expressCheckout": {},
