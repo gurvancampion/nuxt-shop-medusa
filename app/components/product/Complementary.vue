@@ -1,7 +1,10 @@
 <script setup lang="ts">
-// The products the store pairs with this one in Search & Discovery, like sunglasses with a T-shirt
+// Other products of the product's collection, which Medusa has in place of the products a store pairs with it, see
+// `loadRelatedProducts`
 const props = withDefaults(defineProps<{
-  products: ProductFieldsFragment[]
+  products: ProductCard[]
+  /** The collection's title, translated */
+  collection?: string
   limit?: number
 }>(), {
   limit: 3
@@ -10,13 +13,7 @@ const props = withDefaults(defineProps<{
 const localePath = useLocalePath()
 const id = useId()
 
-const items = computed(() => props.products.slice(0, props.limit).map(product => ({
-  product,
-  image: flattenConnection(product.images)[0],
-  price: displayPrice(product, product.selectedOrFirstAvailableVariant ?? undefined),
-  compareAtPrice: displayCompareAtPrice(product, product.selectedOrFirstAvailableVariant ?? undefined),
-  range: hasPriceRange(product)
-})))
+const items = computed(() => props.products.slice(0, props.limit))
 </script>
 
 <template>
@@ -28,12 +25,12 @@ const items = computed(() => props.products.slice(0, props.limit).map(product =>
       :id="id"
       class="mb-3.5 text-center text-xl font-medium"
     >
-      {{ $t('product.complementary') }}
+      {{ $t('product.complementary', { collection: props.collection }) }}
     </h2>
 
     <ul class="flex flex-col gap-2.5">
       <li
-        v-for="{ product, image, price, compareAtPrice, range } in items"
+        v-for="product in items"
         :key="product.id"
       >
         <NuxtLink
@@ -41,9 +38,8 @@ const items = computed(() => props.products.slice(0, props.limit).map(product =>
           class="flex items-center gap-3.5 rounded-md p-2 pe-5 ring ring-accented ring-inset transition-shadow duration-200 outline-primary/25 hover:ring-inverted/45 focus-visible:outline-3"
         >
           <UAvatar
-            provider="shopify"
-            :src="image?.url"
-            :alt="image?.altText ?? product.title"
+            :src="product.image"
+            :alt="product.title"
             icon="i-lucide-image"
             width="112"
             height="112"
@@ -54,9 +50,9 @@ const items = computed(() => props.products.slice(0, props.limit).map(product =>
           <span class="min-w-0 flex-1 truncate text-[15px] text-highlighted">{{ product.title }}</span>
 
           <ProductPrice
-            :price="price"
-            :compare-at-price="compareAtPrice"
-            :from="range"
+            v-if="product.price"
+            :price="product.price"
+            :from="product.priceRange"
             class="shrink-0 text-sm text-muted"
           />
         </NuxtLink>

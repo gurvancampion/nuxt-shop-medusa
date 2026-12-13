@@ -2,7 +2,7 @@
 import { useLocale } from '@nuxt/ui/composables/useLocale'
 
 const props = defineProps<{
-  media: MediaFieldsFragment[]
+  images: ProductImage[]
   title: string
   /** The slide to open on */
   index: number
@@ -25,7 +25,7 @@ const current = ref(props.index)
 const loaded = ref(new Set<number>())
 
 const load = (index: number) => {
-  const length = props.media.length
+  const length = props.images.length
   const indexes = [index, (index - 1 + length) % length, (index + 1) % length]
 
   if (indexes.some(index => !loaded.value.has(index))) loaded.value = new Set([...loaded.value, ...indexes])
@@ -82,10 +82,10 @@ const restoreFocus = (event: Event) => {
         @keydown="onKeydown"
       >
         <UCarousel
-          v-if="props.media.length > 1"
+          v-if="props.images.length > 1"
           ref="carousel"
           v-slot="{ item, index: slide }"
-          :items="props.media"
+          :items="props.images"
           :start-index="props.index"
           :prev="carouselArrow"
           :next="carouselArrow"
@@ -103,10 +103,10 @@ const restoreFocus = (event: Event) => {
           loop
           @select="select"
         >
-          <ProductMedia
+          <ProductImage
             v-if="loaded.has(slide)"
-            :media="item"
-            :title="`${props.title}${slide !== 0 ? ` (${slide})` : ''}`"
+            :src="item.url"
+            :alt="`${props.title}${slide !== 0 ? ` (${slide})` : ''}`"
             sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:100vw 2xl:100vw"
             loading="eager"
             :fetchpriority="slide === current ? 'high' : 'low'"
@@ -114,10 +114,10 @@ const restoreFocus = (event: Event) => {
           />
         </UCarousel>
 
-        <ProductMedia
-          v-else-if="props.media[0]"
-          :media="props.media[0]"
-          :title="props.title"
+        <ProductImage
+          v-else-if="props.images[0]"
+          :src="props.images[0].url"
+          :alt="props.title"
           sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:100vw 2xl:100vw"
           loading="eager"
           :placeholder="props.placeholder"

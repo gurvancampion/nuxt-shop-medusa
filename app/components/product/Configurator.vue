@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import type { LocationQuery } from 'vue-router'
-
-import type { ProductFormData } from '~/utils/product-form'
-
-import { canAddToCart, formatMoney } from '@shopify/hydrogen'
+import * as z from 'zod'
 
 const props = withDefaults(defineProps<{
-  product: ProductFormFieldsFragment
-  query?: LocationQuery
-  loading?: boolean
+  product: Pick<ProductDetail, 'title'>
+  /**
+   * The URL each option value leads to, on the product page, see `ProductOptionGroup`. The choose options modal has none
+   */
+  to?: (selectedOptions: SelectedOption[]) => string
   /** The title is the page heading on the product page and a section heading in the options modal */
   heading?: 'h1' | 'h2'
   /** Drops the stats row and tightens the layout so the options modal fits the screen */
@@ -18,50 +16,46 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  submit: []
+  /**
+   * The shopper adds the chosen variant to the cart. Nothing listens yet: the button is in place, with its label and
+   * state, for the cart to handle it
+   */
+  add: [variantId: string, quantity: number]
 }>()
 
-const open = useCartDrawer()
 const form = useProductForm()
 const id = useId()
 
 const quantity = ref(1)
 
-const addable = computed(() => canAddToCart(props.product as ProductFormData, form.options))
-const soldOut = computed(() => form.selectedVariant?.availableForSale === false)
-const lowStock = computed(() => isLowStock(form.selectedVariant ?? undefined))
+const variant = computed(() => form.selectedVariant.value)
 
-const choosable = computed(() => form.options.filter(option => option.values.length > 1))
-const selection = computed(() => choosable.value
-  .map(option => option.values.find(value => value.selected)?.name)
-  .filter((name): name is string => !!name))
+// The one rule of the cards, the product page and quick add, see `isVariantPurchasable`
+const addable = computed(() => !!variant.value?.purchasable)
+const soldOut = computed(() => !!variant.value?.price && !variant.value.inStock)
 
-const price = computed(() => form.selectedVariant?.price ?? props.product.priceRange.minVariantPrice)
-const compareAtPrice = computed(() => form.selectedVariant?.compareAtPrice)
+const choosable = computed(() => form.choosable.value)
+const selection = computed(() => form.selectedOptions.value.map(option => option.value))
+
+const price = computed(() => variant.value?.price)
 
 const stats = computed(() => [
   { label: $t('product.price'), value: undefined as number | undefined },
   ...choosable.value.slice(0, 2).map(option => ({ label: option.name, value: option.values.length }))
 ])
 
-const multiply = <T extends PriceFieldsFragment>(money: T | null | undefined, count: number) =>
-  money ? { ...money, amount: (Number(money.amount) * count).toFixed(2) } : undefined
+const multiply = (money: ProductPrice | undefined, count: number) => money
+  ? { ...money, amount: money.amount * count, originalAmount: money.originalAmount * count }
+  : undefined
 
-const total = computed(() => multiply(price.value, quantity.value)!)
-const compareAtTotal = computed(() => multiply(compareAtPrice.value, quantity.value))
+const total = computed(() => multiply(price.value, quantity.value))
 
 const summary = computed(() => `${quantity.value} × ${[props.product.title, ...selection.value].join(', ')}`)
 
-const errors = computed(() => [
-  ...form.errors.userErrors,
-  ...form.errors.warnings,
-  ...form.errors.networkErrors
-])
-
 const maxQuantity = computed(() => {
-  const quantity = form.selectedVariant?.quantityAvailable
+  const left = variant.value?.quantity
 
-  return quantity && quantity > 0 ? Math.min(quantity, 10) : 10
+  return left && left > 0 ? Math.min(left, 10) : 10
 })
 
 watch(maxQuantity, (max) => {
@@ -70,15 +64,15 @@ watch(maxQuantity, (max) => {
 
 const label = computed(() => {
   if (addable.value) return $t('product.add')
-  if (!form.selectedVariant) return $t('product.selectOptions')
+  if (!variant.value) return $t('product.unavailable')
 
   return soldOut.value ? $t('product.soldOut') : $t('product.unavailable')
 })
 
 const availability = computed(() => {
-  if (!form.selectedVariant) return { color: 'bg-(--ui-text-dimmed)', label: $t('product.unavailable') }
+  if (!variant.value?.price) return { color: 'bg-(--ui-text-dimmed)', label: $t('product.unavailable') }
   if (soldOut.value) return { color: 'bg-(--ui-text-dimmed)', label: $t('product.soldOut') }
-  if (lowStock.value) return { color: 'bg-warning', label: $t('product.lowStock', { count: form.selectedVariant.quantityAvailable ?? 0 }) }
+  if (variant.value.lowStock) return { color: 'bg-warning', label: $t('product.lowStock', { count: variant.value.quantity ?? 0 }) }
 
   return { color: 'bg-success', label: $t('product.inStock') }
 })
@@ -93,9 +87,6 @@ onMounted(() => {
 })
 
 const assistant = useAssistant()
-
-// Whether the add comes from an agent while the assistant's panel is open, which already shows what it did
-let quiet = false
 
 // The assistant's floating button sits above the buy bar pinned to the bottom of the product page
 const buyBar = useTemplateRef('buyBar')
@@ -115,16 +106,14 @@ if (!props.compact) {
   })
 }
 
-const openCart = () => {
-  if (!quiet) open.value = true
-
-  emit('submit')
+const submit = () => {
+  if (variant.value && addable.value) emit('add', variant.value.id, quantity.value)
 }
 
 const { locale } = useI18n()
-const formRef = useTemplateRef('addForm')
+const route = useRoute()
 
-// The quick add modal of a recommended product opens over the product page, whose own configurator then leaves the
+// The choose options modal of a recommended product opens over the product page, whose own configurator then leaves the
 // tools to it: an agent's call goes to the first configurator that offers them
 const modals = useState('configurator-modals', () => 0)
 
@@ -135,98 +124,36 @@ if (props.compact) {
 
 const covered = computed(() => !props.compact && modals.value > 0)
 
-// The selected options are in the URL of the product page, which loads the variant they lead to. A selection without a
-// variant has nothing to load
-const missing = () => form.options.some(option => option.values.some(value => value.selected && !value.exists))
+// On the product page the choice goes into the URL, which a navigation then updates: the tool answers once it has
+const settled = () => !props.to || props.to(form.selectedOptions.value) === route.fullPath
 
-const settled = () => !props.loading && (missing() || !!form.selectedVariant?.selectedOptions.every(({ name, value }) =>
-  form.options.find(option => option.name === name)?.values.find(candidate => candidate.selected)?.name === value))
-
-// What an agent reads after choosing options or adding the product: every choice, what's chosen and what it costs
+// What an agent reads after choosing options: every choice, what's chosen, what it costs and whether it can be bought
 const describe = () => ({
   product: props.product.title,
   options: Object.fromEntries(choosable.value.map(option => [option.name, option.values.map(value => value.name)])),
   selected: Object.fromEntries(choosable.value.map(option => [option.name, option.values.find(value => value.selected)?.name ?? null])),
-  price: formatMoney(price.value, { locale: locale.value }).toString(),
-  ...isDiscounted(price.value, compareAtPrice.value) && { compareAtPrice: formatMoney(compareAtPrice.value, { locale: locale.value }).toString() },
-  available: addable.value
+  price: price.value ? formatMoney(price.value.amount, price.value.currencyCode, locale.value) : null,
+  ...isDiscounted(price.value) && { compareAtPrice: formatMoney(price.value!.originalAmount, price.value!.currencyCode, locale.value) },
+  available: addable.value,
+  ...!addable.value && { reason: availability.value.label }
 })
 
-useAgentTool(defineAgentTool<{ options: Record<string, string> }>({
+useAgentTool(defineAgentTool({
   name: 'select_options',
   description: 'Choose options of the product on screen, like its size or color, and get the price and availability of that choice. Use when the user picks a variant, before adding the product to the cart.',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      options: {
-        type: 'object',
-        additionalProperties: { type: 'string' },
-        description: 'Option names and the values to choose, like {"Size": "M"}.'
-      }
-    },
-    required: ['options']
-  },
+  input: z.object({
+    options: z.record(z.string(), z.string()).describe('Option names and the values to choose, like {"Size": "M"}, in the language on screen.')
+  })
+}), {
+  enabled: () => !covered.value,
   async execute({ options }) {
-    const choices = Object.entries(options).map(([name, value]) => {
-      const option = form.options.find(option => option.name.toLowerCase() === name.toLowerCase())
-      const match = option?.values.find(candidate => candidate.name.toLowerCase() === value.toLowerCase())
+    const result = form.selectByName(options)
 
-      if (!option || !match) throw new Error(`"${name}: ${value}" isn't an option of this product. ${JSON.stringify(describe().options)}`)
-
-      return [option.name, match.name] as const
-    })
-
-    // One option at a time, like the visitor does. A choice the others don't allow yet gets a second try once they're set
-    const rejected = choices.filter(choice => form.selectOption(...choice).status === 'invalid')
-
-    for (const choice of rejected) {
-      const result = form.selectOption(...choice)
-
-      if (result.status === 'invalid') throw new Error(result.reason)
-    }
+    if (result.status === 'invalid') throw new Error(`${result.reason} ${JSON.stringify(describe().options)}`)
 
     await until(settled)
 
     return describe()
-  }
-}), {
-  enabled: () => !covered.value
-})
-
-// Submits the form like the button does, so the cart drawer opens and shows the new line to the visitor, unless the
-// assistant's panel already does
-useAgentTool(defineAgentTool<{ quantity?: number }>({
-  name: 'add_to_cart',
-  description: 'Add the product on screen to the cart, with the options selected on the page. Use when the user wants to buy it, after choosing its options.',
-  inputSchema: {
-    type: 'object',
-    properties: {
-      quantity: { type: 'integer', minimum: 1, maximum: 10, description: 'How many to add, 1 by default.' }
-    }
-  }
-}), {
-  enabled: () => addable.value && !covered.value,
-  async execute({ quantity: count = 1 }) {
-    if (!Number.isInteger(count) || count < 1 || count > maxQuantity.value) throw new Error(`The quantity must be a whole number from 1 to ${maxQuantity.value}.`)
-
-    quantity.value = count
-
-    await nextTick()
-
-    const added = summary.value
-
-    // The cart drawer would cover the assistant's panel
-    quiet = assistant.open.value
-    formRef.value?.requestSubmit(formRef.value.querySelector<HTMLButtonElement>('[name="add-to-cart"]'))
-    quiet = false
-
-    await until(() => form.pending.value, 1000)
-
-    if (!await until(() => !form.pending.value, 10000)) return `Still adding ${added} to the cart, read the cart to check.`
-
-    if (errors.value.length) throw new Error(errors.value.map(error => error.message).join(' '))
-
-    return `Added ${added} to the cart.`
   }
 })
 </script>
@@ -252,14 +179,6 @@ useAgentTool(defineAgentTool<{ quantity?: number }>({
         >
           {{ selection.join(' · ') }}
         </p>
-
-        <UBadge
-          v-if="props.product.isGiftCard"
-          color="neutral"
-          variant="soft"
-          :label="$t('product.giftCard')"
-          class="mt-3"
-        />
       </div>
 
       <dl
@@ -282,19 +201,21 @@ useAgentTool(defineAgentTool<{ quantity?: number }>({
             </template>
 
             <ProductPrice
-              v-else
+              v-else-if="price"
               :price="price"
-              :compare-at-price="compareAtPrice"
               discount
               class="justify-center"
             />
+
+            <template v-else>
+              &mdash;
+            </template>
           </dd>
         </div>
       </dl>
 
       <ProductOptionGroup
-        :product="props.product"
-        :query="props.query"
+        :to="props.to"
         :compact="props.compact"
         :class="{ 'mt-8': props.compact }"
       />
@@ -311,7 +232,7 @@ useAgentTool(defineAgentTool<{ quantity?: number }>({
         {{ availability.label }}
       </p>
 
-      <!-- What the product page adds under the options, like the products the store pairs with this one -->
+      <!-- What the product page adds under the options, like other products of its collection -->
       <slot />
     </div>
 
@@ -319,26 +240,13 @@ useAgentTool(defineAgentTool<{ quantity?: number }>({
       ref="buyBar"
       class="sticky bottom-0 z-10 border-t border-default bg-default/94 px-10 pt-4 pb-6 backdrop-blur-sm"
     >
-      <form
-        ref="addForm"
-        v-bind="form.formProps({ beforeSubmit: openCart })"
-      >
-        <input
-          type="hidden"
-          v-bind="form.register('merchandiseId', {})"
-        >
-
-        <input
-          type="hidden"
-          v-bind="form.register('quantity', { value: quantity })"
-        >
-
+      <form @submit.prevent="submit">
         <div class="mb-3 flex items-baseline justify-between gap-4">
           <span class="min-w-0 truncate text-sm text-muted">{{ summary }}</span>
 
           <ProductPrice
+            v-if="total"
             :price="total"
-            :compare-at-price="compareAtTotal"
             class="shrink-0 text-xl font-medium text-highlighted"
           />
         </div>
@@ -367,30 +275,15 @@ useAgentTool(defineAgentTool<{ quantity?: number }>({
           />
 
           <UButton
-            v-bind="form.register('addToCart', {})"
+            type="submit"
+            name="add-to-cart"
             size="xl"
             block
-            :loading="form.pending.value || (!form.selectedVariant && props.loading)"
             :disabled="!addable"
             :label="label"
             class="min-w-0 flex-1 px-2"
           />
-
-          <ProductBuyWithShop
-            v-if="!props.compact"
-            :product="props.product"
-            :quantity="quantity"
-          />
         </div>
-
-        <p
-          v-for="error in errors"
-          :key="error.message"
-          role="alert"
-          class="mt-2.5 text-center text-sm text-error"
-        >
-          {{ error.message }}
-        </p>
 
         <p class="mt-2.5 text-center text-xs text-muted">
           {{ $t('cart.taxes') }}

@@ -17,6 +17,9 @@ declare module 'nuxt/schema' {
         /** The handle of the collection the home page's product row shows, see `useFeaturedProducts` */
         featured: string
       }
+
+      /** The colour of a colour option's value, by its name, see `useSwatch` */
+      swatches: Record<string, string>
     }
   }
 }

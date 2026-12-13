@@ -1,40 +1,26 @@
 <script setup lang="ts">
 const props = defineProps<{
-  product: ProductFormFieldsFragment
+  product: Pick<ProductDetail, 'handle' | 'title' | 'images'>
   sizes?: string
-  /** Opens the media in a fullscreen carousel on click */
+  /** Opens the images in a fullscreen carousel on click */
   lightbox?: boolean
 }>()
 
-const selection = useProduct()
+const form = useProductForm()
 
-// The image of the selected variant, kept while a selection doesn't resolve to a variant
-const variantUrl = ref(selection.selectedVariant?.image?.url)
+// Until a variant is chosen, every image of the product. Then the images of that variant: its own first, like the ones
+// of its colour, then the product's images that belong to no variant, see `toProductDetail`. Picking another size keeps
+// the images of the same colour. A variant without images of its own shows the product's other images
+const media = computed<ProductImage[]>(() => {
+  const variant = form.selectedVariant.value
 
-watch(() => selection.selectedVariant, (variant) => {
-  if (variant) variantUrl.value = variant.image?.url ?? undefined
+  if (!form.chosen.value || !variant?.images.length) return props.product.images
+
+  return variant.images.flatMap(id => props.product.images.find(image => image.id === id) ?? [])
 })
 
-const allMedia = computed(() => flattenConnection(props.product.media))
-
-// The images of the variants the options lead to, one per color for instance
-const variantUrls = computed(() => new Set([variantUrl.value, ...selection.options.flatMap(option => option.values.map(value => value.variant?.image?.url))].filter(Boolean)))
-
-// Stores lay out a product's media by variant: each variant image comes first, followed by the other photos of that
-// variant, like its back and a detail, up to the next variant image. The gallery only shows the run of the selected
-// variant, so picking another size keeps the photos of the same color. Media before the first variant image belong to
-// every variant, and a product without variant images shows all of its media
-const media = computed(() => {
-  const items = allMedia.value
-  const start = items.findIndex(item => mediaUrl(item) === variantUrl.value)
-
-  if (start < 0) return items
-
-  const end = items.findIndex((item, index) => index > start && variantUrls.value.has(mediaUrl(item)))
-  const shared = items.findIndex(item => variantUrls.value.has(mediaUrl(item)))
-
-  return [...items.slice(start, end < 0 ? undefined : end), ...items.slice(0, shared)]
-})
+// The first image of the variants the options lead to, one per colour for instance
+const variantUrls = computed(() => new Set(form.options.value.flatMap(option => option.values.map(value => value.image)).filter(Boolean)))
 
 // The image of the card the visitor opened, already decoded, so the gallery shows a full image instead of an empty one
 // while the larger one loads
@@ -43,7 +29,7 @@ const placeholder = computed(() => {
   const lead = media.value[0]
   const opened = openedProduct.value
 
-  return lead && opened?.src && opened.handle === props.product.handle && opened.url?.split('?')[0] === mediaUrl(lead)?.split('?')[0]
+  return lead && opened?.src && opened.handle === props.product.handle && opened.url?.split('?')[0] === lead.url.split('?')[0]
     ? opened.src
     : undefined
 })
@@ -72,16 +58,14 @@ const loadLikely = () => {
   load(neighbors(current.value))
 
   for (const url of variantUrls.value) {
-    const item = allMedia.value.find(item => mediaUrl(item) === url)
-
-    if (item?.__typename === 'MediaImage' && !media.value.includes(item)) warmImage(item.image, props.sizes ?? PRODUCT_IMAGE_SIZES)
+    if (!media.value.some(image => image.url === url)) warmImage(url, props.sizes ?? PRODUCT_IMAGE_SIZES)
   }
 }
 
 watch(idle, loadLikely)
 
-// Another variant's photos start over from its first one, which the carousel remounts on
-watch(() => media.value[0]?.id, () => {
+// Another variant's images start over from its first one, which the carousel remounts on
+watch(() => media.value.map(image => image.id).join(), () => {
   current.value = 0
   loadLikely()
 })
@@ -101,17 +85,13 @@ const select = (index: number) => {
   load(neighbors(index))
 }
 
-// Videos keep their own controls and fullscreen button, the lightbox shows the images and the previews of 3D models
-const images = computed(() => media.value.filter(item => item.__typename !== 'ExternalVideo' && !(item.__typename === 'Video' && item.sources.length)))
-const currentImage = computed(() => images.value.indexOf(media.value[current.value]!))
-
 const root = useTemplateRef('root')
 const carousel = useTemplateRef('carousel')
 
 const enlarged = reactive({ mounted: false, open: false, index: 0, placeholder: undefined as string | undefined })
 
 const openLightbox = () => {
-  if (currentImage.value < 0) return
+  if (!media.value[current.value]) return
 
   // The image already on screen, shown in the lightbox until its larger copy has loaded
   const slide = root.value?.querySelectorAll('[data-slot="item"]')[current.value] ?? root.value
@@ -120,21 +100,19 @@ const openLightbox = () => {
   Object.assign(enlarged, {
     mounted: true,
     open: true,
-    index: currentImage.value,
+    index: current.value,
     placeholder: image?.complete ? image.currentSrc : undefined
   })
 }
 
-// Clicks on the arrows, the dots and the videos are their own, and the carousel swallows the click that ends a swipe
+// Clicks on the arrows and the dots are their own, and the carousel swallows the click that ends a swipe
 const onClick = (event: MouseEvent) => {
   if (props.lightbox && (event.target as HTMLElement).localName === 'img') openLightbox()
 }
 
 // The gallery comes back on the image the visitor last looked at
 const onLightboxSelect = (index: number) => {
-  const item = media.value.indexOf(images.value[index]!)
-
-  if (item >= 0 && item !== current.value) carousel.value?.emblaApi?.scrollTo(item, true)
+  if (index !== current.value) carousel.value?.emblaApi?.scrollTo(index, true)
 }
 </script>
 
@@ -151,7 +129,7 @@ const onLightboxSelect = (index: number) => {
     <UCarousel
       v-if="media.length > 1"
       ref="carousel"
-      :key="media[0]?.id"
+      :key="media.map(image => image.id).join()"
       v-slot="{ item, index }"
       :items="media"
       :prev="carouselArrow"
@@ -174,23 +152,23 @@ const onLightboxSelect = (index: number) => {
       loop
       @select="select"
     >
-      <ProductMedia
+      <ProductImage
         v-if="index === 0 || loaded.has(item.id)"
-        :media="item"
+        :src="item.url"
+        :alt="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
         :sizes="props.sizes"
         loading="eager"
         :fetchpriority="index === 0 ? 'high' : 'low'"
         :preload="index === 0"
         :placeholder="index === 0 ? placeholder : undefined"
-        :title="`${props.product.title}${index !== 0 ? ` (${index})` : ''}`"
       />
     </UCarousel>
 
-    <ProductMedia
+    <ProductImage
       v-else-if="media[0]"
-      :media="media[0]"
+      :src="media[0].url"
+      :alt="props.product.title"
       :sizes="props.sizes"
-      :title="props.product.title"
       loading="eager"
       preload
       :placeholder="placeholder"
@@ -198,7 +176,7 @@ const onLightboxSelect = (index: number) => {
 
     <!-- Keyboard and screen reader access to the lightbox, a click on the image does the same -->
     <UButton
-      v-if="props.lightbox && currentImage >= 0"
+      v-if="props.lightbox && media.length"
       icon="i-lucide-maximize-2"
       color="neutral"
       variant="glass"
@@ -211,7 +189,7 @@ const onLightboxSelect = (index: number) => {
     <LazyProductLightbox
       v-if="enlarged.mounted"
       v-model:open="enlarged.open"
-      :media="images"
+      :images="media"
       :title="props.product.title"
       :index="enlarged.index"
       :placeholder="enlarged.placeholder"
