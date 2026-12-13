@@ -2,6 +2,7 @@
 const localePath = useLocalePath()
 const { t } = useI18n()
 const { language } = useLocalization()
+const contentLang = useContentLang()
 
 // The blogs of `content/<language>/blogs/`, read on the server, see `server/api/content/`
 const { data: blogs, error } = await useFetch('/api/content/blogs', {
@@ -46,7 +47,9 @@ usePageSeo({
           }"
         >
           <template #title>
-            <h2>{{ blog.title }}</h2>
+            <h2 :lang="contentLang(blog)">
+              {{ blog.title }}
+            </h2>
           </template>
 
           <span class="grid size-10 shrink-0 place-items-center rounded-full bg-default">

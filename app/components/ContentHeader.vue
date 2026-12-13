@@ -3,8 +3,13 @@ import type { BreadcrumbItem, PageHeaderProps } from '@nuxt/ui'
 
 const props = defineProps<{
   title?: string
+  /** The language of the title when it's not the page's, see `useContentLang()` */
+  titleLang?: string
   description?: string
-  breadcrumb?: BreadcrumbItem[]
+  /** The language of the description when it's not the page's */
+  descriptionLang?: string
+  /** Its items can have a `lang` too */
+  breadcrumb?: Array<BreadcrumbItem & { lang?: string }>
   as?: PageHeaderProps['as']
   ui?: Partial<Record<'root' | 'headline' | 'wrapper' | 'title' | 'description', string>>
 }>()
@@ -32,7 +37,25 @@ const props = defineProps<{
         color="neutral"
         separator-icon="i-lucide-slash"
         :ui="{ list: 'justify-center' }"
-      />
+      >
+        <template #item-label="{ item }">
+          <span :lang="item.lang">{{ item.label }}</span>
+        </template>
+      </UBreadcrumb>
+    </template>
+
+    <template
+      v-if="props.title && props.titleLang"
+      #title
+    >
+      <span :lang="props.titleLang">{{ props.title }}</span>
+    </template>
+
+    <template
+      v-if="props.description && props.descriptionLang"
+      #description
+    >
+      <span :lang="props.descriptionLang">{{ props.description }}</span>
     </template>
 
     <slot />

@@ -19,6 +19,9 @@ const rawbody = { rawbody: z.string() }
 // - `<language>/pages/<handle>.md`: a page, at `/pages/<handle>`
 // - `<language>/policies/<handle>.md`: a policy, at `/policies/<handle>`
 //
+// The default market's language has every file: another language's file stands in nowhere, so a file in it alone would
+// only exist in that language's markets. The handle `index` is reserved, see `shared/content.ts`.
+//
 // `shared/content.ts` has the front matter of each, which `modules/content.ts` checks. Headings start at `##`, the title
 // is the page's `h1`. Images are files of `public/`, resized by Nuxt Image, see `public/images/content/`. Links to the
 // store's pages are written without the market's prefix, like `/pages/contact`, which they get when they render. A

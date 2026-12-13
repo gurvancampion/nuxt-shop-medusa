@@ -12,6 +12,18 @@ const text = (what: string) => z.string({ error: missing(what) }).trim().min(1, 
 export const contentHandle = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
+ * Handles no file can take. Nuxt Content gives `index.md` the path of its folder, like `/en/pages` or, for an article,
+ * its blog's `/en/blogs/journal`, so anything that reads the collections' paths would take it for the folder itself.
+ * The routes of the content, `app/pages/blogs/`, `app/pages/pages/` and `app/pages/policies/`, have no other name of
+ * their own under a handle
+ */
+export const reservedContentHandles: readonly string[] = ['index']
+
+/** Whether `value` can be the handle of a blog, an article, a page or a policy */
+export const isContentHandle = (value: unknown): value is string =>
+  typeof value === 'string' && contentHandle.test(value) && !reservedContentHandles.includes(value)
+
+/**
  * An image: a file of `public/`, like `/images/blog/linen.jpg`, which Nuxt Image resizes, or an `https://` URL of a
  * host listed in `NUXT_IMAGE_DOMAINS`
  */

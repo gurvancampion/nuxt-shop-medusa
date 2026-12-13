@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import type { NavigationMenuItem } from '@nuxt/ui'
+
 const localePath = useLocalePath()
 const route = useRoute()
 const { t } = useI18n()
 const { language } = useLocalization()
+const contentLang = useContentLang()
 
 const handle = computed(() => route.params.handle as string)
 
@@ -17,10 +20,11 @@ if (error.value) throw toContentError(error.value, t('error.policy'))
 
 const policy = computed(() => data.value?.policy)
 
-const links = computed(() => [
+const links = computed<NavigationMenuItem[]>(() => [
   { label: t('policies.title'), type: 'label' as const },
   ...data.value?.policies.map(item => ({
     label: item.title,
+    lang: contentLang(item),
     to: localePath(`/policies/${item.handle}`)
   })) ?? []
 ])
@@ -36,6 +40,7 @@ usePageSeo({
     <ContentHeader
       as="header"
       :title="policy?.title"
+      :title-lang="contentLang(policy)"
       :ui="{ root: 'pb-14' }"
     />
 
@@ -47,14 +52,17 @@ usePageSeo({
           color="neutral"
           :aria-label="$t('policies.title')"
           class="sticky top-24"
-        />
+        >
+          <template #item-label="{ item }">
+            <span :lang="item.lang">{{ item.label }}</span>
+          </template>
+        </UNavigationMenu>
       </div>
 
-      <!-- A policy that isn't translated is in the default language -->
       <ContentBody
         v-if="policy"
         :value="policy.body"
-        :lang="policy.language !== language ? policy.language : undefined"
+        :lang="contentLang(policy)"
         class="mx-auto w-full max-w-170 lg:mx-0"
       />
     </div>

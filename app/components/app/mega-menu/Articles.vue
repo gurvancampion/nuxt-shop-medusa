@@ -21,6 +21,7 @@ const props = defineProps<{
 const { t, localeProperties } = useI18n()
 const localePath = useLocalePath()
 const { language } = useLocalization()
+const contentLang = useContentLang()
 
 // The same key as `prefetch`, whose result it reuses
 const { data: articles, status } = useAsyncData(() => articlesKey(language.value, props.item), () => fetchArticles(language.value, props.item), {
@@ -81,16 +82,15 @@ const links = computed(() => {
             class="text-[13px] text-muted"
           />
 
-          <!-- An article that isn't translated is in the default language -->
           <span
-            :lang="article.language !== language ? article.language : undefined"
+            :lang="contentLang(article)"
             class="mt-3 line-clamp-2 text-[19px]/[1.3] font-medium"
           >
             {{ article.title }}
           </span>
 
           <span
-            :lang="article.language !== language ? article.language : undefined"
+            :lang="contentLang(article)"
             class="mt-2.5 line-clamp-3 text-sm/[1.6] text-muted"
           >
             {{ article.description }}

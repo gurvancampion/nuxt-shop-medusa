@@ -3,6 +3,7 @@ const localePath = useLocalePath()
 const route = useRoute()
 const { t, localeProperties } = useI18n()
 const { language } = useLocalization()
+const contentLang = useContentLang()
 const img = useImage()
 
 const handle = computed(() => route.params.blogHandle as string)
@@ -24,7 +25,7 @@ const articleData = computed(() => data.value?.article)
 const more = computed(() => data.value?.more ?? [])
 
 // An article that isn't translated is in the default language
-const articleLanguage = computed(() => articleData.value && articleData.value.language !== language.value ? articleData.value.language : undefined)
+const articleLanguage = computed(() => contentLang(articleData.value))
 
 const absolute = useAbsoluteUrl()
 
@@ -78,10 +79,12 @@ useJsonLd('article', () => {
       <ContentHeader
         as="header"
         :title="articleData?.title"
+        :title-lang="articleLanguage"
         :description="articleData?.description"
+        :description-lang="articleLanguage"
         :breadcrumb="[
           { label: $t('breadcrumb.blogs'), to: localePath('/blogs') },
-          { label: blog?.title, to: localePath(`/blogs/${handle}`), active: false }
+          { label: blog?.title, lang: contentLang(blog), to: localePath(`/blogs/${handle}`), active: false }
         ]"
         :ui="{
           root: 'border-b pb-12',
@@ -101,6 +104,7 @@ useJsonLd('article', () => {
         v-if="articleData?.image"
         :src="articleData.image.src"
         :alt="articleData.image.alt"
+        :lang="articleLanguage"
         :width="articleData.image.width"
         :height="articleData.image.height"
         sizes="100vw sm:680px"
@@ -139,12 +143,17 @@ useJsonLd('article', () => {
       class="mx-auto mt-24 max-w-170"
     >
       <div class="mb-5 flex items-baseline justify-between gap-4">
-        <h2
+        <i18n-t
           id="more-articles"
+          keypath="article.more"
+          tag="h2"
+          scope="global"
           class="text-xl font-medium text-highlighted"
         >
-          {{ $t('article.more', { blog: blog?.title }) }}
-        </h2>
+          <template #blog>
+            <span :lang="contentLang(blog)">{{ blog?.title }}</span>
+          </template>
+        </i18n-t>
 
         <NuxtLink
           :to="localePath(`/blogs/${handle}`)"
@@ -184,7 +193,13 @@ useJsonLd('article', () => {
           </template>
 
           <template #title>
-            <h3>{{ item.title }}</h3>
+            <h3 :lang="contentLang(item)">
+              {{ item.title }}
+            </h3>
+          </template>
+
+          <template #description>
+            <span :lang="contentLang(item)">{{ item.description }}</span>
           </template>
 
           <template #footer>

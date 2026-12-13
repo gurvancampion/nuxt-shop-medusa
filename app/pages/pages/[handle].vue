@@ -2,6 +2,7 @@
 const route = useRoute()
 const { t } = useI18n()
 const { language } = useLocalization()
+const contentLang = useContentLang()
 
 const handle = computed(() => route.params.handle as string)
 
@@ -25,14 +26,14 @@ usePageSeo({
       <ContentHeader
         as="header"
         :title="page?.title"
+        :title-lang="contentLang(page)"
         :ui="{ root: 'pb-12' }"
       />
 
-      <!-- A page that isn't translated is in the default language -->
       <ContentBody
         v-if="page"
         :value="page.body"
-        :lang="page.language !== language ? page.language : undefined"
+        :lang="contentLang(page)"
       />
     </article>
   </UContainer>

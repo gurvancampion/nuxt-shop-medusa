@@ -4,7 +4,7 @@ import type { ContentImage } from '#shared/content'
 
 import { queryCollection } from '@nuxt/content/server'
 import { defaultMarket, markets } from '#markets'
-import { contentHandle } from '#shared/content'
+import { isContentHandle as isHandle } from '#shared/content'
 
 // The blogs, articles, pages and policies of `content/<language>/`, read from Nuxt Content's collections, see
 // `content.config.ts`. Only the server queries them: a query in the browser would download Nuxt Content's SQLite build
@@ -13,7 +13,8 @@ import { contentHandle } from '#shared/content'
 //
 // A market shows each file in its language, or in the default market's language when that file isn't translated. A
 // file is `<language>/<path>`, its stem in the collection, like `fr/pages/about`: the market's language comes first,
-// and the default language's file of the same path stands in for a missing one
+// and the default language's file of the same path stands in for a missing one. `modules/content.ts` makes sure the
+// default language has every file, so a page every list links to exists in every market
 
 /** A blog, from `<language>/blogs/<handle>.md` */
 export interface ContentBlog {
@@ -51,8 +52,8 @@ const languages = new Set(markets.map(market => market.language))
 /** The languages a market reads content in, best first: its own, then the default market's */
 export const contentLanguages = (language: string) => [...new Set([language, defaultMarket.language])]
 
-/** Whether a URL segment can be the handle of a blog, an article, a page or a policy */
-export const isContentHandle = (value: unknown): value is string => typeof value === 'string' && contentHandle.test(value)
+/** Whether a URL segment can be the handle of a blog, an article, a page or a policy, see `shared/content.ts` */
+export const isContentHandle = isHandle
 
 /**
  * A route of `server/api/content/`. It gets the `language` query, the market's language, which the page sends since
@@ -86,10 +87,15 @@ const splitStem = (stem: string) => {
   return { language, path: path.join('/'), handle: path.at(-1) ?? '' }
 }
 
+// Whether the page of a file can be found, its handles being ones the routes take. `modules/content.ts` fails the build
+// on any other file, which `nuxt dev` only reports
+const hasHandles = (path: string) => path.split('/').slice(1).every(isContentHandle)
+
 /**
  * One file for each path, in the best of the languages, keeping the order of `items`: the market's language when the
- * file is translated, else the default market's. For a query of its own, like one that selects `rawbody`, with
- * `translationStems` or a `stem LIKE '<language>/<folder>/%'` condition for each of `contentLanguages(language)`
+ * file is translated, else the default market's. A file whose handle no route takes is left out. For a query of its
+ * own, like one that selects `rawbody`, with `translationStems` or a `stem LIKE '<language>/<folder>/%'` condition
+ * for each of `contentLanguages(language)`
  */
 export const pickTranslations = <T extends { stem: string }>(items: T[], language: string) => {
   const order = contentLanguages(language)
@@ -99,7 +105,7 @@ export const pickTranslations = <T extends { stem: string }>(items: T[], languag
     const { language, path } = splitStem(item.stem)
     const rank = order.indexOf(language)
 
-    if (rank !== -1 && rank < (best.get(path) ?? Infinity)) best.set(path, rank)
+    if (rank !== -1 && rank < (best.get(path) ?? Infinity) && hasHandles(path)) best.set(path, rank)
   }
 
   return items.filter((item) => {
@@ -164,16 +170,30 @@ export const findBlog = async (event: H3Event, language: string, handle: string)
   return item && toBlog(item)
 }
 
-/** The articles of a blog, or of every blog without one, newest first, at most `limit` */
+/**
+ * The articles of a blog, or of every blog without one, newest first, at most `limit`. Only the articles whose blog
+ * exists in the market, whose page the article route finds
+ */
 export const listArticles = async (event: H3Event, language: string, { blog, limit }: { blog?: string, limit?: number } = {}) => {
-  const items = await queryCollection(event, 'articles')
-    .orWhere(inFolder(language, blog ? `blogs/${blog}` : 'blogs'))
-    .select(...articleFields)
-    .order('date', 'DESC')
-    .order('stem', 'ASC')
-    .all()
+  const [items, blogs] = await Promise.all([
+    queryCollection(event, 'articles')
+      .orWhere(inFolder(language, blog ? `blogs/${blog}` : 'blogs'))
+      .select(...articleFields)
+      .order('date', 'DESC')
+      .order('stem', 'ASC')
+      .all(),
+    queryCollection(event, 'blogs')
+      .orWhere(inFolder(language, 'blogs'))
+      .select('stem')
+      .all()
+  ])
 
-  return pickTranslations(items, language).slice(0, limit).map(toArticleSummary)
+  const handles = new Set(pickTranslations(blogs, language).map(item => splitStem(item.stem).handle))
+
+  return pickTranslations(items, language)
+    .map(toArticleSummary)
+    .filter(article => handles.has(article.blog))
+    .slice(0, limit)
 }
 
 /** An article with its parsed markdown, or `undefined` when it doesn't exist */

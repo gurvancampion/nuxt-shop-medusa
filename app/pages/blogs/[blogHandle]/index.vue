@@ -3,6 +3,7 @@ const localePath = useLocalePath()
 const route = useRoute()
 const { t } = useI18n()
 const { language } = useLocalization()
+const contentLang = useContentLang()
 
 const handle = computed(() => route.params.blogHandle as string)
 
@@ -28,10 +29,11 @@ usePageSeo({
   <UContainer class="pb-30">
     <ContentHeader
       :title="blog?.title"
+      :title-lang="contentLang(blog)"
       :description="$t('blogs.articles', articles.length)"
       :breadcrumb="[
         { label: $t('breadcrumb.blogs'), to: localePath('/blogs') },
-        { label: blog?.title }
+        { label: blog?.title, lang: contentLang(blog) }
       ]"
     />
 
@@ -50,9 +52,8 @@ usePageSeo({
             :author="article.author"
           />
 
-          <!-- An article that isn't translated is in the default language -->
           <h2
-            :lang="article.language !== language ? article.language : undefined"
+            :lang="contentLang(article)"
             class="mt-2.5 text-[28px]/[1.25] font-medium text-highlighted text-balance"
           >
             <NuxtLink
@@ -64,7 +65,7 @@ usePageSeo({
           </h2>
 
           <p
-            :lang="article.language !== language ? article.language : undefined"
+            :lang="contentLang(article)"
             class="mt-3 text-[17px]/[1.7] text-toned text-pretty"
           >
             {{ article.description }}
