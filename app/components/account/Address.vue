@@ -1,36 +1,33 @@
 <script setup lang="ts">
-import type { AddressFieldsFragment } from '#shopify/customer-account'
+import type { HttpTypes } from '@medusajs/types'
 
 const props = defineProps<{
-  address: AddressFieldsFragment
-  isDefault?: boolean
+  address: HttpTypes.StoreCustomerAddress
 }>()
 
 const emit = defineEmits<{
   edit: []
-  changed: []
 }>()
 
 const { setDefaultAddress, deleteAddress, loading } = useAccount()
+const { language } = useLocalization()
 
 const confirming = ref(false)
 
-const short = computed(() => props.address.address1 ?? props.address.formatted[0] ?? '')
+const lines = computed(() => [...addressLines(props.address, language.value), props.address.phone].filter(Boolean))
 
-const onSetDefault = async () => {
-  const address = await setDefaultAddress(props.address.id)
+const short = computed(() => props.address.address_1 ?? lines.value[0] ?? '')
 
-  if (address) emit('changed')
-}
+// The account's default is the default for shipping and billing. An address that is only one of them, set elsewhere
+// like in the admin, says which
+const isDefault = computed(() => addressDefault(props.address))
+
+const onSetDefault = () => setDefaultAddress(props.address.id)
 
 const onDelete = async () => {
-  const deletedId = await deleteAddress(props.address.id)
-
-  if (!deletedId) return
+  if (!await deleteAddress(props.address.id)) return
 
   confirming.value = false
-
-  emit('changed')
 }
 </script>
 
@@ -41,21 +38,21 @@ const onDelete = async () => {
   >
     <div class="flex min-h-6 items-center justify-between gap-3">
       <h3 class="text-[15px] font-medium text-highlighted">
-        {{ [address.firstName, address.lastName].filter(Boolean).join(' ') || $t('account.addresses.title') }}
+        {{ addressName(address) || $t('account.addresses.title') }}
       </h3>
 
       <UBadge
         v-if="isDefault"
         color="neutral"
         variant="soft"
-        :label="$t('account.addresses.default')"
+        :label="$t(isDefault === 'both' ? 'account.addresses.default' : `account.addresses.default${isDefault === 'shipping' ? 'Shipping' : 'Billing'}`)"
       />
     </div>
 
     <address class="grow text-sm/[1.7] text-muted not-italic">
       <span
-        v-for="line in address.formatted"
-        :key="line"
+        v-for="(line, index) in lines"
+        :key="index"
         class="block"
       >
         {{ line }}
@@ -74,12 +71,13 @@ const onDelete = async () => {
       />
 
       <UButton
-        v-if="!isDefault"
+        v-if="isDefault !== 'both'"
         color="neutral"
         variant="ghost"
         icon="i-lucide-star"
         :loading="loading"
         :label="$t('account.addresses.setDefault')"
+        :aria-label="$t('account.addresses.setDefaultLabel', { address: short })"
         size="sm"
         class="text-toned hover:text-highlighted"
         @click="onSetDefault"
@@ -100,7 +98,7 @@ const onDelete = async () => {
     <UModal
       v-model:open="confirming"
       :title="$t('account.addresses.confirm.title')"
-      :description="$t('account.addresses.confirm.description')"
+      :description="$t(isDefault ? 'account.addresses.confirm.defaultDescription' : 'account.addresses.confirm.description')"
       :ui="{ title: 'text-lg' }"
     >
       <template #footer>

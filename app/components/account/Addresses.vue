@@ -1,24 +1,12 @@
 <script setup lang="ts">
-import type { AddressFieldsFragment } from '#shopify/customer-account'
+import type { HttpTypes } from '@medusajs/types'
 
 const props = defineProps<{
-  addresses: AddressFieldsFragment[]
-  defaultAddressId?: string
-}>()
-
-const emit = defineEmits<{
-  updated: []
+  addresses: HttpTypes.StoreCustomerAddress[]
 }>()
 
 // The inline form is open when this is set: `true` to add an address, or the address being edited
-const form = ref<AddressFieldsFragment | true>()
-
-const open = computed({
-  get: () => !!form.value,
-  set: (value) => {
-    if (!value) form.value = undefined
-  }
-})
+const form = ref<HttpTypes.StoreCustomerAddress | true>()
 
 const editing = computed(() => form.value === true ? undefined : form.value)
 
@@ -36,12 +24,20 @@ function newAddress() {
  * fill it in with save_address.
  * @tool
  */
-function editAddress(address: AddressFieldsFragment) {
+function editAddress(address: HttpTypes.StoreCustomerAddress) {
   form.value = address
 }
 
+// The default first, then the newest
 const addresses = computed(() => [...props.addresses].sort((a, b) =>
-  Number(b.id === props.defaultAddressId) - Number(a.id === props.defaultAddressId)))
+  Number(!!b.is_default_shipping) - Number(!!a.is_default_shipping)
+  || Number(!!b.is_default_billing) - Number(!!a.is_default_billing)
+  || b.created_at.localeCompare(a.created_at)))
+
+// An address deleted while its form is open, from another tab for example, closes the form
+watch(() => props.addresses, (list) => {
+  if (editing.value && !list.some(address => address.id === editing.value!.id)) form.value = undefined
+})
 </script>
 
 <template>
@@ -67,12 +63,13 @@ const addresses = computed(() => [...props.addresses].sort((a, b) =>
       />
     </div>
 
-    <AccountAddressForm
+    <!-- Keyed by the address, so switching to another one starts from its values -->
+    <AccountAddressEditor
+      v-if="form"
       id="account-address-form"
-      v-model:open="open"
+      :key="editing?.id ?? 'new'"
       :address="editing"
-      :is-default="!!editing && editing.id === defaultAddressId"
-      @saved="emit('updated')"
+      @close="form = undefined"
     />
 
     <div
@@ -83,14 +80,12 @@ const addresses = computed(() => [...props.addresses].sort((a, b) =>
         v-for="address in addresses"
         :key="address.id"
         :address="address"
-        :is-default="address.id === defaultAddressId"
         @edit="editAddress(address)"
-        @changed="emit('updated')"
       />
     </div>
 
     <UEmpty
-      v-else-if="!open"
+      v-else-if="!form"
       icon="i-lucide-map-pin-off"
       :description="$t('account.addresses.empty')"
     />

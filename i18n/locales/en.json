@@ -101,7 +101,7 @@
       "firstName": "First name",
       "lastName": "Last name",
       "save": "Save changes",
-      "managedByShopify": "Your email address and phone number are managed by Shopify and cannot be changed here.",
+      "emailFixed": "Your email address and phone number cannot be changed here.",
       "toast": {
         "updated": "Your profile has been updated.",
         "error": "Your profile could not be updated."
@@ -115,14 +115,16 @@
       "viewLabel": "View order {name}",
       "items": "{count} item | {count} items",
       "status": {
-        "PAID": "Paid",
-        "PENDING": "Pending",
-        "AUTHORIZED": "Authorized",
-        "PARTIALLY_PAID": "Partially paid",
-        "PARTIALLY_REFUNDED": "Partially refunded",
-        "REFUNDED": "Refunded",
-        "VOIDED": "Voided",
-        "EXPIRED": "Expired"
+        "not_paid": "Not paid",
+        "awaiting": "Awaiting payment",
+        "authorized": "Authorized",
+        "partially_authorized": "Partially authorized",
+        "captured": "Paid",
+        "partially_captured": "Partially paid",
+        "partially_refunded": "Partially refunded",
+        "refunded": "Refunded",
+        "canceled": "Payment canceled",
+        "requires_action": "Action required"
       },
       "notFound": "This order could not be found.",
       "detail": {
@@ -131,26 +133,24 @@
         "items": "Items",
         "summary": "Summary",
         "subtotal": "Subtotal",
+        "discount": "Discounts",
         "shipping": "Shipping",
         "tax": "Tax",
         "total": "Total",
         "quantity": "Quantity: {count}",
         "shippingAddress": "Shipping address",
         "billingAddress": "Billing address",
-        "manage": "Manage order"
+        "shippingMethod": "Shipping method"
       },
       "fulfillment": {
-        "FULFILLED": "Fulfilled",
-        "IN_PROGRESS": "In progress",
-        "ON_HOLD": "On hold",
-        "OPEN": "Open",
-        "PARTIALLY_FULFILLED": "Partially fulfilled",
-        "PENDING_FULFILLMENT": "Pending fulfillment",
-        "READY_FOR_DELIVERY": "Ready for delivery",
-        "READY_FOR_PICKUP": "Ready for pickup",
-        "RESTOCKED": "Restocked",
-        "SCHEDULED": "Scheduled",
-        "UNFULFILLED": "Unfulfilled"
+        "not_fulfilled": "Not shipped",
+        "partially_fulfilled": "Partially prepared",
+        "fulfilled": "Prepared",
+        "partially_shipped": "Partially shipped",
+        "shipped": "Shipped",
+        "partially_delivered": "Partially delivered",
+        "delivered": "Delivered",
+        "canceled": "Shipping canceled"
       },
       "back": "Back to orders"
     },
@@ -173,11 +173,15 @@
       "deleteLabel": "Delete {address}",
       "save": "Save address",
       "default": "Default",
+      "defaultShipping": "Default for shipping",
+      "defaultBilling": "Default for billing",
       "setDefault": "Set as default",
+      "setDefaultLabel": "Set {address} as default",
       "empty": "You haven't saved any addresses yet.",
       "confirm": {
         "title": "Delete this address?",
-        "description": "This cannot be undone."
+        "description": "This cannot be undone.",
+        "defaultDescription": "This is your default address. Your account will have no default address until you set another one. This cannot be undone."
       },
       "fields": {
         "firstName": "First name",
@@ -189,9 +193,11 @@
         "zip": "Postal code",
         "country": "Country",
         "zone": "State / province",
-        "zoneHint": "Code, e.g. BE",
+        "zoneHint": "Code, like CA",
+        "zoneInvalid": "Enter the code, like CA",
         "phone": "Phone",
-        "required": "Required"
+        "required": "Required",
+        "tooLong": "Too long"
       },
       "toast": {
         "created": "Address added.",
