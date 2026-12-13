@@ -1,7 +1,7 @@
 > [!WARNING]
 > **Work in progress: this template is being ported from Shopify to a self-hosted [Medusa](https://medusajs.com) v2 backend.** The plan and its progress are tracked in [the spec](https://github.com/gurvancampion/nuxt-shop-medusa/issues/2). Until the port is done, the pages not ported yet show a placeholder inside the real layout, the Shopify code waiting to be ported lives in `legacy/`, and the rest of this README still describes the original Shopify template.
 
-The demo backend is ready: from the repository root, `docker compose up -d --wait` starts a seeded Medusa on http://localhost:9000, with its admin at http://localhost:9000/app (`admin@example.com` / `supersecret`, local demos only). See [`api/README.md`](api/README.md).
+The demo backend is ready: from the repository root, `docker compose up -d --wait` starts a seeded Medusa on http://localhost:9000, with its admin at http://localhost:9000/app (`admin@example.com` / `supersecret`, local demos only). See [`api/README.md`](api/README.md). The storefront picks up its URL and publishable key by itself; to use another Medusa, set `NUXT_PUBLIC_MEDUSA_BACKEND_URL` and `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` (see `.env.example`) before building, since the markets are read from the backend's regions and locales at build time.
 
 # Nuxt Shop Template
 

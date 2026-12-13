@@ -1,8 +1,25 @@
+import { readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { ASSISTANT_RATE_LIMIT } from './shared/utils/assistant'
 
 // Canonical, `hreflang`, `llms.txt` and the markdown version of each page need absolute URLs
 const siteUrl = process.env.NUXT_PUBLIC_SITE_URL
   || (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : undefined)
+
+// The Medusa backend's URL and publishable key. They're needed at build time, when `modules/markets.ts` reads the
+// regions and locales, and at runtime, where the same variables can change them. Without either, the URL and key the
+// demo backend writes on every start, see `api/README.md`
+const demoBackend = (() => {
+  if (process.env.NUXT_PUBLIC_MEDUSA_BACKEND_URL || process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY) return {}
+
+  try {
+    return parseEnv(readFileSync(new URL('./api/.demo/storefront.env', import.meta.url), 'utf8'))
+  } catch {
+    return {}
+  }
+})()
+
+const medusaBackendUrl = process.env.NUXT_PUBLIC_MEDUSA_BACKEND_URL || demoBackend.MEDUSA_BACKEND_URL || ''
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -41,7 +58,11 @@ export default defineNuxtConfig({
   // Filled in by the changes that connect each service. Values in `public` reach the browser, the others stay on the server
   runtimeConfig: {
     // The Medusa backend
-    medusa: {},
+    medusa: {
+      // The URL the server reaches the backend on, like an internal address, `NUXT_MEDUSA_BACKEND_URL`. The public
+      // URL by default
+      backendUrl: process.env.NUXT_MEDUSA_BACKEND_URL || ''
+    },
 
     // Stripe, for card and wallet payments
     stripe: {},
@@ -64,7 +85,12 @@ export default defineNuxtConfig({
     },
 
     public: {
-      medusa: {},
+      medusa: {
+        // The URL the browser reaches the backend on, `NUXT_PUBLIC_MEDUSA_BACKEND_URL`
+        backendUrl: medusaBackendUrl,
+        // The publishable key, linked to the storefront's sales channel, `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
+        publishableKey: process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || demoBackend.MEDUSA_PUBLISHABLE_KEY || ''
+      },
       stripe: {},
       assistant: {
         // Whether the server has a model key, set on each request by `server/plugins/assistant.ts`
@@ -211,11 +237,14 @@ export default defineNuxtConfig({
     }
   },
 
-  // `@nuxt/image` 2 has no `xs` screen, which made it drop the phone sizes of every image
   image: {
+    // `@nuxt/image` 2 has no `xs` screen, which made it drop the phone sizes of every image
     screens: {
       xs: 320
-    }
+    },
+    // Images are resized from the backend's file host, the backend itself with Medusa's local file provider. Another
+    // host, like a bucket or a CDN, goes in `NUXT_IMAGE_DOMAINS`, read at build time
+    domains: [medusaBackendUrl].filter(Boolean)
   },
 
   llms: {
@@ -238,6 +267,11 @@ export default defineNuxtConfig({
     // homepage, see `routeRules`
     prerender: false
   },
+
+  // One market per country of every Medusa region and language of the store's locales, read when the storefront is
+  // built, see `modules/markets.ts`. The default market has no URL prefix: the first country of the first region in
+  // English, or the one set here, like `defaultMarket: 'en-gb'`
+  markets: {},
 
   // Every market's prefix is added to these paths
   robots: {

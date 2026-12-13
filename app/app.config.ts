@@ -5,6 +5,10 @@ export default defineAppConfig({
   store: {
     shopName: 'Nuxt Shop Template',
 
+    // The Medusa store locale of a language, when the store has several for it, like `{ fr: 'fr-CA' }`. A language
+    // takes the store's first locale for it by default, see `modules/markets.ts`
+    locales: {},
+
     collection: {
       perPage: 12,
       // Merchandising collections kept out of the category tabs

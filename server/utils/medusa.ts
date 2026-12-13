@@ -1,0 +1,20 @@
+import type { H3Event } from 'h3'
+
+/**
+ * The Medusa client of a server request, for server routes, which can't reach the app's plugin. Each request gets its
+ * own, so one visitor's session can never serve another, and it sends the request's market locale, see
+ * `server/plugins/market.ts`
+ */
+export const useMedusa = (event: H3Event) => {
+  if (!event.context.medusa) {
+    const { medusa, public: { medusa: publicMedusa } } = useRuntimeConfig(event)
+
+    event.context.medusa = createMedusaClient({
+      baseUrl: medusa.backendUrl || publicMedusa.backendUrl,
+      publishableKey: publicMedusa.publishableKey,
+      locale: () => event.context.market?.storeLocale
+    })
+  }
+
+  return event.context.medusa
+}
