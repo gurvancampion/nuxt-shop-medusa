@@ -74,7 +74,7 @@ interface ProductTextRow {
 interface ProductRow extends ProductTextRow {
   status: string
   created_at: string | Date
-  collection_id?: string | null
+  collection?: { id: string } | null
   sales_channels?: ({ id: string } | null)[] | null
   categories?: ({ id: string } | null)[] | null
   tags?: ({ id: string } | null)[] | null
@@ -149,31 +149,30 @@ async function loadPrices(productIds: string[], query: RemoteQueryFunction) {
 
 /**
  * The lowest and highest calculated price of the product's variants. A product
- * is on sale when one of its variants costs less than its original price. A
- * product with no price in a currency gets none of that currency's fields, so
- * it drops out of that currency's price filter and sort.
+ * card shows the lowest price, crossed out next to its original price when that
+ * is higher, so a product is on sale when its cheapest variant is: a variant at
+ * the lowest calculated price has a higher original price. A product with no
+ * price in a currency gets none of that currency's fields, so it drops out of
+ * that currency's price filter and sort.
  */
 function toPriceFields(currency: string, variants: PricedVariant[] | undefined) {
-  let min: number | undefined
-  let max: number | undefined
-  let onSale = false
-
-  for (const variant of variants ?? []) {
+  const prices = (variants ?? []).flatMap((variant) => {
     const calculated = variant?.calculated_price?.calculated_amount
-    if (typeof calculated !== 'number') continue
+    if (typeof calculated !== 'number') return []
 
     const original = variant.calculated_price?.original_amount
-    if (typeof original === 'number' && calculated < original) onSale = true
-    if (min === undefined || calculated < min) min = calculated
-    if (max === undefined || calculated > max) max = calculated
-  }
+    return [{ calculated, original: typeof original === 'number' ? original : calculated }]
+  })
 
-  if (min === undefined) return {}
+  if (!prices.length) return {}
+
+  const min = Math.min(...prices.map(price => price.calculated))
+  const max = Math.max(...prices.map(price => price.calculated))
 
   return {
     [`min_price_${currency}`]: min,
     [`max_price_${currency}`]: max,
-    [`on_sale_${currency}`]: onSale
+    [`on_sale_${currency}`]: prices.some(price => price.calculated === min && price.original > min)
   }
 }
 
@@ -182,7 +181,9 @@ const source = {
     ...TEXT_FIELDS,
     'status',
     'created_at',
-    'collection_id',
+    // The relation rather than `collection_id`, which still names a deleted
+    // collection: a deleted one no longer resolves
+    'collection.id',
     'sales_channels.id',
     'categories.id',
     'tags.id'
@@ -204,7 +205,7 @@ const source = {
       description: product.description ?? '',
       created_at: product.created_at,
       category_ids: ids(product.categories),
-      ...(product.collection_id ? { collection_id: product.collection_id } : {}),
+      ...(product.collection?.id ? { collection_id: product.collection.id } : {}),
       tag_ids: ids(product.tags),
       option_values: toOptionValues(product.options),
 
@@ -250,6 +251,28 @@ async function productIdsOf(
   }
 
   return walk(data, path.split('.')).filter((id): id is string => typeof id === 'string')
+}
+
+/**
+ * The products whose documents hold one of these values. Used when the records
+ * linking them are already gone by the time the event is handled, like the
+ * products of a deleted sales channel or collection.
+ */
+async function productIdsInIndex(query: RemoteQueryFunction, filters: SearchTypes.SearchFilters) {
+  const productIds: string[] = []
+  const take = 200
+
+  for (let skip = 0; ; skip += take) {
+    const { search_result: result } = await query.search({
+      entity: 'product',
+      fields: ['id'],
+      filters,
+      pagination: { skip, take }
+    })
+
+    productIds.push(...result.hits.map(hit => String(hit.id)))
+    if (result.hits.length < take) return productIds
+  }
 }
 
 /**
@@ -329,6 +352,12 @@ async function resolveProductIds(
     case 'price-list':
       productIds = await priceListProductIds(query, event.data, eventIds, deleted)
       break
+    case 'sales-channel':
+      productIds = await productIdsInIndex(query, { sales_channel_ids: { $in: eventIds } })
+      break
+    case 'product-collection':
+      productIds = await productIdsInIndex(query, { collection_id: { $in: eventIds } })
+      break
     default:
       productIds = []
   }
@@ -353,6 +382,9 @@ export default defineSearchIndex({
     'product-tag.deleted',
     'product-category.updated',
     'product-category.deleted',
+    // Their products are unlinked first, so they are found in the index itself
+    'sales-channel.deleted',
+    'product-collection.deleted',
     // Translated titles, descriptions and option values
     'translation.created',
     'translation.updated',

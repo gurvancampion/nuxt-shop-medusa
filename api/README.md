@@ -84,28 +84,40 @@ Ask for French text with the `x-medusa-locale: fr-FR` header or the `locale=fr-F
 
 ## Product search index
 
-The storefront lists, filters and searches products through Medusa's Search Module, with `POST /store/search`. The index is declared in `src/search/product.ts`, and `src/api/middlewares.ts` opens the route to it and to no other index (any other index name answers 404). Medusa narrows every query to published products of the publishable key's sales channels.
+The storefront lists, filters and searches products through Medusa's Search Module, with `POST /store/search`. The index is declared in `src/search/product.ts`, and `src/api/middlewares.ts` opens the route to it and to no other index with `configureStoreSearch({ allowed_indexes: { product: true } })` (any other index name answers 404). Because the index declares `status` and `sales_channel_ids` as filterable, Medusa narrows every query to published products of the publishable key's sales channels.
 
-The field names are what the storefront queries, and the route answers 400 for a field the index does not declare. `<currency>` is a lower-case currency code like `eur`, `<locale>` a store locale in lower case with an underscore like `fr_fr`:
+To make another Medusa compatible, copy those two files and `src/lib/search-index.ts`. The field names, types and modifiers are what the storefront relies on, and the route answers 400 for a field the index does not declare or does not allow for that use. `<currency>` is a lower-case currency code like `eur`, `<locale>` a store locale in lower case with an underscore like `fr_fr`:
 
-| Field | Holds | Used for |
-|---|---|---|
-| `id` | The product id, the only field a hit returns | The hits |
-| `status`, `sales_channel_ids` | Status, sales channel ids | Medusa's own scoping of the route |
-| `title`, `description` | Source text; `title` is sortable | Free-text search, title sort |
-| `title_<locale>`, `description_<locale>` | The text in each store locale | Free-text search |
-| `created_at` | Creation date, sortable | Date sort |
-| `category_ids`, `tag_ids` | Category and tag ids, with value facets | Page scope (department, type), filters |
-| `collection_id` | Collection id | Page scope |
-| `option_values`, `option_values_<locale>` | `<option title>:<value>` for each value the product offers, like `Size:M` or `Taille:M`, with value facets | Option filters |
-| `min_price_<currency>`, `max_price_<currency>` | Lowest and highest variant price, sortable, with a stats facet | Price range, price sort, price bounds |
-| `on_sale_<currency>` | Whether a variant costs less than its original price, with a value facet (`"true"`, `"false"`) | On-sale filter |
+| Field | Declared as | Holds | Used for |
+|---|---|---|---|
+| `id` | `keyword().filterable().retrievable()` | The product id, the only field a hit returns | The hits |
+| `status` | `keyword().filterable().retrievable(false)` | Status | Medusa's own scoping of the route |
+| `sales_channel_ids` | `keyword().array().filterable().retrievable(false)` | Sales channel ids | Medusa's own scoping of the route |
+| `title` | `text().searchable({ weight: 3 }).sortable()` | Source text | Free-text search, title sort |
+| `description` | `text().searchable()` | Source text | Free-text search |
+| `title_<locale>` | `text().searchable({ weight: 3 })` | Title in each store locale | Free-text search |
+| `description_<locale>` | `text().searchable()` | Description in each store locale | Free-text search |
+| `created_at` | `date().sortable()` | Creation date | Date sort |
+| `category_ids`, `tag_ids` | `keyword().array().filterable().facetable()` | Category and tag ids | Page scope (department, type), filters |
+| `collection_id` | `keyword().filterable()` | Collection id | Page scope |
+| `option_values`, `option_values_<locale>` | `keyword().array().filterable().facetable()` | `<option title>:<value>` for each value the product offers, like `Size:M` or `Taille:M` | Option filters |
+| `min_price_<currency>`, `max_price_<currency>` | `float().filterable().sortable().facetable({ types: ['stats'] })` | Lowest and highest variant price | Price range, price sort, price bounds |
+| `on_sale_<currency>` | `boolean().filterable().facetable()` | Whether the cheapest variant costs less than its original price | On-sale filter |
 
-The currencies and locales are listed in `src/lib/search-index.ts` and match the demo store. A store that adds a region currency or a locale adds it there; the index is rebuilt on the next start, and each start logs a warning while a region currency or store locale is missing from it. Prices are per currency, sale price lists included, without a region's price rules or taxes.
+Every field but `id` is also `retrievable(false)`. The price fields need `facetable({ types: ['stats'] })`: a bare `facetable()` on a number only allows range facets, so the price bounds query fails.
 
-`db:migrate` creates the index and Medusa would fill it in the background once the server runs. The demo stack fills it before writing the publishable key instead (`src/scripts/fill-search-indexes.ts`), so the storefront never queries an empty index; a later start finds it filled and does nothing. From then on, product, variant, option, tag and category changes, translations and price list changes update the index as they happen. A price list that starts or ends on a date changes no record, so the index keeps the old price until the product changes again or the index is rebuilt (in the admin under Settings, Search).
+The currencies and locales are listed in `src/lib/search-index.ts` and match the demo store. A store that adds a region currency or a locale adds it there; the index is rebuilt on the next start, and each start logs a warning while a region currency or store locale is missing from it. Prices are per currency, sale price lists included, without a region's price rules or taxes. A product is on sale when a variant at its lowest price has a higher original price, which is the price a product card shows crossed out.
 
-The PostgreSQL search provider uses one text search language (English) for every field, so French text is matched without French stemming. Category, collection and tag names are not searchable; the storefront labels categories and tags from the Store API.
+`db:migrate` creates the index and Medusa would fill it in the background once the server runs. The demo stack fills it before writing the publishable key instead (`src/scripts/fill-search-indexes.ts`), so the storefront never queries an empty index; a later start finds it filled and does nothing, and a fill that fails stops the start. From then on, the index follows changes as they happen: products, variants, options, tags, categories, translations, price lists, and deleted collections and sales channels. A price list that starts or ends on a date changes no record, so the index keeps the old price until the product changes again or the index is rebuilt (in the admin under Settings, Search).
+
+Querying it:
+
+- A hit is `{ id, document: { id } }`; the total is `metadata.count` (`null` with `count: "none"`).
+- The `category_ids` facet counts every category of the matching products, departments and types together: on a department page it holds the department itself, on a type page the other types of multi-type products. Keep only the categories the filter offers.
+- Option values of every option share one field, so a value facet's `limit` must cover all of them together (27 values in the demo). Without a `limit`, a value facet returns 10 values.
+- Boolean facet values come back as the strings `"true"` and `"false"`.
+- Free text searches every searchable field. Typo tolerance (`search_options.typo_tolerance: true`) and prefix matching of the last word (`search_options.match_strategy: "last"`) can be asked per query. The PostgreSQL provider uses one text search language (English) for every field, so French words are not stemmed as French; accents are ignored.
+- Category, collection and tag names are not searchable; the storefront labels categories and tags from the Store API.
 
 ## How the seed works
 

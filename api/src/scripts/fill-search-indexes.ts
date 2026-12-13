@@ -15,7 +15,7 @@
 import type { ExecArgs, Logger, RemoteQueryFunction, SearchTypes } from '@medusajs/framework/types'
 import { ContainerRegistrationKeys, Modules } from '@medusajs/framework/utils'
 
-import { SEARCH_CURRENCIES, SEARCH_LOCALES } from '../lib/search-index'
+import { localeKey, SEARCH_CURRENCIES, SEARCH_LOCALES } from '../lib/search-index'
 
 /**
  * The seed plan of the Search Module at v2.23.2. It is what the module runs on
@@ -44,14 +44,28 @@ export default async function fillSearchIndexes({ container }: ExecArgs) {
   }
 
   logger.info(`Filling search indexes: ${plan.map(({ index, reason }) => `${index} (${reason})`).join(', ')}`)
+
+  // A failed seed is logged, not thrown, and a seed another process holds the
+  // lock for is skipped. Whether the plan is done is what tells.
   await searchModule.executeSeedPlan_(plan)
 
-  const failed = (await searchModule.listIndexes()).filter(index => index.status !== 'ready')
-  if (failed.length) {
-    throw new Error(`Search indexes not filled: ${failed.map(({ name, status }) => `${name} (${status})`).join(', ')}`)
+  const left = []
+  for (const action of await searchModule.createSeedPlan_()) {
+    // An index stays empty when there is nothing to put in it
+    if (action.reason === 'index_empty' && !await hasRecords(query, searchModule.getIndex(action.index).entity)) continue
+    left.push(action)
+  }
+
+  if (left.length) {
+    throw new Error(`Search indexes not filled: ${left.map(({ index, reason }) => `${index} (${reason})`).join(', ')}`)
   }
 
   logger.info('Search indexes are filled.')
+}
+
+async function hasRecords(query: Pick<RemoteQueryFunction, 'graph'>, entity: string) {
+  const { data } = await query.graph({ entity, fields: ['id'], pagination: { take: 1 } })
+  return data.length > 0
 }
 
 /**
@@ -68,9 +82,12 @@ async function warnAboutMissingFields(query: Pick<RemoteQueryFunction, 'graph'>,
   const currencies = regions.map(region => region.currency_code.toLowerCase())
   const locales = stores.flatMap(store => (store.supported_locales ?? []).map(locale => locale!.locale_code))
 
+  // Compared as they appear in field names: `fr-FR` and `fr-fr` are both `fr_fr`
+  const currencyCodes = SEARCH_CURRENCIES.map(currency => currency.toLowerCase())
+  const localeKeys = SEARCH_LOCALES.map(localeKey)
   const missing = [...new Set([
-    ...currencies.filter(currency => !SEARCH_CURRENCIES.includes(currency)),
-    ...locales.filter(locale => !SEARCH_LOCALES.includes(locale))
+    ...currencies.filter(currency => !currencyCodes.includes(currency)),
+    ...locales.filter(locale => !localeKeys.includes(localeKey(locale)))
   ])]
 
   if (missing.length) {
