@@ -1,13 +1,17 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
+/* The Shopify code still being ported and the demo backend are not part of the storefront */
+@source not "../../legacy";
+@source not "../../api";
+
 @theme static {
   --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
 
   --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  /* The Nuxt green of the other templates, used by the logo and the template menu */
+  /* The Nuxt green of the other templates, used by the logo */
   --color-green-50: #EFFDF5;
   --color-green-100: #D9FBE8;
   --color-green-200: #B3F5D1;
@@ -19,10 +23,6 @@
   --color-green-800: #016538;
   --color-green-900: #0A5331;
   --color-green-950: #052E16;
-
-  /* Shop Pay's purple, which its checkout button has to keep */
-  --color-shop: #5433EB;
-  --color-shop-dark: #4524DB;
 }
 
 :root {

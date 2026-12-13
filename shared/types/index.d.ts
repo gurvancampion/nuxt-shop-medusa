@@ -1,6 +1,6 @@
 declare module 'nuxt/schema' {
   interface AppConfig {
-    shopify: {
+    store: {
       shopName: string
 
       collection: {

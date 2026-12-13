@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import { useCartAnalytics } from '@shopify/hydrogen/vue'
-
-useCartAnalytics()
-
 useDiscountsTool()
 
 const assistant = useAssistant()
@@ -58,6 +54,8 @@ function skipToContent(event: MouseEvent) {
 
       <!-- What an agent is doing on the page through WebMCP, with a way to stop it -->
       <AppAgentActivity />
+
+      <AppConsentBanner />
     </div>
 
     <!-- Its code loads on the first open -->

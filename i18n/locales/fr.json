@@ -6,12 +6,12 @@
     "source": "Code source sur GitHub",
     "links": {
       "github": "GitHub",
-      "templates": "Templates",
+      "original": "Template d'origine",
       "allProducts": "Tous les produits",
       "blogs": "Blogs",
       "search": "Recherche"
     },
-    "description": "Un template de boutique Shopify construit avec Nuxt UI, avec collections, recherche avec filtres, panier et comptes clients.",
+    "description": "Un template de boutique construit avec Nuxt UI et Medusa, avec collections, recherche avec filtres, panier et comptes clients.",
     "shop": "Boutique",
     "resources": "Ressources",
     "policies": "Politiques"
@@ -210,7 +210,6 @@
   },
   "product": {
     "add": "Ajouter au panier",
-    "buyWithShop": "Acheter avec Shop Pay",
     "choose": "Choisir les options",
     "selectOptions": "Sélectionnez des options",
     "quantity": "Quantité",
@@ -279,7 +278,7 @@
     "label": "Accueil",
     "hero": {
       "label": "À la une",
-      "text": "Créée avec Nuxt UI et la Storefront API de Shopify.",
+      "text": "Créée avec Nuxt UI et Medusa.",
       "source": "Voir le code source",
       "shop": "Acheter",
       "customize": "Personnaliser {product}",
@@ -295,7 +294,7 @@
     }
   },
   "seo": {
-    "description": "Un template de boutique Shopify construit avec Nuxt UI, avec collections, recherche avec filtres, panier et comptes clients."
+    "description": "Un template de boutique construit avec Nuxt UI et Medusa, avec collections, recherche avec filtres, panier et comptes clients."
   },
   "error": {
     "home": "Retour à l'accueil",
@@ -397,5 +396,14 @@
       "cart": "Qu'y a-t-il dans mon panier ?"
     },
     "stopped": "Arrêté par le visiteur."
+  },
+  "signIn": {},
+  "checkout": {},
+  "payment": {},
+  "expressCheckout": {},
+  "consent": {},
+  "placeholder": {
+    "title": "Bientôt disponible",
+    "description": "Cette page est en cours de portage vers Medusa et sera bientôt de retour."
   }
 }

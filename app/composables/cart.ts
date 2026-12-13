@@ -1,1 +1,1 @@
-export const useCartDrawer = () => useState('shopify-cart-drawer', () => false)
+export const useCartDrawer = () => useState('cart-drawer', () => false)
