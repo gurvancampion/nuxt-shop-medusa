@@ -220,7 +220,7 @@ export default defineAppConfig({
     selectMenu: {
       slots: {
         base: 'w-full',
-        // The chevron turns while the menu is open, like the template menu and the filter sections
+        // The chevron turns while the menu is open, like the filter sections
         trailingIcon: 'transition-transform duration-200 group-data-[state=open]:rotate-180'
       },
       compoundVariants: [{
