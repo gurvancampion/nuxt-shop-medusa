@@ -17,6 +17,29 @@ export default defineAppConfig({
       // The collection whose products the home page and the error page show, the newest products when the store has none
       // with this handle
       featured: 'featured'
+    },
+
+    // The colour of each colour option value, by its name in every language the store sells in, whatever its case. A
+    // colour option shows swatches when every one of its values is here, its values as text otherwise. Any CSS
+    // background works, like a gradient for a pattern
+    swatches: {
+      black: '#1c1c1c',
+      noir: '#1c1c1c',
+      white: '#f7f7f5',
+      blanc: '#f7f7f5',
+      grey: '#9a9a9a',
+      gris: '#9a9a9a',
+      blue: '#4f74b3',
+      bleu: '#4f74b3',
+      navy: '#1f2a44',
+      marine: '#1f2a44',
+      beige: '#d9c7a7',
+      brown: '#6b4a32',
+      marron: '#6b4a32',
+      pink: '#e8b4c0',
+      rose: '#e8b4c0',
+      tortoise: 'linear-gradient(135deg, #3b2314 25%, #a8682a 50%, #3b2314 75%)',
+      écaille: 'linear-gradient(135deg, #3b2314 25%, #a8682a 50%, #3b2314 75%)'
     }
   },
 
