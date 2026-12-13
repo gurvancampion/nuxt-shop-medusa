@@ -397,7 +397,63 @@
     },
     "stopped": "The visitor stopped this."
   },
-  "signIn": {},
+  "signIn": {
+    "title": "Sign in",
+    "description": "Sign in to follow your orders and check out faster.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "forgotPassword": "Forgot your password?",
+    "noAccount": "New to the store?",
+    "createAccount": "Create an account",
+    "backToSignIn": "Back to sign in",
+    "expired": "Your session has expired. Please sign in again.",
+    "toast": {
+      "signedIn": "You're signed in.",
+      "signedOut": "You're signed out.",
+      "registered": "Your account has been created."
+    },
+    "validation": {
+      "required": "Required",
+      "email": "Enter a valid email address",
+      "passwordLength": "At least {count} characters",
+      "passwordMatch": "The passwords don't match"
+    },
+    "error": {
+      "invalid": "Incorrect email or password.",
+      "unsupported": "This account needs a sign-in step this store doesn't offer, like email verification or a second factor. Please contact the store.",
+      "incomplete": "This account wasn't fully created. Create it again with the same email address and password.",
+      "exists": "We couldn't create an account with these details. If you already have one, sign in or reset your password.",
+      "created": "Your account has been created, but we couldn't sign you in. Please sign in with your email address and password.",
+      "error": "Something went wrong. Please try again."
+    },
+    "register": {
+      "title": "Create an account",
+      "description": "Follow your orders and save your addresses for a faster checkout.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?"
+    },
+    "recover": {
+      "title": "Reset your password",
+      "description": "Enter the email address of your account and we'll send you a link to set a new password.",
+      "submit": "Send the link",
+      "sent": "If an account exists for {email}, we've sent it a link to reset the password. The link works once, within 15 minutes."
+    },
+    "reset": {
+      "title": "Set a new password",
+      "description": "Choose a new password for your account.",
+      "password": "New password",
+      "confirm": "Confirm the new password",
+      "submit": "Save the password",
+      "done": "Your password has been changed. Sign in with your new password.",
+      "missing": "This link is incomplete. Request a new one.",
+      "invalid": "This link has expired or has already been used. Request a new one.",
+      "requestNew": "Request a new link",
+      "noscript": "Setting a new password needs JavaScript. Turn it on and open the link again."
+    }
+  },
   "checkout": {},
   "payment": {},
   "expressCheckout": {},

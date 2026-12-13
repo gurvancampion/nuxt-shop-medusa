@@ -1,33 +1,19 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-definePageMeta({
-  middleware: 'shopify:customer-account'
-})
-
-const { login } = useCustomerAccountSession()
+// The account pages' header, tabs and sign-out button, around the current account page, see `app/pages/account.vue`
+const { signOut } = useCustomerSession()
 const localePath = useLocalePath()
 const route = useRoute()
+const toast = useToast()
 const { t } = useI18n()
 
-const { data: customer, error } = await useCustomerAccountData('account-customer', `#graphql
-  query FetchAccountCustomer {
-    customer {
-      firstName
-      lastName
-    }
-  }
-`, {
-  transform: data => data?.customer
-})
+// A 401 has already sent the visitor to sign in
+const { data: customer, error } = await useCustomer()
 
-if (error.value?.status === 401) {
-  await login({ returnTo: route.fullPath })
-} else if (error.value) {
-  throw toFatalError(error.value, t('account.toast.error.get'))
-}
+if (error.value && !isUnauthorized(error.value)) throw toFatalError(error.value, t('account.toast.error.get'))
 
-const name = computed(() => [customer.value?.firstName, customer.value?.lastName].filter(Boolean).join(' '))
+const name = computed(() => [customer.value?.first_name, customer.value?.last_name].filter(Boolean).join(' '))
 
 const links = computed<NavigationMenuItem[]>(() => [
   // Stays selected on an order's page
@@ -35,6 +21,20 @@ const links = computed<NavigationMenuItem[]>(() => [
   { label: t('account.profile.title'), to: localePath('/account/profile') },
   { label: t('account.addresses.title'), to: localePath('/account/addresses') }
 ])
+
+const signingOut = ref(false)
+
+const onSignOut = async () => {
+  signingOut.value = true
+
+  try {
+    await signOut()
+
+    toast.add({ title: t('signIn.toast.signedOut'), color: 'success' })
+  } finally {
+    signingOut.value = false
+  }
+}
 </script>
 
 <template>
@@ -43,20 +43,16 @@ const links = computed<NavigationMenuItem[]>(() => [
       :title="name ? $t('account.greeting', { name }) : $t('account.welcome')"
       :ui="{ root: 'pb-7' }"
     >
-      <form
-        method="post"
-        action="/account/logout"
+      <UButton
+        color="error"
+        variant="soft"
+        size="sm"
+        icon="i-lucide-log-out"
+        :loading="signingOut"
+        :label="$t('account.logout')"
         class="mt-3.5"
-      >
-        <UButton
-          type="submit"
-          color="error"
-          variant="soft"
-          size="sm"
-          icon="i-lucide-log-out"
-          :label="$t('account.logout')"
-        />
-      </form>
+        @click="onSignOut"
+      />
     </UPageHeader>
 
     <UNavigationMenu
@@ -69,7 +65,7 @@ const links = computed<NavigationMenuItem[]>(() => [
     />
 
     <div class="max-w-240 mx-auto pt-12">
-      <NuxtPage />
+      <slot />
     </div>
   </UContainer>
 </template>
