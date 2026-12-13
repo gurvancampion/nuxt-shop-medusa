@@ -78,10 +78,11 @@ export const useCustomerSession = () => {
       return isUnauthorized(error) ? 'invalid' : 'error'
     }
 
-    // A redirect to a third-party provider, or a token that still needs a verification or a second factor, which the
-    // SDK has already stored: it can't be used as a session here
+    // A redirect to a third-party provider, which stores nothing, or a token that still needs a verification or a
+    // second factor, which the SDK has already stored in place of any earlier one: it can't be used as a session here
     if (typeof answer !== 'string') {
-      medusa.client.clearToken()
+      if ('location' in answer) await discardUnusableToken()
+      else medusa.client.clearToken()
 
       return 'unsupported'
     }
@@ -131,9 +132,13 @@ export const useCustomerSession = () => {
       // Signing in gives a customer token too
     }
 
-    // The account exists either way: if signing in fails too, which has removed the first token, the visitor is asked
-    // to sign in themselves
-    return await signIn({ email, password }) ? 'created' : undefined
+    // The account exists either way. If signing in fails too, which has removed the first token, the visitor is asked
+    // to sign in themselves, unless signing in needs a step this storefront doesn't offer
+    const failure = await signIn({ email, password })
+
+    if (!failure) return
+
+    return failure === 'unsupported' ? 'unsupported' : 'created'
   }
 
   /** Removes the token cookie. A JWT can't be revoked: the backend accepts it until it expires */
@@ -215,7 +220,7 @@ const toCustomerRequestError = (error: unknown) => createError({ status: statusO
  * Data of the signed-in customer, rendered on the server, like their orders. Its key starts with `customer:` so it goes
  * when the session ends, and can follow the route, like `() => \`customer:order:${route.params.id}\``. The options are
  * `useAsyncData`'s. A 401, on the first load or a later refresh, removes the token and sends the visitor to sign in
- * instead of showing an error
+ * instead of showing an error. Later refreshes are watched when it's called in a component's setup
  */
 export const useCustomerData = async <T>(
   key: MaybeRefOrGetter<`customer:${string}` | 'customer'>,
@@ -224,7 +229,9 @@ export const useCustomerData = async <T>(
 ) => {
   const nuxtApp = useNuxtApp()
   const medusa = useMedusa()
-  const { expire } = useCustomerSession()
+  const { signedIn, expire } = useCustomerSession()
+  // The calling component's scope, taken before the `await`: after it, Vue no longer knows which component this runs for
+  const scope = getCurrentScope()
 
   const result = await useAsyncData<T>(key, () => handler(medusa).catch((error) => {
     throw toCustomerRequestError(error)
@@ -233,8 +240,12 @@ export const useCustomerData = async <T>(
   // The server render has lost the app's context after the `await`
   if (isUnauthorized(result.error.value)) await nuxtApp.runWithContext(expire)
 
+  // A 401 on a later refresh, in the browser. The watcher stops with the calling component (none is set up outside
+  // one). Components that share a key all see the 401: the first one expires the session, which signs the visitor out
   if (import.meta.client) {
-    watch(result.error, error => isUnauthorized(error) && nuxtApp.runWithContext(expire))
+    scope?.run(() => watch(result.error, (error) => {
+      if (isUnauthorized(error) && signedIn.value) nuxtApp.runWithContext(expire)
+    }))
   }
 
   return result
