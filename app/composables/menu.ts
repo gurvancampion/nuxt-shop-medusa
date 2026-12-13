@@ -71,15 +71,8 @@ export const useMenu = async (handle: MenuHandle) => {
   const localePath = useLocalePath()
   const router = useRouter()
 
-  // Both menus in every language, read once on the server. They stay in the payload, so the browser never queries
-  // Nuxt Content, which would download its database and an SQLite build to run it
-  const { data: menus } = await useAsyncData('menus', async () => {
-    const file = await queryCollection('menus').first()
-
-    return { 'main-menu': file?.['main-menu'] ?? [], 'footer': file?.footer ?? [] } satisfies Menus
-  }, {
-    getCachedData: keepCachedData
-  })
+  // Both menus in every language, read on the server render by `app/plugins/menus.server.ts`
+  const menus = useState<Menus | undefined>('menus')
 
   // The market's language, else the default market's, else the first one written
   const translate = (label: Record<string, string>) => label[language.value] ?? label[defaultMarket.language] ?? Object.values(label)[0] ?? ''

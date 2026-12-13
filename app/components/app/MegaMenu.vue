@@ -101,14 +101,15 @@ const onClick = (event: MouseEvent) => {
   }
 }
 
-// Enter on a link goes to its page, so the arrow down key opens its panel and moves the focus into it.
-// Reka would close an open panel on Enter and move to the next item on the arrow down key, so its listeners are skipped.
+// Enter on a link goes to its page, so the arrow down key opens its panel and moves the focus into it, on the collection
+// list's button too, which Enter opens. Reka would close an open panel on Enter and move to the next item on the arrow down
+// key, so its listeners are skipped.
 const onKeydownCapture = async (event: KeyboardEvent) => {
-  const trigger = linkTrigger(event)
+  const trigger = (event.target as Element).closest<HTMLElement>('[data-menu]')
 
   if (!trigger) return
 
-  if (event.key === 'Enter') return event.stopPropagation()
+  if (event.key === 'Enter' && trigger.tagName === 'A') return event.stopPropagation()
 
   if (event.key !== 'ArrowDown' || active.value === trigger.dataset.menu) return
 

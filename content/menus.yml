@@ -1,5 +1,6 @@
-# The store's navigation. Edit this file to change the header, mobile and footer menus, then restart `nuxt dev` or
-# build again. Its shape is checked when the storefront starts and builds, see `shared/menus.ts`.
+# The store's navigation. Edit this file to change the header, mobile and footer menus: `nuxt dev` shows the change
+# on the next page load, a production build reads the file when it builds. Its shape is checked when `nuxt dev` starts,
+# on each save and when the storefront builds, see `shared/menus.ts` and `modules/menus.ts`.
 #
 # Each item has:
 # - `label`: its text in each language, like `{ en: Men, fr: Homme }`. A market whose language is missing shows the

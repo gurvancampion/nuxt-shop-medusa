@@ -23,8 +23,8 @@ const links = computed(() => {
   >
     <ul class="grid grid-cols-4 gap-x-8 gap-y-10">
       <li
-        v-for="child in props.item.children"
-        :key="child.to"
+        v-for="(child, index) in props.item.children"
+        :key="index"
       >
         <ULink
           :to="child.to"
@@ -39,8 +39,8 @@ const links = computed(() => {
           class="mt-3"
         >
           <li
-            v-for="grandchild in child.children"
-            :key="grandchild.to"
+            v-for="(grandchild, subIndex) in child.children"
+            :key="subIndex"
           >
             <ULink
               :to="grandchild.to"
