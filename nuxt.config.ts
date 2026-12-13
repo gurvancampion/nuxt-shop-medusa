@@ -48,13 +48,17 @@ export default defineNuxtConfig({
     name: 'Nuxt Shop Template'
   },
 
-  // Menus, and later the blog, pages and policies, are files in `content/`, see `content.config.ts`. They're read when
-  // the storefront is built and shipped with the server, which restores them into an in-memory database on its first
-  // query: nothing is written to disk and nothing calls a service. `node:sqlite` reads them, so no native package is
-  // built on install
+  // Menus, blogs, articles, pages and policies are files in `content/`, see `content.config.ts`. They're read when the
+  // storefront is built and shipped with the server, which restores them into an in-memory database on its first query:
+  // nothing is written to disk and nothing calls a service. `node:sqlite` reads them, so no native package is built on
+  // install
   content: {
     database: { type: 'sqlite', filename: ':memory:' },
-    experimental: { sqliteConnector: 'native' }
+    experimental: { sqliteConnector: 'native' },
+    // With `nuxt-llms` installed, Nuxt Content would answer `/raw/<file path>.md` itself and list its page collections
+    // in `llms.txt` by file path, without the market's prefix. The storefront's own markdown pages, with the market in
+    // their URL, and the `llms` sections below are the only source instead
+    llms: false
   },
 
   ui: {

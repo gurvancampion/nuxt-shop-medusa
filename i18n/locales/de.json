@@ -334,7 +334,8 @@
   },
   "article": {
     "more": "Mehr aus {blog}",
-    "viewAll": "Alle ansehen"
+    "viewAll": "Alle ansehen",
+    "tags": "Schlagwörter"
   },
   "sort": {
     "label": "Sortieren nach",

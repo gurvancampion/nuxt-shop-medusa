@@ -334,7 +334,8 @@
   },
   "article": {
     "more": "Más de {blog}",
-    "viewAll": "Ver todo"
+    "viewAll": "Ver todo",
+    "tags": "Etiquetas"
   },
   "sort": {
     "label": "Ordenar por",
