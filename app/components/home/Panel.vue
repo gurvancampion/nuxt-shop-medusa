@@ -4,7 +4,8 @@ import type { CoverBox } from './CoverImage.vue'
 const props = defineProps<{
   title: string
   text?: string
-  image?: ImageFieldsFragment | null
+  /** The URL of its landscape image, see `CoverImage` */
+  image?: string | null
   to: string
   label: string
   // Alone in its row, the panel spans the full width

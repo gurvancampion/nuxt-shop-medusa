@@ -296,8 +296,14 @@
       "shop": "Comprar {collection}"
     },
     "products": {
-      "bestsellers": "Más vendidos",
-      "description": "Lo más vendido de todas las colecciones.",
+      "featured": {
+        "title": "Destacados",
+        "description": "Una selección de toda la tienda."
+      },
+      "newest": {
+        "title": "Novedades",
+        "description": "Las últimas incorporaciones a la tienda."
+      },
       "all": "Ver todos los productos"
     }
   },

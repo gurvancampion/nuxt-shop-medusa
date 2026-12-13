@@ -27,6 +27,10 @@ const message = computed(() => {
   return message
 })
 
+// The home page's product row. Errors never block on this, a failing request only hides the section. A server error
+// shows none: it most likely comes from a backend that failed or didn't answer, which the row would wait for again
+const { data: featured } = status.value < 500 ? useFeaturedProducts() : { data: ref<FeaturedProducts>() }
+
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
@@ -45,6 +49,38 @@ useHead({
         :redirect="localePath('/')"
         :clear="{ size: 'xl', label: $t('error.home'), class: 'min-w-60' }"
       />
+
+      <UContainer
+        v-if="featured?.products.length"
+        as="section"
+        aria-labelledby="error-products"
+        class="pb-28"
+      >
+        <div class="mb-8 flex items-end justify-between gap-6 border-t border-default pt-12">
+          <h2
+            id="error-products"
+            class="text-[32px]/[1.25] font-medium tracking-[-0.01em] text-highlighted"
+          >
+            {{ featured.featured ? $t('home.products.featured.title') : $t('home.products.newest.title') }}
+          </h2>
+
+          <NuxtLink
+            :to="localePath('/collections/all')"
+            class="rounded-md text-sm font-medium whitespace-nowrap underline underline-offset-4"
+          >
+            {{ $t('error.viewAll') }}
+          </NuxtLink>
+        </div>
+
+        <div class="grid grid-cols-2 gap-6 lg:grid-cols-4">
+          <ProductCard
+            v-for="product in featured.products"
+            :key="product.id"
+            :product="product"
+            inline
+          />
+        </div>
+      </UContainer>
     </NuxtLayout>
   </UApp>
 </template>

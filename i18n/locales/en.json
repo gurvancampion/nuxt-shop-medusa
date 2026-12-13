@@ -296,8 +296,14 @@
       "shop": "Shop {collection}"
     },
     "products": {
-      "bestsellers": "Bestsellers",
-      "description": "Best selling across every collection.",
+      "featured": {
+        "title": "Featured",
+        "description": "A selection from across the store."
+      },
+      "newest": {
+        "title": "New arrivals",
+        "description": "The latest additions to the store."
+      },
       "all": "Shop All Products"
     }
   },

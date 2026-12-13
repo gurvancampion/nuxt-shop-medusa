@@ -3,14 +3,10 @@
 export const useWarmImage = () => {
   const $img = useImage()
 
-  return (image: ImageFieldsFragment | null | undefined, sizes: string) => {
-    if (!image?.url) return
+  return (url: string | null | undefined, sizes: string) => {
+    if (!url) return
 
-    const { src, srcset, sizes: imageSizes } = $img.getSizes(image.url, {
-      provider: 'shopify',
-      sizes,
-      modifiers: { width: image.width ?? undefined, height: image.height ?? undefined }
-    })
+    const { src, srcset, sizes: imageSizes } = $img.getSizes(url, { sizes })
 
     const element = new Image()
 
@@ -22,7 +18,7 @@ export const useWarmImage = () => {
 
 // A product card's hover image, only downloaded once a mouse points at the card or the keyboard focuses it, so touch
 // screens never load it. `listeners` go on the card's `group` element
-export const useHoverImage = (image: MaybeRefOrGetter<ImageFieldsFragment | null | undefined>) => {
+export const useHoverImage = (image: MaybeRefOrGetter<string | null | undefined>) => {
   const active = ref(false)
   const loaded = ref(false)
 

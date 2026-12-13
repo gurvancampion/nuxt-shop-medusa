@@ -1,5 +1,5 @@
 import type { Market } from './market'
-import type { MedusaClient } from '../utils/medusa'
+import type { CatalogClient, MedusaClient } from '../utils/medusa'
 import type { CustomerTokenStorage } from '../utils/customer-token'
 
 declare module 'nuxt/schema' {
@@ -12,8 +12,10 @@ declare module 'nuxt/schema' {
 
       collection: {
         perPage: number
-        /** Merchandising collections kept out of the category tabs, like Featured */
+        /** Categories kept out of the types, like a merchandising category, see `catalogSections` */
         hidden: string[]
+        /** The handle of the collection the home page's product row shows, see `useFeaturedProducts` */
+        featured: string
       }
     }
   }
@@ -27,6 +29,8 @@ declare module 'h3' {
     market?: Market
     /** The request's Medusa client, see `server/utils/medusa.ts` */
     medusa?: MedusaClient
+    /** The request's catalog client, without the customer, see `server/utils/medusa.ts` */
+    catalog?: CatalogClient
     /** The customer's token, kept in the token cookie, see `server/utils/customer-token.ts` */
     customerToken?: CustomerTokenStorage
   }

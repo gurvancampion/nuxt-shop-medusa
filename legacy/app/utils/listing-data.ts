@@ -11,18 +11,8 @@ type Localization = LocalizationParams
 // The filters, sort and cursor of a collection URL, as `loadCollection` and `loadAllProducts` read them
 export const collectionSearch = (fullPath: string) => normalizeCollectionSearch(parseURL(fullPath).search)
 
-// Every collection of the store, which the collection tabs sort into departments and types
-export const STORE_COLLECTIONS_QUERY = `#graphql
-  query FetchStoreCollections($language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    collections(first: 50) {
-      nodes {
-        handle
-        title
-      }
-    }
-  }
-`
+// The store's collections and categories (`STORE_COLLECTIONS_QUERY`) and the types of a department (`loadDepartmentTags`)
+// are ported to Medusa in `shared/utils/catalog.ts`
 
 export const loadCollection = async (storefront: Storefront, options: {
   handle: string
@@ -168,44 +158,4 @@ export const loadAllProducts = async (storefront: Storefront, options: {
     dataSearch: search,
     products: data?.products
   }
-}
-
-// The tags behind the type tabs of a department, see `useDepartmentTags`
-export const loadDepartmentTags = async (storefront: Storefront, handle: string, localization: Localization) => {
-  const variables = { handle, ...localization }
-
-  const { data } = await storefront.request(`#graphql
-    query FetchDepartmentFilters($handle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      collection(handle: $handle) {
-        products(first: 1) {
-          filters {
-            id
-            values {
-              input
-            }
-          }
-        }
-      }
-    }
-  `, { variables, cache: 'long' })
-
-  const tagFilter = data?.collection?.products.filters.find(filter => filter.id === 'filter.p.tag')
-
-  if (tagFilter) return tagFilter.values.flatMap(item => (JSON.parse(String(item.input)) as { tag?: string }).tag ?? [])
-
-  const { data: tagged } = await storefront.request(`#graphql
-    query FetchDepartmentTags($handle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      collection(handle: $handle) {
-        products(first: 250) {
-          nodes {
-            tags
-          }
-        }
-      }
-    }
-  `, { variables, cache: 'long' })
-
-  return [...new Set(tagged?.collection?.products.nodes.flatMap(product => product.tags))]
 }

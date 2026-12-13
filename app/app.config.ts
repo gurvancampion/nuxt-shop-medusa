@@ -11,8 +11,12 @@ export default defineAppConfig({
 
     collection: {
       perPage: 12,
-      // Merchandising collections kept out of the category tabs
-      hidden: ['featured', 'frontpage']
+      // Categories that are neither departments nor types, kept out of the type tabs and the mega menu, like a category
+      // used only for merchandising. Departments are the categories the main menu links to, types are all the others
+      hidden: ['featured', 'frontpage'],
+      // The collection whose products the home page and the error page show, the newest products when the store has none
+      // with this handle
+      featured: 'featured'
     }
   },
 

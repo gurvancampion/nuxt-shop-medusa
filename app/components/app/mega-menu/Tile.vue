@@ -2,9 +2,10 @@
 const props = defineProps<{
   to: string
   title: string
-  image?: ImageFieldsFragment | null
-  /** Another view of the product, shown on hover */
-  hoverImage?: ImageFieldsFragment | null
+  /** The URL of its image, resized by Nuxt Image's built-in resizer */
+  image?: string | null
+  /** The URL of another view of the product, shown on hover */
+  hoverImage?: string | null
   meta?: string
   /** A two column tile as tall as a three column one, inside an `@container` grid with `gap-x-8` */
   wide?: boolean
@@ -30,11 +31,8 @@ const { active: hoverActive, loaded: hoverLoaded, listeners: hoverListeners } = 
       <!-- Cropped a bit above center, where portrait collection images usually have a face -->
       <NuxtImg
         v-if="props.image"
-        provider="shopify"
-        :src="props.image.url"
+        :src="props.image"
         alt=""
-        :width="props.image.width ?? undefined"
-        :height="props.image.height ?? undefined"
         :sizes="props.wide ? '400px' : '256px'"
         class="size-full transition-transform duration-500 ease-soft group-hover:scale-104"
         :class="props.contain ? 'object-contain' : 'object-cover object-[50%_30%]'"
@@ -42,11 +40,8 @@ const { active: hoverActive, loaded: hoverLoaded, listeners: hoverListeners } = 
 
       <NuxtImg
         v-if="props.hoverImage && hoverActive"
-        provider="shopify"
-        :src="props.hoverImage.url"
+        :src="props.hoverImage"
         alt=""
-        :width="props.hoverImage.width ?? undefined"
-        :height="props.hoverImage.height ?? undefined"
         :sizes="props.wide ? '400px' : '256px'"
         class="absolute inset-0 size-full opacity-0 transition duration-500 ease-soft group-hover:scale-104"
         :class="[props.contain ? 'object-contain' : 'object-cover object-[50%_30%]', { 'group-hover:opacity-100 group-has-focus-visible:opacity-100': hoverLoaded }]"

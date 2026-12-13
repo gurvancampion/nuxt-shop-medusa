@@ -11,38 +11,39 @@ export interface CoverBox {
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
-  image: ImageFieldsFragment
+  /** The URL of a landscape image on the backend's file host */
+  image: string
   // Shown instead on portrait screens, where a landscape image only shows its middle
-  portraitImage?: ImageFieldsFragment | null
+  portraitImage?: string | null
   boxes: CoverBox[]
   preload?: boolean
 }>()
 
 const $img = useImage()
 
-// Candidate widths, from a phone at 1x up to the 4K of the store's images
-const widths = [360, 480, 640, 750, 828, 1080, 1280, 1536, 1920, 2400, 3072, 3840]
+// Candidate widths, from a phone at 1x up to a wide screen at 2x. The resizer never enlarges an image, so a candidate
+// wider than the image serves it at its own width
+const widths = [360, 480, 640, 750, 828, 1080, 1280, 1536, 1920, 2400]
+
+// Medusa stores no image dimensions, so the ratios of the demo's banners stand in: 3:2 landscape and 4:5 portrait. They
+// only choose the candidate, the image covers its box whatever its own ratio
+const LANDSCAPE_RATIO = 1.5
+const PORTRAIT_RATIO = 0.8
 
 const portraitMedia = '(orientation: portrait)'
 
-function source(image: ImageFieldsFragment) {
-  const natural = image.width ?? widths.at(-1)!
-  const candidates = [...new Set([...widths.filter(width => width < natural), Math.min(natural, widths.at(-1)!)])]
-  const ratio = Math.round((image.width ?? 1) / (image.height ?? 1) * 1000) / 1000
-
+function source(url: string, ratio: number) {
   return {
-    src: $img(image.url, { width: Math.min(natural, 1920) }, { provider: 'shopify' }),
-    srcset: candidates.map(width => `${$img(image.url, { width }, { provider: 'shopify' })} ${width}w`).join(', '),
+    src: $img(url, { width: 1920 }),
+    srcset: widths.map(width => `${$img(url, { width })} ${width}w`).join(', '),
     // An image that covers its box overflows it on the side it's wider than the box, so it's rendered at the larger of
     // the box's width and the width its height gives
-    sizes: props.boxes.map(({ media, width, height }) => `${media ? `${media} ` : ''}max(${width}, ${height} * ${ratio})`).join(', '),
-    width: image.width ?? undefined,
-    height: image.height ?? undefined
+    sizes: props.boxes.map(({ media, width, height }) => `${media ? `${media} ` : ''}max(${width}, ${height} * ${ratio})`).join(', ')
   }
 }
 
-const landscape = computed(() => source(props.image))
-const portrait = computed(() => props.portraitImage ? source(props.portraitImage) : undefined)
+const landscape = computed(() => source(props.image, LANDSCAPE_RATIO))
+const portrait = computed(() => props.portraitImage ? source(props.portraitImage, PORTRAIT_RATIO) : undefined)
 
 // Each screen only preloads the image it shows
 if (props.preload) {
@@ -72,16 +73,12 @@ if (props.preload) {
       :media="portraitMedia"
       :srcset="portrait.srcset"
       :sizes="portrait.sizes"
-      :width="portrait.width"
-      :height="portrait.height"
     >
     <img
       :src="landscape.src"
       :srcset="landscape.srcset"
       :sizes="landscape.sizes"
-      :width="landscape.width"
-      :height="landscape.height"
-      :alt="props.image.altText ?? ''"
+      alt=""
       v-bind="$attrs"
     >
   </picture>

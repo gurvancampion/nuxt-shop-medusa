@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { addTemplate, defineNuxtModule, useLogger } from 'nuxt/kit'
 import { createMedusaClient } from '../shared/utils/medusa'
+import { withTimeout } from '../shared/utils/timeout'
 
 export interface ModuleOptions {
   /** The default market, the one without a URL prefix, like `en-gb`. By default the first country of the first region, in English */
@@ -43,32 +44,24 @@ const setLanguageOptions = (nuxt: Nuxt, markets: Market[], defaultLocale: string
   }))
 }
 
-// A backend behind a firewall that drops the connection would otherwise hold the build for minutes
-const withTimeout = <T>(promise: Promise<T>, seconds: number) => {
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`no answer after ${seconds} seconds`)), seconds * 1000)
-  })
-
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
-}
-
-// Every region with its countries, and the store's locales
-const fetchStore = async (baseUrl: string, publishableKey?: string) => {
+// Every region with its countries, and the store's locales. `signal` aborts the requests, see `withTimeout`
+const fetchStore = async (baseUrl: string, publishableKey: string | undefined, signal: AbortSignal) => {
   const medusa = createMedusaClient({ baseUrl, publishableKey })
   const regions: HttpTypes.StoreRegion[] = []
 
   // The first region is the one created first
   while (true) {
-    const page = await medusa.store.region.list({ fields: 'id,currency_code,*countries', order: 'created_at', limit: 100, offset: regions.length })
+    const page = await medusa.client.fetch<HttpTypes.StoreRegionListResponse>('/store/regions', {
+      query: { fields: 'id,currency_code,*countries', order: 'created_at', limit: 100, offset: regions.length },
+      signal
+    })
 
     regions.push(...page.regions)
 
     if (!page.regions.length || regions.length >= page.count) break
   }
 
-  const { locales } = await medusa.store.locale.list()
+  const { locales } = await medusa.client.fetch<HttpTypes.StoreLocaleListResponse>('/store/locales', { signal })
 
   return { regions, locales }
 }
@@ -140,7 +133,8 @@ export default defineNuxtModule<ModuleOptions>({
     if (!baseUrl) {
       logger.warn('No Medusa backend URL, set `NUXT_PUBLIC_MEDUSA_BACKEND_URL` or start the demo backend. Using a single `en-us` market.')
     } else {
-      const store = await withTimeout(fetchStore(baseUrl, publicMedusa.publishableKey), 30).catch((error: Error) => {
+      // A backend behind a firewall that drops the connection would otherwise hold the build for minutes
+      const store = await withTimeout(signal => fetchStore(baseUrl, publicMedusa.publishableKey, signal), 30).catch((error: Error) => {
         const cause = (error.cause as { code?: string } | undefined)?.code
         const message = `Failed to read the regions and locales of the Medusa backend at ${baseUrl}: ${error.message}${cause ? ` (${cause})` : ''}.`
 
