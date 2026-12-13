@@ -1,28 +1,68 @@
+<script lang="ts">
+import type { NuxtApp } from '#app'
+import type { Market } from '#shared/types/market'
+
+// The panel of the collection list: the collections and the types, six as tiles and the others as links. Departments
+// already have their own menu item
+
+interface CollectionTile {
+  id: string
+  handle: string
+  title: string
+  image?: string
+}
+
+const TILES = 6
+
+const panelKey = (market: Market) => `mega-menu-collections-${market.code}`
+
+// Runs in the app's context, in `prefetch` and in the panel. The app's context and config are read before the first
+// `await`, which loses it
+const loadPanel = (menu: MenuItem[], market: Market, nuxtApp: NuxtApp = useNuxtApp()) => {
+  const { store } = useAppConfig()
+
+  return loadOnce(panelKey(market), async (): Promise<CollectionTile[]> => {
+    const catalog = await fetchCatalog(market, nuxtApp)
+    const { types } = catalogSections(catalog, menu, store.collection.hidden)
+
+    // In the order of the item's sub-items, then the ones with a banner of their own, so the tiles show them first
+    const entries = sortByMenu([...catalog.collections, ...types], menu)
+      .filter(entry => !store.collection.hidden.includes(entry.handle))
+      .sort((a, b) => Number(!!b.image) - Number(!!a.image))
+
+    // A tile without a banner shows the thumbnail of its newest product
+    const products = await Promise.all(entries.slice(0, TILES).map(entry => entry.image ? undefined : loadFirstProduct(nuxtApp.$medusa, entry)))
+
+    return entries.map((entry, index) => ({
+      id: entry.id,
+      handle: entry.handle,
+      title: entry.title,
+      image: coverImages(entry, products[index]).image
+    }))
+  }, nuxtApp)
+}
+
+export const prefetch: MegaMenuPrefetch = (_item, { menu, market }) =>
+  prefetchPanelData(panelKey(market), () => loadPanel(menu, market))
+</script>
+
 <script setup lang="ts">
 const props = defineProps<{
   item: MenuItem
+  /** Every item of the main menu, to tell departments from types */
   menu: MenuItem[]
 }>()
 
 const { t } = useI18n()
 const localePath = useLocalePath()
-const { params: localization } = useLocalization()
+const market = useMarket()
 
-const { data } = useStorefrontData(localizedKey('mega-menu', 'collections'), MEGA_MENU_COLLECTIONS_QUERY, {
-  variables: localization,
-  transform: data => data?.collections.nodes ?? [],
+const { data } = useAsyncData(() => panelKey(market.value), nuxtApp => loadPanel(props.menu, market.value, nuxtApp), {
   lazy: true,
-  getCachedData: keepCachedData,
-  cache: 'long'
+  getCachedData: keepCachedData
 })
 
-// Departments already have their own menu item and hidden collections only merchandise the home page
-const types = useCollectionTypes(data, () => props.menu)
-
-// Collections with an image come first, so the tiles are not empty when a few of them have none
-const sorted = computed(() => sortByMenu(types.value, props.menu).sort((a, b) => Number(!!b.image) - Number(!!a.image)))
-
-const tiles = computed(() => sorted.value.slice(0, 6))
+const tiles = computed(() => data.value?.slice(0, TILES) ?? [])
 
 const wide = computed(() => tiles.value.length % 3 !== 0 && tiles.value.length % 2 === 0)
 
@@ -36,7 +76,7 @@ const links = computed(() => {
       .map(({ label, to }) => ({ label, to }))]
   }
 
-  return [...base, ...sorted.value.slice(6).map(collection => ({
+  return [...base, ...(data.value?.slice(TILES) ?? []).map(collection => ({
     label: collection.title,
     to: localePath(`/collections/${collection.handle}`)
   }))]

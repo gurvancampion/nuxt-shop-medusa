@@ -1,47 +1,133 @@
-import type { MoneyV2 } from '#shopify/storefront'
+import type { HttpTypes } from '@medusajs/types'
 
-export const isDiscounted = (price: MoneyV2, compareAtPrice?: MoneyV2 | null): compareAtPrice is MoneyV2 => {
-  if (!price || !compareAtPrice) return false
+// What a product card shows, read from Medusa's Store API, and the price, sale and stock rules the catalog shares with
+// the product page. Plain functions on Medusa's own types, so the server routes can use them too
 
-  return Number(compareAtPrice.amount) > Number(price.amount)
+/** A price in the market's currency, in major units like `12.5` for €12.50, see `formatMoney` */
+export interface ProductPrice {
+  /** The calculated price: the region's price, or a price list's sale price when it is lower */
+  amount: number
+  /** The price before a sale price list, the same as `amount` when there is no sale */
+  originalAmount: number
+  /** In lower case, like `eur` */
+  currencyCode: string
 }
 
-export const discountPercentage = (price: MoneyV2, compareAtPrice?: MoneyV2 | null) => {
-  if (!isDiscounted(price, compareAtPrice)) return 0
-
-  const current = Number(price.amount)
-  const original = Number(compareAtPrice.amount)
-
-  return Math.round(((original - current) / original) * 100)
+/** Everything a product card shows, kept small since every card goes in the page's payload */
+export interface ProductCard {
+  id: string
+  handle: string
+  title: string
+  /** The product's thumbnail, else its first image */
+  image?: string
+  /** Another view of the product, shown on hover, see `productHoverImage` */
+  hoverImage?: string
+  /** The price of its cheapest variant, see `cardVariant`. Missing when no variant has a price in the market */
+  price?: ProductPrice
+  /** Whether its variants have different prices, so the price reads "From" */
+  priceRange: boolean
+  /** No variant can be bought, see `isVariantAvailable` */
+  soldOut: boolean
+  /** Whether the shopper has options to choose, like a size, before adding it to the cart */
+  choosable: boolean
+  /** Its only variant, which can be added to the cart without choosing */
+  variantId?: string
 }
 
-export const hasPriceRange = (product: ProductFieldsFragment) => {
-  const { minVariantPrice, maxVariantPrice } = product.priceRange
+/**
+ * The fields of `GET /store/products` that `toProductCard` reads, in the `fields` parameter. They replace the route's
+ * defaults, so a card loads nothing more. The request also needs the market's `region_id` and `country_code` for
+ * `calculated_price`, and the store locale for translated text, which the client sends.
+ * - The `id` of options and option values is what Medusa translates them by: without it they stay in the default language
+ * - Variant images only come back as `*variants.images`, `variants.images.id` returns nothing
+ * - `variants.inventory_quantity` is computed for the publishable key's sales channel, and only for variants that manage
+ *   their inventory
+ */
+export const PRODUCT_CARD_FIELDS = [
+  'id',
+  'handle',
+  'title',
+  'thumbnail',
+  'images.id',
+  'images.url',
+  'options.id',
+  'options.title',
+  'options.values.id',
+  'options.values.value',
+  'variants.id',
+  'variants.calculated_price',
+  'variants.inventory_quantity',
+  'variants.manage_inventory',
+  'variants.allow_backorder',
+  '*variants.images'
+].join(',')
 
-  return Number(minVariantPrice.amount) !== Number(maxVariantPrice.amount)
+type Variant = Pick<HttpTypes.StoreProductVariant, 'calculated_price' | 'manage_inventory' | 'allow_backorder' | 'inventory_quantity'>
+
+/** The calculated price of a variant in the market it was requested in, `undefined` when it has none there */
+export const variantPrice = (variant?: Pick<Variant, 'calculated_price'> | null): ProductPrice | undefined => {
+  const price = variant?.calculated_price
+
+  if (typeof price?.calculated_amount !== 'number' || !price.currency_code) return
+
+  return {
+    amount: price.calculated_amount,
+    originalAmount: typeof price.original_amount === 'number' ? price.original_amount : price.calculated_amount,
+    currencyCode: price.currency_code
+  }
 }
 
-export const displayPrice = (product: ProductFieldsFragment, variant?: ProductVariantFieldsFragment) => {
-  if (variant && !hasPriceRange(product)) return variant.price
+/** On sale: a price list made the calculated price lower than the original one */
+export const isDiscounted = (price?: ProductPrice | null) => !!price && price.originalAmount > price.amount
 
-  return product.priceRange.minVariantPrice
+export const discountPercentage = (price?: ProductPrice | null) => {
+  if (!price || !isDiscounted(price)) return 0
+
+  return Math.round(((price.originalAmount - price.amount) / price.originalAmount) * 100)
 }
 
-export const displayCompareAtPrice = (product: ProductFieldsFragment, variant?: ProductVariantFieldsFragment) => {
-  if (variant && !hasPriceRange(product)) return variant.compareAtPrice
+/**
+ * Whether a variant can be bought: it doesn't track its stock, it takes orders when out of stock, or it has some left in
+ * the publishable key's sales channel. Without `inventory_quantity` in the request, a tracked variant counts as sold out
+ */
+export const isVariantAvailable = (variant: Variant) =>
+  !variant.manage_inventory || !!variant.allow_backorder || (variant.inventory_quantity ?? 0) > 0
 
-  const compareAt = product.compareAtPriceRange?.minVariantPrice
+/** A product none of whose variants can be bought */
+export const isSoldOut = (product: { variants?: Variant[] | null }) => !product.variants?.some(isVariantAvailable)
 
-  return isDiscounted(product.priceRange.minVariantPrice, compareAt) ? compareAt : undefined
+/** A variant that tracks its stock and has only a few left, which the product page says */
+export const isLowStock = (variant?: Variant | null, threshold = 5) => {
+  if (!variant?.manage_inventory || variant.allow_backorder) return false
+
+  const quantity = variant.inventory_quantity ?? 0
+
+  return quantity > 0 && quantity <= threshold
 }
 
-export const isSoldOut = (product: ProductFieldsFragment) => !product.availableForSale
+/**
+ * The variant whose price a card shows: the cheapest, and on a tie a discounted one. The search index sorts by the same
+ * lowest price and flags a product on sale when that price is discounted, so a card shows a crossed-out price exactly
+ * when the product is listed under "on sale". Stock plays no part, like in the index
+ */
+export const cardVariant = <T extends Pick<Variant, 'calculated_price'>>(variants?: T[] | null) => {
+  let best: { variant: T, price: ProductPrice } | undefined
 
-export const isLowStock = (variant?: ProductVariantFieldsFragment, threshold = 5) => {
-  const quantity = variant?.quantityAvailable ?? 0
+  for (const variant of variants ?? []) {
+    const price = variantPrice(variant)
+    if (!price) continue
 
-  return !!variant?.availableForSale && quantity > 0 && quantity <= threshold
+    if (!best || price.amount < best.price.amount || (price.amount === best.price.amount && isDiscounted(price) && !isDiscounted(best.price))) {
+      best = { variant, price }
+    }
+  }
+
+  return best
 }
+
+/** Whether a product's variants have different prices in the market */
+export const hasPriceRange = (product: { variants?: Pick<Variant, 'calculated_price'>[] | null }) =>
+  new Set((product.variants ?? []).flatMap(variant => variantPrice(variant)?.amount ?? [])).size > 1
 
 // Shared by the images and `useWarmImage()`, so an image loaded ahead of time is the candidate the page picks
 export const PRODUCT_IMAGE_SIZES = 'xs:100vw sm:100vw md:100vw lg:70vw xl:70vw 2xl:70vw'
@@ -50,23 +136,39 @@ export const PRODUCT_IMAGE_SIZES = 'xs:100vw sm:100vw md:100vw lg:70vw xl:70vw 2
 // lg, then four in the collections, the home page, the search and the error page, no wider than the container from 2xl
 // The cards ask for 1x, 2x and 3x candidates of these, so a 3x phone doesn't get the 2x image of a wider breakpoint
 export const PRODUCT_CARD_IMAGE_SIZES = 'xs:42vw sm:46vw md:47vw lg:23vw 2xl:340px'
-// The recommendations of a product page, two columns beside the buy panel from lg and three from xl
-export const PRODUCT_RECOMMENDATION_IMAGE_SIZES = 'xs:42vw sm:46vw md:47vw lg:30vw xl:25vw 2xl:27vw'
 
-// The next view of the same color, such as its back, that a product card shows on hover. Stores group images by color
-// and each color's variants point at the first image of its group, so an image a variant points at is another color
-export const productHoverImage = <T extends ImageFieldsFragment & { id?: string | null }>(product: {
-  images: { edges: { node: T }[] }
-  options: { optionValues: { variant?: { image?: { id?: string | null } | null } | null }[] }[]
-}) => {
-  const next = product.images.edges[1]?.node
-  if (!next) return
+/** The image a card shows: the product's thumbnail, else its first image */
+export const productCardImage = (product: Pick<HttpTypes.StoreProduct, 'thumbnail' | 'images'>) =>
+  product.thumbnail ?? product.images?.[0]?.url ?? undefined
 
-  const colorImages = product.options.flatMap(option => option.optionValues.map(value => value.variant?.image?.id))
+/**
+ * The next view of the same variant, such as its back, that a product card shows on hover. A variant's `images` are its
+ * own images, like the ones of its colour, and the product's images that no variant has, so the next image shown with
+ * the variant that shows the card's image. Never the image of another colour
+ */
+export const productHoverImage = (product: Pick<HttpTypes.StoreProduct, 'thumbnail' | 'images' | 'variants'>) => {
+  const image = productCardImage(product)
+  const variant = product.variants?.find(variant => variant.images?.some(view => view.url === image))
+  const views = new Set((variant?.images ?? product.images ?? []).map(view => view.id))
 
-  return colorImages.includes(next.id) ? undefined : next
+  return product.images?.find(view => views.has(view.id) && view.url !== image)?.url
 }
 
-export const mediaUrl = (item: MediaFieldsFragment) => item.__typename === 'MediaImage'
-  ? item.image?.url
-  : item.previewImage?.url
+/** What a card shows of a product requested with `PRODUCT_CARD_FIELDS` */
+export const toProductCard = (product: HttpTypes.StoreProduct): ProductCard => {
+  const variants = product.variants ?? []
+  const cheapest = cardVariant(variants)
+
+  return {
+    id: product.id,
+    handle: product.handle,
+    title: product.title,
+    image: productCardImage(product),
+    hoverImage: productHoverImage(product),
+    price: cheapest?.price,
+    priceRange: hasPriceRange(product),
+    soldOut: isSoldOut(product),
+    choosable: !!product.options?.some(option => (option.values?.length ?? 0) > 1),
+    variantId: variants.length === 1 ? variants[0]!.id : undefined
+  }
+}

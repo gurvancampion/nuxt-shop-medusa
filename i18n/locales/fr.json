@@ -296,8 +296,14 @@
       "shop": "Découvrir {collection}"
     },
     "products": {
-      "bestsellers": "Meilleures ventes",
-      "description": "Les meilleures ventes de toutes les collections.",
+      "featured": {
+        "title": "À la une",
+        "description": "Une sélection de toute la boutique."
+      },
+      "newest": {
+        "title": "Nouveautés",
+        "description": "Les derniers ajouts à la boutique."
+      },
       "all": "Voir tous les produits"
     }
   },

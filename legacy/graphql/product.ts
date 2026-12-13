@@ -76,55 +76,6 @@ export const PRODUCT_OPTION_FRAGMENT = `#graphql
   }
 `
 
-export const PRODUCT_FRAGMENT = `#graphql
-  fragment ProductFields on Product {
-    id
-    handle
-    title
-    availableForSale
-    isGiftCard
-    images(first: 2) {
-      edges {
-        node {
-          id
-          ...ImageFields
-        }
-      }
-    }
-    options(first: 250) {
-      name
-      optionValues {
-        name
-        # Only its image, for the card's hover image. Aliased so Hydrogen doesn't take it for a full variant
-        variant: firstSelectableVariant {
-          image {
-            id
-          }
-        }
-      }
-    }
-    priceRange {
-      minVariantPrice {
-        ...PriceFields
-      }
-      maxVariantPrice {
-        ...PriceFields
-      }
-    }
-    compareAtPriceRange {
-      minVariantPrice {
-        ...PriceFields
-      }
-      maxVariantPrice {
-        ...PriceFields
-      }
-    }
-    selectedOrFirstAvailableVariant {
-      ...ProductVariantFields
-    }
-  }
-`
-
 export const PRODUCT_FORM_FRAGMENT = `#graphql
   fragment ProductFormFields on Product {
     id
@@ -165,21 +116,8 @@ export const PRODUCT_FORM_FRAGMENT = `#graphql
   }
 `
 
-export const PRODUCT_CONNECTION_FRAGMENT = `#graphql
-  fragment ProductConnectionFields on ProductConnection {
-    edges {
-      node {
-        ...ProductFields
-      }
-    }
-    pageInfo {
-      hasNextPage
-      hasPreviousPage
-      startCursor
-      endCursor
-    }
-  }
-`
+// The product card's `ProductFields` and `ProductConnectionFields` are ported to Medusa as `PRODUCT_CARD_FIELDS` in
+// `shared/utils/product.ts`
 
 export const FILTER_FRAGMENT = `#graphql
   fragment FilterFields on Filter {

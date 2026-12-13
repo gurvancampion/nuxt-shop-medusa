@@ -1,3 +1,58 @@
+<script lang="ts">
+import type { NuxtApp } from '#app'
+import type { Market } from '#shared/types/market'
+
+// The panel of a collection, a category or every product: its newest products, and links to its types
+
+interface ProductsPanel {
+  /** The collection's or the category's own title, translated */
+  title?: string
+  /** Whether the item is a department, whose types link to `/collections/<department>/<type>` */
+  department: boolean
+  products: ProductCard[]
+  types: { handle: string, title: string }[]
+}
+
+const panelKey = (item: MenuItem, market: Market) => `mega-menu-products-${market.code}-${item.handle ?? 'all'}`
+
+// Runs in the app's context, in `prefetch` and in the panel. The app's context and config are read before the first
+// `await`, which loses it
+const loadPanel = (item: MenuItem, menu: MenuItem[], market: Market, nuxtApp: NuxtApp = useNuxtApp()) => {
+  const { store } = useAppConfig()
+
+  return loadOnce(panelKey(item, market), async (): Promise<ProductsPanel> => {
+    const client = nuxtApp.$medusa
+    const catalog = await fetchCatalog(market, nuxtApp)
+    const entry = item.kind === 'collection' ? findCatalogEntry(catalog, item.handle) : undefined
+
+    // A collection or category the store doesn't have shows no product rather than every product
+    if (!hasBackend(nuxtApp) || (item.kind === 'collection' && !entry)) return { department: false, products: [], types: [] }
+
+    const { departments, types } = catalogSections(catalog, menu, store.collection.hidden)
+
+    // A department without sub-items in the menu links to the types it has products in, read from the search index
+    const department = entry && !item.children.length ? departments.find(department => department.id === entry.id) : undefined
+
+    const [products, offered] = await Promise.all([
+      loadProductCards(client, market, { ...entry && catalogEntryFilter(entry), limit: 6 }),
+      department
+        ? loadDepartmentTypes(client, department, types, catalog).catch(() => [])
+        : types.filter(type => type.handle !== item.handle)
+    ])
+
+    return {
+      title: entry?.title,
+      department: !!department,
+      products,
+      types: offered.map(({ handle, title }) => ({ handle, title }))
+    }
+  }, nuxtApp)
+}
+
+export const prefetch: MegaMenuPrefetch = (item, { menu, market }) =>
+  prefetchPanelData(panelKey(item, market), () => loadPanel(item, menu, market))
+</script>
+
 <script setup lang="ts">
 const props = defineProps<{
   item: MenuItem
@@ -7,49 +62,32 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const localePath = useLocalePath()
-const { params: localization } = useLocalization()
+const market = useMarket()
 
 const all = computed(() => props.item.kind === 'products')
 
-const { data } = useStorefrontData(localizedKey('mega-menu', 'products', () => props.item.handle ?? 'all'), MEGA_MENU_PRODUCTS_QUERY, {
-  variables: computed(() => megaMenuProductsVariables(props.item, localization.value)),
-  // The payload keeps each product's two images, not the variants that tell its hover image apart
-  transform: data => ({
-    title: data?.collection?.title,
-    products: (data?.collection?.products.nodes ?? data?.products?.nodes ?? []).map(({ images, options, ...product }) => ({
-      ...product,
-      image: images.edges[0]?.node,
-      hoverImage: productHoverImage({ images, options })
-    })),
-    collections: data?.collections.nodes ?? []
-  }),
+const { data } = useAsyncData(() => panelKey(props.item, market.value), nuxtApp => loadPanel(props.item, props.menu, market.value, nuxtApp), {
   lazy: true,
-  getCachedData: keepCachedData,
-  cache: 'long'
+  getCachedData: keepCachedData
 })
 
 const wide = computed(() => !!data.value?.products.length && data.value.products.length % 3 !== 0 && data.value.products.length % 2 === 0)
-
-const types = useCollectionTypes(() => data.value?.collections, () => props.menu)
-
-const department = computed(() => props.item.kind === 'collection' && !props.item.children.length && departmentHandles(props.menu).has(props.item.handle ?? ''))
-
-const { data: tags } = useDepartmentTags(() => department.value ? props.item.handle : undefined, { lazy: true })
 
 const links = computed(() => {
   const title = data.value?.title ?? props.item.label
   const shopAll = { label: all.value ? t('megaMenu.allProducts') : t('megaMenu.shopAll', { title }), to: props.item.to }
 
-  if (props.item.children.length) return [shopAll, ...props.item.children]
+  if (props.item.children.length) return [shopAll, ...props.item.children.map(({ label, to }) => ({ label, to }))]
 
   // A department links to its sub-items, like Men's Tops, other items to every type
-  const others = department.value
-    ? departmentLinks(props.item, types.value, tags.value, localePath)
-    : types.value
-        .filter(type => type.handle !== props.item.handle)
-        .map(type => ({ label: type.title, to: localePath(`/collections/${type.handle}`) }))
+  const types = (data.value?.types ?? []).map(type => ({
+    label: type.title,
+    to: data.value?.department
+      ? `${localePath(`/collections/${props.item.handle}`)}/${type.handle}`
+      : localePath(`/collections/${type.handle}`)
+  }))
 
-  return [shopAll, ...others.slice(0, 6).map(({ label, to }) => ({ label, to }))]
+  return [shopAll, ...types.slice(0, 6)]
 })
 </script>
 
@@ -80,8 +118,9 @@ const links = computed(() => {
         >
           <template #meta>
             <ProductPrice
-              :price="product.priceRange.minVariantPrice"
-              :from="Number(product.priceRange.minVariantPrice.amount) !== Number(product.priceRange.maxVariantPrice.amount)"
+              v-if="product.price"
+              :price="product.price"
+              :from="product.priceRange"
             />
           </template>
         </AppMegaMenuTile>

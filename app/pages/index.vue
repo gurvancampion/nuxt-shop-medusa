@@ -1,9 +1,22 @@
 <script setup lang="ts">
 import type { HomeSlide } from '~/components/home/Hero.vue'
 
-const { shopify: { shopName } } = useAppConfig()
+// A collection or a category on a slide or a panel
+interface HomeCover {
+  id: string
+  title: string
+  handle: string
+  image: string
+  portraitImage?: string
+  tagline?: string
+  /** Its newest product, offered on its slide */
+  product?: { handle: string, title: string, customizable: boolean }
+}
+
+const { store: { shopName } } = useAppConfig()
 const { t } = useI18n()
 const localePath = useLocalePath()
+const market = useMarket()
 
 // The store's name alone, which is also what link previews show
 usePageSeo({
@@ -11,102 +24,89 @@ usePageSeo({
   description: () => t('seo.description')
 })
 
-const { params: localization } = useLocalization()
+const { data: menu } = await useMenu('main-menu')
 
-const { data } = await useStorefrontData(localizedKey('home'), `#graphql
-  query FetchHome($language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    # Newest collections first, so a store's latest ones lead the panels
-    collections(first: 12, sortKey: ID, reverse: true) {
-      nodes {
-        ...CollectionFields
-        # A portrait version of the collection image for the hero on portrait screens, see the README
-        portraitImage: metafield(namespace: "custom", key: "portrait_image") {
-          reference {
-            ... on MediaImage {
-              image {
-                ...ImageFields
-              }
-            }
-          }
-        }
-        products(first: 1) {
-          nodes {
-            handle
-            title
-            options(first: 3) {
-              optionValues {
-                name
-              }
-            }
-          }
-        }
-      }
-    }
-    products(first: 4, sortKey: BEST_SELLING) {
-      ...ProductConnectionFields
-    }
-  }
-`, {
-  variables: localization,
-  // The payload only keeps what the slides and panels show, not every option value of each collection's first product
-  transform: (data) => {
-    // Only collections with an image can fill a slide or a panel
-    const collections = data.collections.nodes.flatMap(({ products, portraitImage, ...collection }) => {
-      if (!collection.image) return []
+// The page is cached for every visitor of a market, so it only reads what the market decides: prices, text and images
+const [{ data: catalog, error: catalogError }, { data: featured, error: featuredError }] = await Promise.all([
+  useCatalog(),
+  useFeaturedProducts()
+])
 
-      const product = products.nodes[0]
+// The hero's first slide and up to three more, then four panels
+const COVERS = 8
 
-      return [{
-        id: collection.id,
-        title: collection.title,
-        handle: collection.handle,
-        image: collection.image,
-        portraitImage: portraitImage?.reference && 'image' in portraitImage.reference ? portraitImage.reference.image ?? undefined : undefined,
-        // The first sentence of a collection description, short enough for a tagline
-        tagline: (collection.seo.description || collection.description).split(/(?<=[.!?])\s/)[0],
+// The collections and categories linked from the main menu, in menu order, then the other collections and the other
+// categories. Each needs an image: its own banners, else the thumbnail of its newest product
+const { data: covers, error: coversError } = await useAsyncData(() => `home-covers-${market.value.code}`, async (nuxtApp) => {
+  const client = nuxtApp.$medusa
+  const linked = menuCollectionHandles(menu.value).flatMap(handle => findCatalogEntry(catalog.value, handle) ?? [])
+  const entries = [...new Set([...linked, ...catalog.value?.collections ?? [], ...catalog.value?.categories ?? []])]
+
+  const covers: HomeCover[] = []
+
+  // An entry without a product to stand in for its missing banner is skipped, so the next one is read
+  for (let next = 0; covers.length < COVERS && next < entries.length;) {
+    const batch = entries.slice(next, next += COVERS - covers.length)
+    const start = covers.length
+
+    // The slides after the first also offer the entry's newest product
+    const products = await Promise.all(batch.map((entry, index) => !entry.image || (start + index >= 1 && start + index < 4)
+      ? loadFirstProduct(client, entry, 'id,handle,title,thumbnail,options.id,options.values.id')
+      : undefined))
+
+    batch.forEach((entry, index) => {
+      const product = products[index]
+      const { image, portraitImage } = coverImages(entry, product)
+
+      if (!image) return
+
+      covers.push({
+        id: entry.id,
+        title: entry.title,
+        handle: entry.handle,
+        image,
+        portraitImage,
+        // The first sentence of a category description, short enough for a tagline
+        tagline: entry.description?.split(/(?<=[.!?])\s/)[0],
         product: product && {
           handle: product.handle,
           title: product.title,
-          customizable: product.options.some(option => option.optionValues.length > 1)
+          customizable: !!product.options?.some(option => (option.values?.length ?? 0) > 1)
         }
-      }]
+      })
     })
+  }
 
-    const ratio = (collection: typeof collections[number]) => (collection.image.width ?? 1) / (collection.image.height ?? 1)
-
-    // The widest images suit the full-bleed hero best, the remaining collections fill the panels
-    const hero = [...collections].sort((a, b) => ratio(b) - ratio(a)).slice(0, 4)
-
-    return {
-      hero,
-      panels: collections.filter(collection => !hero.includes(collection)).slice(0, 4),
-      bestsellers: flattenConnection(data.products)
-    }
-  },
-  cache: 'long'
+  return covers
+}, {
+  getCachedData: keepCachedData
 })
 
+// A backend that doesn't answer gives the error page, which the CDN doesn't keep, rather than a home page without its
+// catalog for an hour
+const error = catalogError.value ?? featuredError.value ?? coversError.value
+if (error) throw toFatalError(error)
+
 const slides = computed<HomeSlide[]>(() => {
-  const [intro, ...featured] = data.value?.hero ?? []
+  const [intro, ...featured] = covers.value?.slice(0, 4) ?? []
 
   const slides: HomeSlide[] = [{
     title: t('home.title'),
     text: t('home.hero.text'),
-    link: { label: t('home.hero.source'), to: 'https://github.com/nuxt-ui-templates/shop' },
-    image: intro?.image ?? undefined,
+    link: { label: t('home.hero.source'), to: 'https://github.com/gurvancampion/nuxt-shop-medusa' },
+    image: intro?.image,
     portraitImage: intro?.portraitImage,
     primary: { label: t('home.hero.shop'), to: localePath('/collections/all') }
   }]
 
-  // Each following slide features a collection and its first product
-  for (const { product, ...collection } of featured) {
+  // Each following slide features a collection or a category and its newest product
+  for (const { product, ...entry } of featured) {
     slides.push({
-      title: collection.title,
-      text: collection.tagline,
-      image: collection.image,
-      portraitImage: collection.portraitImage,
-      primary: { label: t('home.collection.shop', { collection: collection.title }), to: localePath(`/collections/${collection.handle}`) },
+      title: entry.title,
+      text: entry.tagline,
+      image: entry.image,
+      portraitImage: entry.portraitImage,
+      primary: { label: t('home.collection.shop', { collection: entry.title }), to: localePath(`/collections/${entry.handle}`) },
       secondary: product
         ? { label: t(product.customizable ? 'home.hero.customize' : 'home.hero.product', { product: product.title }), to: localePath(`/products/${product.handle}`) }
         : undefined
@@ -116,8 +116,9 @@ const slides = computed<HomeSlide[]>(() => {
   return slides
 })
 
-// The board shows the panels as two pairs, one on each side of the bestsellers
-const pairs = computed(() => [data.value?.panels.slice(0, 2), data.value?.panels.slice(2, 4)])
+// The board shows the panels as two pairs, one on each side of the products
+const panels = computed(() => covers.value?.slice(4) ?? [])
+const pairs = computed(() => [panels.value.slice(0, 2), panels.value.slice(2, 4)])
 </script>
 
 <template>
@@ -134,44 +135,43 @@ const pairs = computed(() => [data.value?.panels.slice(0, 2), data.value?.panels
       :class="{ 'md:grid-cols-2': pairs[0].length > 1 }"
     >
       <LazyHomePanel
-        v-for="collection in pairs[0]"
-        :key="collection.id"
+        v-for="entry in pairs[0]"
+        :key="entry.id"
         hydrate-on-visible
         :wide="pairs[0].length === 1"
-        :title="collection.title"
-        :text="collection.tagline"
-        :image="collection.image"
-        :to="localePath(`/collections/${collection.handle}`)"
-        :label="$t('home.collection.shop', { collection: collection.title })"
+        :title="entry.title"
+        :text="entry.tagline"
+        :image="entry.image"
+        :to="localePath(`/collections/${entry.handle}`)"
+        :label="$t('home.collection.shop', { collection: entry.title })"
       />
     </div>
 
     <UContainer
-      v-if="data?.bestsellers.length"
+      v-if="featured?.products.length"
       as="section"
-      aria-labelledby="bestsellers"
+      aria-labelledby="featured-products"
       class="pt-24 pb-26"
     >
       <div class="mb-12 text-center">
         <h2
-          id="bestsellers"
+          id="featured-products"
           class="text-4xl font-medium text-highlighted"
         >
-          {{ $t('home.products.bestsellers') }}
+          {{ featured.featured ? $t('home.products.featured.title') : $t('home.products.newest.title') }}
         </h2>
 
         <p class="mx-auto mt-2 max-w-130 text-[15px]/[1.6] text-muted">
-          {{ $t('home.products.description') }}
+          {{ featured.featured ? $t('home.products.featured.description') : $t('home.products.newest.description') }}
         </p>
       </div>
 
       <div class="grid grid-cols-2 gap-6 lg:grid-cols-4">
         <LazyProductCard
-          v-for="product in data.bestsellers"
+          v-for="product in featured.products"
           :key="product.id"
           hydrate-on-visible
           :product="product"
-          :quick-add="false"
         />
       </div>
 
@@ -191,15 +191,15 @@ const pairs = computed(() => [data.value?.panels.slice(0, 2), data.value?.panels
       :class="{ 'md:grid-cols-2': pairs[1].length > 1 }"
     >
       <LazyHomePanel
-        v-for="collection in pairs[1]"
-        :key="collection.id"
+        v-for="entry in pairs[1]"
+        :key="entry.id"
         hydrate-on-visible
         :wide="pairs[1].length === 1"
-        :title="collection.title"
-        :text="collection.tagline"
-        :image="collection.image"
-        :to="localePath(`/collections/${collection.handle}`)"
-        :label="$t('home.collection.shop', { collection: collection.title })"
+        :title="entry.title"
+        :text="entry.tagline"
+        :image="entry.image"
+        :to="localePath(`/collections/${entry.handle}`)"
+        :label="$t('home.collection.shop', { collection: entry.title })"
       />
     </div>
   </div>

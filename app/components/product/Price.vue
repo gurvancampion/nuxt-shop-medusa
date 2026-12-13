@@ -1,26 +1,18 @@
 <script setup lang="ts">
-import { formatMoney } from '@shopify/hydrogen'
-
 const props = defineProps<{
-  price: PriceFieldsFragment
-  compareAtPrice?: PriceFieldsFragment | null
+  /** The calculated price, crossed out next to its original price when a sale price list lowered it */
+  price: ProductPrice
   from?: boolean
   discount?: boolean
 }>()
 
 const { locale } = useI18n()
 
-const format = (money?: PriceFieldsFragment | null) => {
-  if (!money?.currencyCode) return ''
+const price = computed(() => formatMoney(props.price.amount, props.price.currencyCode, locale.value))
+const compareAtPrice = computed(() => formatMoney(props.price.originalAmount, props.price.currencyCode, locale.value))
 
-  return formatMoney(money, { locale: locale.value }).toString()
-}
-
-const price = computed(() => format(props.price))
-const compareAtPrice = computed(() => format(props.compareAtPrice))
-
-const discounted = computed(() => isDiscounted(props.price, props.compareAtPrice))
-const percentage = computed(() => discountPercentage(props.price, props.compareAtPrice))
+const discounted = computed(() => isDiscounted(props.price))
+const percentage = computed(() => discountPercentage(props.price))
 </script>
 
 <template>

@@ -12,8 +12,10 @@ declare module 'nuxt/schema' {
 
       collection: {
         perPage: number
-        /** Merchandising collections kept out of the category tabs, like Featured */
+        /** Categories kept out of the types, like a merchandising category, see `catalogSections` */
         hidden: string[]
+        /** The handle of the collection the home page's product row shows, see `useFeaturedProducts` */
+        featured: string
       }
     }
   }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { Image } from '#shopify/storefront'
-
 const props = withDefaults(defineProps<{
-  image?: Partial<Image>
-  title?: string
+  /** The image's URL on the backend's file host, resized by Nuxt Image's built-in resizer */
+  src?: string | null
+  /** Medusa stores no alternative text, so it's the product's title */
+  alt?: string
   sizes?: string
   loading?: 'eager' | 'lazy'
   fetchpriority?: 'high' | 'low'
@@ -18,19 +18,16 @@ const props = withDefaults(defineProps<{
 
 const loaded = ref(false)
 
-watch(() => props.image?.url, () => {
+watch(() => props.src, () => {
   loaded.value = false
 })
 </script>
 
 <template>
   <NuxtImg
-    v-if="props.image?.url"
-    provider="shopify"
-    :src="props.image.url"
-    :alt="props.image.altText ?? props.title ?? ''"
-    :width="props.image.width ?? undefined"
-    :height="props.image.height ?? undefined"
+    v-if="props.src"
+    :src="props.src"
+    :alt="props.alt ?? ''"
     :sizes="props.sizes"
     :loading="props.loading"
     :fetchpriority="props.fetchpriority ?? (props.loading === 'eager' ? 'high' : undefined)"

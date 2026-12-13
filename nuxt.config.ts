@@ -272,7 +272,8 @@ export default defineNuxtConfig({
       xs: 320
     },
     // Images are resized from the backend's file host, the backend itself with Medusa's local file provider. Another
-    // host, like a bucket or a CDN, goes in `NUXT_IMAGE_DOMAINS`, read at build time
+    // host, like a bucket or a CDN, goes in `NUXT_IMAGE_DOMAINS`, read at build time, with its port when it has one.
+    // An image on a host that isn't listed is shown from its own URL, without resizing
     domains: [medusaBackendUrl].filter(Boolean)
   },
 

@@ -296,8 +296,14 @@
       "shop": "{collection} entdecken"
     },
     "products": {
-      "bestsellers": "Bestseller",
-      "description": "Die meistverkauften Produkte aus allen Kollektionen.",
+      "featured": {
+        "title": "Empfehlungen",
+        "description": "Eine Auswahl aus dem ganzen Shop."
+      },
+      "newest": {
+        "title": "Neuheiten",
+        "description": "Die neuesten Produkte im Shop."
+      },
       "all": "Alle Produkte entdecken"
     }
   },

@@ -5,8 +5,9 @@ export interface HomeSlide {
   title: string
   text?: string
   link?: { label: string, to: string }
-  image?: ImageFieldsFragment
-  portraitImage?: ImageFieldsFragment
+  /** The URLs of its landscape and portrait images, see `CoverImage` */
+  image?: string
+  portraitImage?: string
   primary: { label: string, to: string }
   secondary?: { label: string, to: string }
 }
