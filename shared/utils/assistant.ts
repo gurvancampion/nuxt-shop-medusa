@@ -18,3 +18,16 @@ export const ASSISTANT_LIMITS = {
   /** The whole request, in characters */
   body: 512_000
 } as const
+
+/**
+ * The defaults of the assistant's rate limit, see `runtimeConfig.assistant` in `nuxt.config.ts`. The server falls back
+ * to them when a setting is invalid
+ */
+export const ASSISTANT_RATE_LIMIT = {
+  /** Requests one visitor can send in each window */
+  rateLimit: 30,
+  /** The window, in seconds */
+  rateLimitWindow: 10 * 60,
+  /** The reverse proxies in front of the server */
+  proxyHops: 0
+}

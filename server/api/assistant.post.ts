@@ -2,7 +2,6 @@ import type { UIMessage } from 'ai'
 
 import { createMCPTools, MCPClientError } from '@ai-sdk/mcp'
 import { convertToModelMessages, createUIMessageStreamResponse, safeValidateUIMessages, streamText, toUIMessageStream } from 'ai'
-import { checkBotId } from 'botid/server'
 
 // The visitor writes text, the rest is what the model answered before, its reasoning and its calls to the page's tools.
 // The browser sends the whole conversation, the model's replies included, so they're capped too
@@ -18,14 +17,18 @@ const isAllowedPart = (message: UIMessage, part: UIMessage['parts'][number]) => 
 
 /**
  * The shop's assistant. The model runs here, the tools run in the visitor's tab: the browser sends the WebMCP tools of
- * the page with every request, Shopify's and the app's, and runs the calls the model makes, see
- * `app/components/app/Assistant.vue`
+ * the page with every request and runs the calls the model makes, see `app/components/app/Assistant.vue`
  */
 export default defineEventHandler(async (event) => {
-  // BotID only runs on Vercel, it needs the deployment's OIDC token
-  const { isBot } = process.env.VERCEL ? await checkBotId() : { isBot: false }
+  // Without a model key the route answers like any path that doesn't exist
+  if (!useRuntimeConfig(event).public.assistant.enabled) {
+    const path = getRequestURL(event).pathname
 
-  if (isBot) throw createError({ statusCode: 403, statusMessage: 'Forbidden' })
+    throw createError({ statusCode: 404, statusMessage: `Page not found: ${path}`, data: { path } })
+  }
+
+  // Counted before the body is read, so a request the limits below reject counts too
+  await limitAssistantRequests(event)
 
   // Stops the model when the visitor stops, reloads or leaves. The request already emitted `close` once its body was
   // read, the response only does when the connection ends
@@ -89,7 +92,7 @@ export default defineEventHandler(async (event) => {
     : message)
 
   const result = streamText({
-    model: 'anthropic/claude-haiku-5.5',
+    model: useRuntimeConfig(event).assistant.model,
     instructions: [
       'You are the shopping assistant of an online store, in a panel next to the page the visitor is looking at.',
       'You act through the tools of that page. Search the catalog and read products before you talk about them, and read the cart before you talk about its contents or totals.',
