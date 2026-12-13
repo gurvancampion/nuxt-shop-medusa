@@ -403,10 +403,10 @@
   "expressCheckout": {},
   "consent": {
     "title": "Cookies",
-    "description": "Wir verwenden die Cookies, die der Shop zum Funktionieren braucht, etwa das, das Ihren Warenkorb speichert. Mit Ihrer Einwilligung würden wir auch Cookies verwenden, die uns zeigen, wie der Shop genutzt wird. Sie können Ihre Wahl jederzeit unter Cookie-Einstellungen unten auf jeder Seite ändern.",
+    "description": "Wir verwenden die Cookies, die der Shop zum Funktionieren braucht, etwa für Ihren Warenkorb. Mit Ihrer Einwilligung würden wir auch Cookies verwenden, die uns zeigen, wie der Shop genutzt wird. Sie können Ihre Wahl jederzeit unter Cookie-Einstellungen unten auf jeder Seite ändern.",
     "current": {
-      "accepted": "Sie akzeptieren sie derzeit.",
-      "refused": "Sie lehnen sie derzeit ab."
+      "accepted": "Sie akzeptieren derzeit nicht notwendige Cookies.",
+      "refused": "Sie lehnen nicht notwendige Cookies derzeit ab."
     },
     "refuse": "Ablehnen",
     "accept": "Akzeptieren",

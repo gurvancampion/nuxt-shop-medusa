@@ -405,8 +405,8 @@
     "title": "Cookies",
     "description": "Nous utilisons les cookies nécessaires au fonctionnement de la boutique, comme celui qui garde votre panier. Avec votre accord, nous utiliserions aussi des cookies qui nous aident à comprendre comment la boutique est utilisée. Vous pouvez changer d'avis à tout moment depuis Préférences de cookies, en bas de chaque page.",
     "current": {
-      "accepted": "Vous les acceptez actuellement.",
-      "refused": "Vous les refusez actuellement."
+      "accepted": "Vous acceptez actuellement les cookies non essentiels.",
+      "refused": "Vous refusez actuellement les cookies non essentiels."
     },
     "refuse": "Refuser",
     "accept": "Accepter",

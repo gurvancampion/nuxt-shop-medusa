@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // The cookie consent banner, mounted once by the layout. Shown on a first visit and when the footer's cookie
 // preferences link reopens it, it covers the bottom of the screen without blocking the page
-const { choice, ready, isOpen, accept, refuse, close } = useConsent()
+const { choice, ready, isOpen, opened, accept, refuse, close } = useConsent()
 
 const id = useId()
 
 // A cached page is the same for every visitor, so its HTML has the banner. This script runs before the first paint and
-// marks the page when the visitor already chose, which hides the banner until the browser has read the choice
+// marks the page when the visitor already chose, which hides the banner until the browser has read the choice.
+// The template sets no Content-Security-Policy. A site that adds one must allow this inline script by its hash or a
+// nonce, otherwise the browser blocks it and a returning visitor sees the banner on cached pages until they hydrate
 if (!ready.value) {
   useHead({
     script: [{
@@ -19,18 +21,17 @@ if (!ready.value) {
 const root = useTemplateRef('root')
 
 // Opened from a link, the banner takes focus so a keyboard or screen reader user lands in it and hears what it says,
-// and the next tab reaches its buttons. Closed with focus inside, focus goes back to that link, or to the page on a
-// first visit, instead of falling to the body
+// and the next tab reaches its buttons, also when it was already showing on a first visit. Closed with focus inside,
+// focus goes back to that link, or to the page on a first visit, instead of falling to the body
 let trigger: HTMLElement | null = null
 
-watch(isOpen, (value) => {
-  if (value) {
-    trigger = document.activeElement as HTMLElement | null
-    nextTick(() => root.value?.focus({ preventScroll: true }))
-    return
-  }
+watch(opened, () => {
+  if (!root.value?.contains(document.activeElement)) trigger = document.activeElement as HTMLElement | null
+  nextTick(() => root.value?.focus({ preventScroll: true }))
+})
 
-  if (!root.value?.contains(document.activeElement)) return
+watch(isOpen, (value) => {
+  if (value || !root.value?.contains(document.activeElement)) return
 
   const target = trigger?.isConnected ? trigger : document.getElementById('main')
 

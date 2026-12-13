@@ -405,8 +405,8 @@
     "title": "Cookie",
     "description": "Usiamo i cookie necessari al funzionamento del negozio, come quello che conserva il tuo carrello. Con il tuo consenso, useremmo anche cookie che ci aiutano a capire come viene usato il negozio. Puoi cambiare la tua scelta in qualsiasi momento da Preferenze cookie, in fondo a ogni pagina.",
     "current": {
-      "accepted": "Al momento li accetti.",
-      "refused": "Al momento li rifiuti."
+      "accepted": "Al momento accetti i cookie non essenziali.",
+      "refused": "Al momento rifiuti i cookie non essenziali."
     },
     "refuse": "Rifiuta",
     "accept": "Accetta",

@@ -5,15 +5,23 @@ export type ConsentChoice = 'accepted' | 'refused'
 export const consentCookieName = 'consent'
 
 // Written only by the browser, when the visitor chooses. Asked again after six months, the longest privacy regulators
-// recommend keeping a choice, counted from the last time the visitor chose, even the same thing
+// recommend keeping a choice, counted from the last time the visitor chose, even the same thing. Read and written as
+// is, without the default JSON and URI decoding, so it holds exactly `accepted` or `refused`, the values the banner's
+// head script accepts
 const useConsentCookie = () => useCookie<string | undefined>(consentCookieName, {
   maxAge: 60 * 60 * 24 * 182,
   refresh: true,
   sameSite: 'lax',
-  secure: import.meta.client && location.protocol === 'https:'
+  secure: import.meta.client && location.protocol === 'https:',
+  decode: value => value ?? undefined,
+  encode: value => value ?? ''
 })
 
 const toChoice = (value: unknown) => value === 'accepted' || value === 'refused' ? value : undefined
+
+// The browser reads the choice of a cached page once, however many components call `useConsent` while it hydrates.
+// Only set in the browser, which runs one app
+let readScheduled = false
 
 /**
  * The visitor's cookie consent, so analytics can wait for it, and a way to show the consent banner again, like the
@@ -44,11 +52,13 @@ export const useConsent = () => {
   const ready = useState('consent-ready', () => !useRequestEvent()?.context.cached)
   const choice = useState<ConsentChoice | undefined>('consent-choice', () => ready.value ? toChoice(cookie.value) : undefined)
 
-  if (import.meta.client && !ready.value) {
+  if (import.meta.client && !ready.value && !readScheduled) {
     const read = () => {
       choice.value = toChoice(cookie.value)
       ready.value = true
     }
+
+    readScheduled = true
 
     if (nuxtApp.isHydrating) nuxtApp.hooks.hookOnce('app:suspense:resolve', read)
     else read()
@@ -56,6 +66,8 @@ export const useConsent = () => {
 
   // Asked to show again after a choice
   const reopened = useState('consent-reopened', () => false)
+  // Counts the calls to `open`, so the banner takes focus on each, even when it was already showing
+  const opened = useState('consent-opened', () => 0)
 
   const choose = (value: ConsentChoice) => {
     cookie.value = value
@@ -75,8 +87,13 @@ export const useConsent = () => {
     isOpen: computed(() => reopened.value || !choice.value),
     accept: () => choose('accepted'),
     refuse: () => choose('refused'),
-    /** Shows the banner again, to change the choice */
-    open: () => { reopened.value = true },
+    /** How many times `open` was called, which the banner watches to take focus */
+    opened: readonly(opened),
+    /** Shows the banner again, to change the choice, and moves focus into it */
+    open: () => {
+      reopened.value = true
+      opened.value++
+    },
     /** Hides the banner `open` showed, keeping the choice */
     close: () => { reopened.value = false }
   }
