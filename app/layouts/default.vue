@@ -1,19 +1,6 @@
 <script setup lang="ts">
 useDiscountsTool()
 
-const assistant = useAssistant()
-
-// Only browsers with WebMCP offer the assistant, it acts through the page's tools
-onMounted(() => {
-  assistant.supported.value = !!getModelContext()
-
-  if (!assistant.supported.value && import.meta.dev) console.info('[assistant] WebMCP is off in this browser, so the page offers no tools and the assistant stays hidden. Enable chrome://flags/#enable-webmcp-testing in Chrome to try them.')
-})
-
-defineShortcuts({
-  meta_i: () => assistant.supported.value && assistant.toggle()
-})
-
 // Moves focus without a navigation or a hash in the URL, and without scrolling the content under the sticky header.
 // `external` keeps `NuxtLink` out of it, since it navigates even when the click is prevented
 function skipToContent(event: MouseEvent) {
@@ -47,6 +34,7 @@ function skipToContent(event: MouseEvent) {
         <slot />
       </UMain>
 
+      <!-- Shown when `AppAssistantMount` finds the assistant available -->
       <AppAssistantButton />
 
       <!-- Server rendered, its code only loads once it scrolls into view -->
@@ -58,7 +46,6 @@ function skipToContent(event: MouseEvent) {
       <AppConsentBanner />
     </div>
 
-    <!-- Its code loads on the first open -->
-    <LazyAppAssistant v-if="assistant.mounted.value" />
+    <AppAssistantMount />
   </div>
 </template>
