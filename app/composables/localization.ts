@@ -1,4 +1,7 @@
 import type { Locale } from '#i18n'
+import type { Market } from '#shared/types/market'
+
+import { markets } from '#markets'
 
 type Split<S extends string, D extends string>
   = string extends S ? string[]
@@ -25,7 +28,19 @@ export const useLocalization = () => {
   }
 }
 
-// Requests without a market in their URL, like discount links, read it from this cookie on the server
+/**
+ * The market of the page: its Medusa region for prices, its country for tax-inclusive prices and its store locale for
+ * translated text. Product requests take `region_id` and `country_code` from it, the client already sends its locale
+ */
+export const useMarket = () => {
+  const { locale } = useI18n()
+  const { store } = useAppConfig()
+
+  return computed<Market>(() => resolveMarket(locale.value, store.locales))
+}
+
+// Discount links and the storefront's API routes have no market in their URL, they read it from this cookie in
+// `server/plugins/market.ts`
 export const useMarketCookie = () => useCookie<Locale | undefined>('market', {
   maxAge: 60 * 60 * 24 * 365,
   sameSite: 'lax'
@@ -55,16 +70,51 @@ export interface LocaleSelectLanguage {
 }
 
 /**
- * The countries and languages of the market selector, and the switch between markets. Lists nothing until the markets
- * are read from the backend
+ * The countries and languages of the market selector, and the switch between markets. They come from the markets the
+ * storefront was built with, so the footer and the selector need no request, on cached pages too
  */
 export const useLocaleSelect = async () => {
+  const { language: currentLanguage, country: currentCountry } = useLocalization()
   const switchLocalePath = useSwitchLocalePath()
+  const { locales } = useI18n()
   const market = useMarketCookie()
 
-  const countries = computed<LocaleSelectCountry[]>(() => [])
-  const languages = computed<LocaleSelectLanguage[]>(() => [])
+  const toFlag = (isoCode: string) => String.fromCodePoint(...[...isoCode.toUpperCase()]
+    .map(char => 0x1F1A5 + char.charCodeAt(0)))
 
+  // The countries that have a market in the current language. Medusa names countries in English, so the names come
+  // from the browser's and the server's own translations
+  const countries = computed<LocaleSelectCountry[]>(() => {
+    const regionNames = new Intl.DisplayNames([currentLanguage.value], { type: 'region' })
+
+    return markets
+      .filter(item => item.language === currentLanguage.value)
+      .map((item) => {
+        const code = item.countryCode.toUpperCase()
+
+        return {
+          code,
+          label: regionNames.of(code) ?? code,
+          flag: toFlag(code),
+          currency: `${item.currencyCode.toUpperCase()} ${currencySymbol(item.currencyCode, item.code)}`,
+          active: item.countryCode === currentCountry.value,
+          locale: item.code as Locale
+        }
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, currentLanguage.value))
+  })
+
+  // The languages that have a market in the current country, named in their own language
+  const languages = computed<LocaleSelectLanguage[]>(() => markets
+    .filter(item => item.countryCode === currentCountry.value)
+    .map(item => ({
+      code: item.language,
+      label: locales.value.find(locale => locale.code === item.code)?.name ?? item.language.toUpperCase(),
+      active: item.language === currentLanguage.value,
+      locale: item.code as Locale
+    })))
+
+  // The page reloads in the new market, so everything on it, like the cart and cached data, starts from that market
   const select = async (locale: Locale) => {
     market.value = locale
 
