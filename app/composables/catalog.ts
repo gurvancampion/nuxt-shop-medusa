@@ -25,6 +25,12 @@ export const loadOnce = <T>(key: string, load: () => Promise<T>, nuxtApp = useNu
 /** Whether the storefront has a backend. Built without one, the catalog is empty and nothing is requested */
 export const hasBackend = (nuxtApp = useNuxtApp()) => !!nuxtApp.$config.public.medusa.backendUrl
 
+/**
+ * How long the requests a page can't do without, the catalog and the product row, may take, in seconds. A backend that
+ * doesn't answer then gives the error page rather than holding the connection open
+ */
+export const CATALOG_TIMEOUT = 10
+
 /** The payload key of a market's catalog, see `useCatalog()` */
 export const catalogKey = (market: Market) => `catalog-${market.code}`
 
@@ -37,10 +43,10 @@ export const fetchCatalog = (market: Market, nuxtApp = useNuxtApp()): Promise<Ca
   const cached = keepCachedData(key, nuxtApp) as Catalog | undefined
 
   if (cached) return Promise.resolve(cached)
-  if (!hasBackend(nuxtApp)) return Promise.resolve({ collections: [], categories: [] })
+  if (!hasBackend(nuxtApp)) return Promise.resolve({ collections: [], categories: [], counted: true })
 
   return loadOnce(key, async () => {
-    const catalog = await loadCatalog(nuxtApp.$catalog)
+    const catalog = await withTimeout(signal => loadCatalog(nuxtApp.$catalog, { signal }), CATALOG_TIMEOUT)
 
     nuxtApp.payload.data[key] = catalog
 
@@ -95,7 +101,7 @@ export const useFeaturedProducts = (options: { lazy?: boolean } = {}) => {
 
     return {
       featured: !!collection,
-      products: await loadProductCards(client, market.value, { ...collection && catalogEntryFilter(collection), limit: 4 })
+      products: await withTimeout(signal => loadProductCards(client, market.value, { ...collection && catalogEntryFilter(collection), limit: 4 }, { signal }), CATALOG_TIMEOUT)
     }
   }, {
     lazy: options.lazy,

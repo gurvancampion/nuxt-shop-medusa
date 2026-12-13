@@ -27,8 +27,9 @@ const message = computed(() => {
   return message
 })
 
-// The home page's product row. Errors never block on this, a failing request only hides the section
-const { data: featured } = useFeaturedProducts()
+// The home page's product row. Errors never block on this, a failing request only hides the section. A server error
+// shows none: it most likely comes from a backend that failed or didn't answer, which the row would wait for again
+const { data: featured } = status.value < 500 ? useFeaturedProducts() : { data: ref<FeaturedProducts>() }
 
 useHead({
   htmlAttrs: {

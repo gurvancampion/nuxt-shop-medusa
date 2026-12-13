@@ -35,6 +35,9 @@ const [{ data: catalog, error: catalogError }, { data: featured, error: featured
 // The hero's first slide and up to three more, then four panels
 const COVERS = 8
 
+// How long a cover's product may take, in seconds, see `firstProduct`
+const COVER_TIMEOUT = 3
+
 // The collections and categories linked from the main menu, in menu order, then the other collections and the other
 // top-level categories that have products. Each needs an image: its own banners, else the thumbnail of its newest product
 const { data: home, error: coversError } = await useAsyncData(() => `home-covers-${market.value.code}`, async (nuxtApp) => {
@@ -45,14 +48,19 @@ const { data: home, error: coversError } = await useAsyncData(() => `home-covers
   const covers: HomeCover[] = []
   let complete = true
 
-  // A cover's product is a nice-to-have: one that fails to load counts as missing, the cover is skipped when it needed
-  // the thumbnail and shown without its product otherwise
-  const firstProduct = (entry: CatalogEntry) => loadFirstProduct(client, entry, 'id,handle,title,thumbnail,options.id,options.values.id')
-    .catch(() => {
-      complete = false
+  // A cover's product is a nice-to-have: one that fails to load or doesn't answer in time counts as missing, and its
+  // request is aborted. The cover is skipped when it needed the thumbnail and shown without its product otherwise. After
+  // a failure the next covers don't ask, so a backend that hangs costs one timeout, not one per round
+  const firstProduct = async (entry: CatalogEntry) => {
+    if (!complete) return
 
-      return undefined
-    })
+    return withTimeout(signal => loadFirstProduct(client, entry, 'id,handle,title,thumbnail,options.id,options.values.id', { signal }), COVER_TIMEOUT)
+      .catch(() => {
+        complete = false
+
+        return undefined
+      })
+  }
 
   // An entry without a product to stand in for its missing banner is skipped, so the next one is read
   for (let next = 0; covers.length < COVERS && next < entries.length;) {
@@ -87,7 +95,8 @@ const { data: home, error: coversError } = await useAsyncData(() => `home-covers
     })
   }
 
-  return { covers, complete }
+  // The catalog without its category counts keeps every category, empty ones too: shown, not cached either
+  return { covers, complete: complete && !!catalog.value?.counted }
 }, {
   getCachedData: keepCachedData
 })
@@ -97,8 +106,8 @@ const { data: home, error: coversError } = await useAsyncData(() => `home-covers
 const error = catalogError.value ?? featuredError.value ?? coversError.value
 if (error) throw toFatalError(error)
 
-// A home page missing a cover because a request failed is shown, but neither the CDN nor the browser keeps it, so the
-// next visit asks again rather than an hour of a page with a hole in it
+// A home page missing a cover or the category counts because a request failed is shown, but neither the CDN nor the
+// browser keeps it, so the next visit asks again rather than an hour of a page with a hole in it
 if (import.meta.server && home.value && !home.value.complete) {
   const response = useRequestEvent()?.node.res
 

@@ -29,7 +29,7 @@ export interface CatalogEntry {
   parentId?: string
   /**
    * How many products a category has, published in the publishable key's sales channel, from the search index.
-   * Collections have no count
+   * Missing for collections, and for every category when the count couldn't be read, see `Catalog.counted`
    */
   productCount?: number
 }
@@ -38,7 +38,21 @@ export interface CatalogEntry {
 export interface Catalog {
   collections: CatalogEntry[]
   categories: CatalogEntry[]
+  /**
+   * Whether the categories' product counts were read. When the search route fails or doesn't answer in time, every
+   * category is kept, empty or not, and a page built on it shouldn't be cached
+   */
+  counted: boolean
 }
+
+/** Options of the catalog loaders */
+export interface CatalogRequestOptions {
+  /** Aborts the requests, see `withTimeout` */
+  signal?: AbortSignal
+}
+
+/** How long the category counts may take before the catalog does without them, in seconds */
+const COUNTS_TIMEOUT = 3
 
 /** The page size used to read every collection and category, which the Store API returns 10 and 50 at a time by default */
 const PAGE_SIZE = 100
@@ -88,23 +102,33 @@ const sortByTree = <T extends Pick<HttpTypes.StoreProductCategory, 'id' | 'rank'
 
 /**
  * Every collection and category of the store, with their banners, in the store locale the client sends, and how many
- * products each category has
+ * products each category has. The routes are called through the client's `fetch`, whose requests take a signal, which
+ * the SDK's list methods don't pass on
  */
-export const loadCatalog = async (client: CatalogClient): Promise<Catalog> => {
+export const loadCatalog = async (client: CatalogClient, { signal }: CatalogRequestOptions = {}): Promise<Catalog> => {
   const [collections, categories] = await Promise.all([
     readAll(async (offset) => {
-      const { collections, count } = await client.store.collection.list({ fields: 'id,handle,title,metadata', limit: PAGE_SIZE, offset })
+      const { collections, count } = await client.client.fetch<HttpTypes.StoreCollectionListResponse>('/store/collections', {
+        query: { fields: 'id,handle,title,metadata', limit: PAGE_SIZE, offset },
+        signal
+      })
 
       return { items: collections, count }
     }),
     readAll(async (offset) => {
-      const { product_categories, count } = await client.store.category.list({ fields: 'id,handle,name,description,rank,parent_category_id,metadata', limit: PAGE_SIZE, offset })
+      const { product_categories, count } = await client.client.fetch<HttpTypes.StoreProductCategoryListResponse>('/store/product-categories', {
+        query: { fields: 'id,handle,name,description,rank,parent_category_id,metadata', limit: PAGE_SIZE, offset },
+        signal
+      })
 
       return { items: product_categories, count }
     })
   ])
 
-  const counts = categories.length ? await loadCategoryCounts(client, {}, categories.length) : new Map<string, number>()
+  // The counts only hide empty categories: without them, every category is kept rather than the catalog failing
+  const counts = categories.length
+    ? await withTimeout(signal => loadCategoryCounts(client, {}, categories.length, { signal }), COUNTS_TIMEOUT, signal).catch(() => undefined)
+    : new Map<string, number>()
 
   return {
     collections: collections.map((collection: HttpTypes.StoreCollection): CatalogEntry => ({
@@ -124,8 +148,9 @@ export const loadCatalog = async (client: CatalogClient): Promise<Catalog> => {
       image: banner(category.metadata, 'image'),
       portraitImage: banner(category.metadata, 'portrait_image'),
       parentId: category.parent_category_id ?? undefined,
-      productCount: counts.get(category.id) ?? 0
-    }))
+      productCount: counts ? counts.get(category.id) ?? 0 : undefined
+    })),
+    counted: !!counts
   }
 }
 
@@ -145,15 +170,21 @@ interface MenuLink {
 export const menuCollectionHandles = (menu?: MenuLink[] | null) =>
   (menu ?? []).flatMap(item => item.kind === 'collection' && item.handle ? [item.handle] : [])
 
-/** A category at the top level of the tree with at least one product, which the home page and the menus can offer */
-export const isOfferedCategory = (entry: CatalogEntry) => entry.kind === 'category' && !entry.parentId && (entry.productCount ?? 0) > 0
+/**
+ * A category at the top level of the tree with at least one product, which the home page and the menus can offer. One
+ * whose count is unknown is offered
+ */
+export const isOfferedCategory = (entry: CatalogEntry) => entry.kind === 'category' && !entry.parentId && entry.productCount !== 0
 
 /**
  * The departments, like Men or Women: the categories the main menu links to, in menu order. The types, like Tops or
  * Shoes, which cross them: every other top-level category that has products, minus the handles of `hidden`, in the order
  * of their rank.
  * Departments and types cross each other rather than nest, so a nested category, like Polo under Tops, is neither: it
- * shows no tab and no link, and its products are found through the department and the type they are in
+ * shows no tab and no link, and its products are found through the department and the type they are in.
+ * A department is kept even when it is empty or nested: the store owner put it in the menu, and the menu shows the item
+ * whatever the catalog says, so its panel and page stay reachable, with no products. Taking it out of the menu is how
+ * to hide it
  */
 export const catalogSections = (catalog: Catalog | null | undefined, menu: MenuLink[] | null | undefined, hidden: string[]) => {
   const linked = menuCollectionHandles(menu)
@@ -200,16 +231,19 @@ export interface ProductCardQuery {
  * The cards of a list of products in a market: its region and country for the calculated prices, its store locale for
  * the translated text, which the client sends
  */
-export const loadProductCards = async (client: CatalogClient, market: Market, query: ProductCardQuery = {}) => {
+export const loadProductCards = async (client: CatalogClient, market: Market, query: ProductCardQuery = {}, { signal }: CatalogRequestOptions = {}) => {
   if (query.id && !query.id.length) return []
 
-  const { products } = await client.store.product.list({
-    ...query,
-    limit: query.limit ?? query.id?.length,
-    order: query.order ?? '-created_at',
-    region_id: market.regionId,
-    country_code: market.countryCode,
-    fields: PRODUCT_CARD_FIELDS
+  const { products } = await client.client.fetch<HttpTypes.StoreProductListResponse>('/store/products', {
+    query: {
+      ...query,
+      limit: query.limit ?? query.id?.length,
+      order: query.order ?? '-created_at',
+      region_id: market.regionId,
+      country_code: market.countryCode,
+      fields: PRODUCT_CARD_FIELDS
+    },
+    signal
   })
 
   const cards = products.map(toProductCard)
@@ -223,8 +257,11 @@ export const loadProductCards = async (client: CatalogClient, market: Market, qu
 }
 
 /** The newest product of an entry, whose thumbnail stands in for a missing banner, see `coverImages` */
-export const loadFirstProduct = async (client: CatalogClient, entry: CatalogEntry, fields = 'id,handle,title,thumbnail') => {
-  const { products } = await client.store.product.list({ ...catalogEntryFilter(entry), fields, limit: 1, order: '-created_at' })
+export const loadFirstProduct = async (client: CatalogClient, entry: CatalogEntry, fields = 'id,handle,title,thumbnail', { signal }: CatalogRequestOptions = {}) => {
+  const { products } = await client.client.fetch<HttpTypes.StoreProductListResponse>('/store/products', {
+    query: { ...catalogEntryFilter(entry), fields, limit: 1, order: '-created_at' },
+    signal
+  })
 
   return products[0]
 }
@@ -253,9 +290,10 @@ interface SearchResponse {
  * search index, see `api/README.md`. The facet counts departments and types together. `limit` must cover every category
  * the products can have, the index returns 10 values without one
  */
-export const loadCategoryCounts = async (client: CatalogClient, filters: Record<string, unknown>, limit: number) => {
+export const loadCategoryCounts = async (client: CatalogClient, filters: Record<string, unknown>, limit: number, { signal }: CatalogRequestOptions = {}) => {
   const { results } = await client.client.fetch<SearchResponse>('/store/search', {
     method: 'POST',
+    signal,
     body: {
       entity: 'product',
       filters,

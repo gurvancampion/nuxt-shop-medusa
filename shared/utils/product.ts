@@ -31,8 +31,9 @@ export interface ProductCard {
   /** Whether the shopper has options to choose, like a size, before adding it to the cart */
   choosable: boolean
   /**
-   * Its only variant, which quick add can put in the cart without opening the chooser, when the product is `available`.
-   * Missing when it has several variants, or none
+   * Its only variant, set only when it can be bought: quick add puts it in the cart without opening the chooser. Missing
+   * when the product has several variants, none, or one that can't be bought, so quick add opens the chooser when the
+   * product is `available` without it, and offers nothing otherwise
    */
   variantId?: string
 }
@@ -192,6 +193,7 @@ export const productHoverImage = (product: Pick<HttpTypes.StoreProduct, 'thumbna
 export const toProductCard = (product: HttpTypes.StoreProduct): ProductCard => {
   const variants = product.variants ?? []
   const cheapest = cardVariant(variants)
+  const availability = productAvailability(product)
 
   return {
     id: product.id,
@@ -201,8 +203,8 @@ export const toProductCard = (product: HttpTypes.StoreProduct): ProductCard => {
     hoverImage: productHoverImage(product),
     price: cheapest?.price,
     priceRange: hasPriceRange(product),
-    availability: productAvailability(product),
+    availability,
     choosable: !!product.options?.some(option => (option.values?.length ?? 0) > 1),
-    variantId: variants.length === 1 ? variants[0]!.id : undefined
+    variantId: variants.length === 1 && availability === 'available' ? variants[0]!.id : undefined
   }
 }
