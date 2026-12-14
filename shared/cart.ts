@@ -432,6 +432,21 @@ export const cleanCode = (value: unknown) => {
   return code && code.length <= PROMOTION_CODE_MAX_LENGTH && !/[\u0000-\u001F\u007F]/.test(code) ? code : undefined
 }
 
+/** The most characters of a code a message quotes: a longer one is cut, ending in `…` */
+const QUOTED_CODE_MAX_LENGTH = 40
+
+/**
+ * A code as a message quotes it, from any text, even one `cleanCode` refused: without control and invisible formatting
+ * characters (bidirectional overrides, zero-width spaces), its spaces collapsed, and at most `QUOTED_CODE_MAX_LENGTH`
+ * characters, counted in code points
+ */
+export const quotedCode = (value: unknown) => {
+  const text = (typeof value === 'string' ? value : '').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim()
+  const characters = Array.from(text)
+
+  return characters.length > QUOTED_CODE_MAX_LENGTH ? `${characters.slice(0, QUOTED_CODE_MAX_LENGTH - 1).join('')}…` : text
+}
+
 /**
  * Whether Medusa refused a code because no promotion has it: 400 `invalid_data`, "The promotion code … is invalid",
  * from the promotion routes, and from cart creation with `promo_codes`. A code that exists, but is expired, inactive,

@@ -1,4 +1,4 @@
-import { DISCOUNT_NOTICE_COOKIE, discountCookieOptions, parseDiscountNotice } from '#shared/cart'
+import { DISCOUNT_NOTICE_COOKIE, discountCookieOptions, parseDiscountNotice, quotedCode } from '#shared/cart'
 
 // What a discount link did with its code, see `server/routes/discount/[code].get.ts`: the page it leads to reads the
 // outcome from a cookie once it has hydrated, removes the cookie and says it in a toast. Read in the browser only, so
@@ -19,7 +19,8 @@ export default defineNuxtPlugin({
       if (!notice) return
 
       const t = nuxtApp.$i18n.t
-      const { outcome, code } = notice
+      const { outcome } = notice
+      const code = quotedCode(notice.code)
       const title = {
         applied: t('cart.discount.link.applied', { code }),
         pending: t('cart.discount.link.pending', { code }),

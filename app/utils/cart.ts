@@ -21,7 +21,8 @@ import {
   findPromotion,
   isCartId,
   isUnknownCode,
-  promotionOutcome
+  promotionOutcome,
+  quotedCode
 } from '#shared/cart'
 
 /** The cart as Medusa last answered, kept in the page's payload so the browser starts from what the server rendered */
@@ -220,7 +221,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   }
 
   const setCodeMessage = (kind: CartCodeMessage['kind'], codes: string[]): void => {
-    codeMessage.value = { kind, code: codes.join(', '), count: codes.length, id: (codeMessage.value?.id ?? 0) + 1 }
+    codeMessage.value = { kind, code: codes.map(quotedCode).join(', '), count: codes.length, id: (codeMessage.value?.id ?? 0) + 1 }
   }
 
   /**
@@ -664,7 +665,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   const codeResult = (kind: CartCodeMessage['kind'], code: string): CartCodeResult => {
     setCodeMessage(kind, [code])
 
-    return { kind, code, message: describeCode(kind, code) }
+    return { kind, code, message: describeCode(kind, quotedCode(code)) }
   }
 
   /**
@@ -675,7 +676,8 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   const applyCode = async (input: string): Promise<CartCodeResult> => {
     const typed = cleanCode(input)
 
-    if (!typed) return codeResult('invalid', input.trim())
+    // Said, never sent: cut and cleaned, so a caller can't make the message show a very long or invisible string
+    if (!typed) return codeResult('invalid', quotedCode(input) || '…')
 
     const present = findPromotion(state.value.cart, typed)
 

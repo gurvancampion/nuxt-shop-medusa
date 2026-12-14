@@ -35,18 +35,25 @@ const labels = computed(() => ({
 }))
 
 // One row per promotion, named by its code: a code the shopper entered, or an automatic discount, which they can't
-// remove. A promotion's row reads as an amount taken off
-const label = (row: CartSummaryRow) => {
-  if (row.kind !== 'discount' || !row.code) return labels.value[row.kind]
+// remove. A promotion's row reads as an amount taken off. Its label is split around the code, so the words can wrap
+// while the code, with the punctuation next to it like `(` and `)`, stays whole on its line
+const CODE = '\u2063'
 
-  return row.automatic ? $t('cart.discount.automatic', { code: row.code }) : $t('cart.discount.amount', { code: row.code })
+const label = (row: CartSummaryRow) => {
+  if (row.kind !== 'discount' || !row.code) return { words: labels.value[row.kind], code: '' }
+
+  const text = row.automatic ? $t('cart.discount.automatic', { code: CODE }) : $t('cart.discount.amount', { code: CODE })
+  const [before = '', after = ''] = text.split(CODE)
+  const space = before.search(/\S*$/)
+
+  return { words: before.slice(0, space), code: `${before.slice(space)}${row.code}${after}` }
 }
 
 const rows = computed(() => (summary.value?.rows ?? []).map(row => ({
   key: `${row.kind}:${row.code ?? ''}`,
   kind: row.kind,
   automatic: !!row.automatic,
-  label: label(row),
+  ...label(row),
   value: row.amount < 0 ? `−${format(-row.amount)}` : format(row.amount)
 })))
 
@@ -60,33 +67,37 @@ const lg = computed(() => props.size === 'lg')
       :class="[lg ? 'gap-2.5' : 'gap-2', { 'opacity-50': pending }]"
       :aria-busy="pending"
     >
+      <!-- A promotion's amount sits beside its label, and goes under it only when the code can't fit beside it -->
       <div
         v-for="row in rows"
         :key="row.key"
-        class="flex justify-between gap-4"
+        class="flex flex-wrap justify-between gap-x-4 gap-y-0.5"
         :class="[lg ? 'text-[15px]' : 'text-sm', { 'text-success': row.kind === 'discount' }]"
       >
+        <!-- At least as wide as the code, up to the whole row: the words wrap around it, and the code only breaks when
+          it's wider than the row -->
         <dt
           v-if="row.kind === 'discount'"
-          class="flex items-center gap-1.5 min-w-0"
+          class="grow basis-0 min-w-[min(100%,min-content)]"
         >
           <UIcon
             :name="row.automatic ? 'i-lucide-badge-percent' : 'i-lucide-tag'"
-            class="size-3.5 shrink-0"
-          />
-
-          <span class="truncate">{{ row.label }}</span>
+            class="size-3.5 me-1.5 align-[-0.125em]"
+          />{{ row.words }}<span
+            v-if="row.code"
+            class="inline-block max-w-full wrap-break-word"
+          >{{ row.code }}</span>
         </dt>
 
         <dt
           v-else
           class="text-muted"
         >
-          {{ row.label }}
+          {{ row.words }}
         </dt>
 
         <dd
-          class="tabular-nums"
+          class="ms-auto shrink-0 whitespace-nowrap tabular-nums"
           :class="{ 'font-medium': row.kind === 'discount' }"
         >
           {{ row.value }}

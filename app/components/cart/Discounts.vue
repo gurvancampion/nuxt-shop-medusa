@@ -50,12 +50,38 @@ const apply = async () => {
   }
 }
 
-const remove = async (code: string) => {
+const list = useTemplateRef<HTMLUListElement>('list')
+const form = useTemplateRef<HTMLFormElement>('form')
+
+// The remove button goes away with its code. When it had the focus, the focus moves to the next code's remove button,
+// or to the field when no code follows, instead of falling to the page. The field takes it only after a keyboard
+// press, so a tap doesn't open a phone's keyboard. A removal that failed gives the focus back to the same button
+const remove = async (code: string, event: Event) => {
+  if (removing.value.includes(code)) return
+
+  const button = event.currentTarget as HTMLElement
+  const focused = document.activeElement === button
+  const keyboard = button.matches(':focus-visible')
+  const index = codes.value.indexOf(code)
+
   removing.value = [...removing.value, code]
 
   await cart.removeCode(code)
 
   removing.value = removing.value.filter(other => other !== code)
+
+  await nextTick()
+
+  // Lost: on the page, still on the button, or caught by a container around the field, like the drawer's focus trap
+  const active = document.activeElement
+  const lost = !active || active === document.body || active === button || (!!form.value && active.contains(form.value))
+
+  if (!focused || !lost) return
+
+  const next = list.value?.querySelectorAll<HTMLElement>('[data-remove-code]')[index]
+
+  if (next) next.focus()
+  else if (keyboard) form.value?.querySelector('input')?.focus()
 }
 
 // Fills in the field and applies the code like the button does, so the shopper sees the same code and message
@@ -99,6 +125,7 @@ const id = useId()
   >
     <ul
       v-if="codes.length"
+      ref="list"
       class="flex flex-col gap-2"
       :class="lg ? 'mb-2.5' : 'mb-3'"
     >
@@ -107,27 +134,30 @@ const id = useId()
         :key="code"
         class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px]"
       >
+        <!-- As wide as the code, and never wider than the field: a longer code wraps instead of widening the drawer -->
         <UBadge
           color="success"
           variant="soft"
           icon="i-lucide-tag"
-          :label="code"
-          class="h-7 ps-2.5 pe-1 py-0 gap-1.5 text-[13px] font-semibold transition-opacity"
+          class="h-auto min-h-7 max-w-full ps-2.5 pe-1 py-0.5 gap-1.5 text-[13px] font-semibold transition-opacity"
           :class="{ 'opacity-50': removing.includes(code) }"
           :ui="{ leadingIcon: 'size-3.5' }"
         >
+          <span class="min-w-0 wrap-anywhere">{{ code }}</span>
+
           <template #trailing>
             <UButton
               color="success"
               variant="ghost"
               icon="i-lucide-x"
               square
-              class="size-5.5 justify-center rounded-full"
+              class="size-5.5 shrink-0 justify-center rounded-full"
               :ui="{ leadingIcon: 'size-3' }"
               :aria-label="$t('cart.discount.remove', { code })"
               :aria-describedby="`${id}-${code}`"
-              :disabled="removing.includes(code)"
-              @click="remove(code)"
+              :aria-disabled="removing.includes(code) || undefined"
+              data-remove-code
+              @click="remove(code, $event)"
             />
           </template>
         </UBadge>
@@ -142,6 +172,7 @@ const id = useId()
     </ul>
 
     <form
+      ref="form"
       class="flex gap-2"
       @submit.prevent="apply"
     >
