@@ -39,12 +39,21 @@ export const currencyDigits = (currencyCode: string) =>
  * decimal value as Medusa sends it. `Intl.NumberFormat` shows the same, and Medusa rounds the same when it hands an
  * amount to a payment provider, from its decimal value too. `Math.round(amount * 100)` doesn't: `153.545 * 100` is
  * `15354.499999999998` in floating point, one cent less than the price shown. A payment provider's amount, like a card
- * payment's, takes this, see `currencyDigits` for `digits`
+ * payment's, takes this, see `currencyDigits` for `digits`.
+ *
+ * It throws a `RangeError` for an amount that isn't a finite number, like `NaN` or `Infinity`, for `digits` that aren't
+ * a whole number from 0, and for a result past `Number.MAX_SAFE_INTEGER`, which can't be exact: such an amount can't be
+ * shown or charged, and a caller gets the error rather than `NaN` passed on to a provider. Medusa's amounts are finite
  */
 export const toMinorUnits = (amount: number, digits: number) => {
+  if (!Number.isFinite(amount)) throw new RangeError(`Not an amount: ${amount}`)
+  if (!Number.isInteger(digits) || digits < 0) throw new RangeError(`Not a number of digits: ${digits}`)
+
   // The decimal point moved in the number's text, so the rounding sees `15354.5`, the value Medusa means
   const [mantissa = '0', exponent = '0'] = String(Math.abs(amount)).split('e')
   const units = Math.round(Number(`${mantissa}e${Number(exponent) + digits}`))
+
+  if (!Number.isSafeInteger(units)) throw new RangeError(`Amount too large: ${amount}`)
 
   return amount < 0 && units ? -units : units
 }
