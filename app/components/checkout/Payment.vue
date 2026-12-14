@@ -171,7 +171,8 @@ onMounted(() => {
 const rechecking = ref(false)
 
 watch(paidCart, async (record, previous) => {
-  if (record || !previous || !paidCarts.isReleased(cart.cart.value?.id)) return
+  // This tab's own order, being opened, releases it too
+  if (props.placing || record || !previous || !paidCarts.isReleased(cart.cart.value?.id)) return
 
   rechecking.value = true
 
