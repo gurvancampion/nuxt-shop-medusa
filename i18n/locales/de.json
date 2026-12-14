@@ -242,7 +242,10 @@
     "quantity": "Menge",
     "options": {
       "title": "Optionen auswählen",
-      "description": "Wählen Sie die Optionen, die Sie in den Warenkorb legen möchten."
+      "description": "Wählen Sie die Optionen, die Sie in den Warenkorb legen möchten.",
+      "error": "Dieses Produkt konnte nicht geladen werden.",
+      "missing": "Dieses Produkt ist nicht mehr verfügbar.",
+      "retry": "Erneut versuchen"
     },
     "view": "Produkt ansehen",
     "recommendations": "Das könnte Ihnen auch gefallen",

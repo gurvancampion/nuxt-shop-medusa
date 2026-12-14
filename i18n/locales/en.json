@@ -242,7 +242,10 @@
     "quantity": "Quantity",
     "options": {
       "title": "Choose Options",
-      "description": "Select the options you want to add to your cart."
+      "description": "Select the options you want to add to your cart.",
+      "error": "This product couldn't be loaded.",
+      "missing": "This product is no longer available.",
+      "retry": "Try again"
     },
     "view": "View product",
     "recommendations": "You may also like",

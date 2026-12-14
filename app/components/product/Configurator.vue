@@ -18,9 +18,10 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   /**
    * The chosen variant is on its way to the cart, which shows it in the drawer at once. For the options modal, which
-   * closes then
+   * closes then and opens the drawer itself: a compact configurator leaves the drawer to it. `quiet` keeps the drawer
+   * closed, for an agent whose panel already shows what it does
    */
-  add: [variantId: string, quantity: number]
+  add: [variantId: string, quantity: number, quiet: boolean]
 }>()
 
 const form = useProductForm()
@@ -113,8 +114,9 @@ const drawer = useCartDrawer()
 const adding = ref(false)
 
 /**
- * Adds the chosen variant with the quantity, opening the drawer at once with its line. Resolves once the cart has
- * answered. `quiet` leaves the drawer closed, for an agent whose panel already shows what it does
+ * Adds the chosen variant with the quantity, opening the drawer at once with its line, or leaving that to the options
+ * modal when compact. Resolves once the cart has answered. `quiet` leaves the drawer closed, for an agent whose panel
+ * already shows what it does
  */
 const add = async ({ quiet = false } = {}): Promise<CartResult | undefined> => {
   const chosen = variant.value
@@ -123,9 +125,9 @@ const add = async ({ quiet = false } = {}): Promise<CartResult | undefined> => {
 
   const image = props.product.images.find(image => image.id === chosen.images[0])?.url ?? props.product.thumbnail
 
-  if (!quiet) drawer.value = true
+  if (!quiet && !props.compact) drawer.value = true
 
-  emit('add', chosen.id, quantity.value)
+  emit('add', chosen.id, quantity.value, quiet)
 
   adding.value = true
 

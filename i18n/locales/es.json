@@ -242,7 +242,10 @@
     "quantity": "Cantidad",
     "options": {
       "title": "Elegir opciones",
-      "description": "Selecciona las opciones que quieres añadir al carrito."
+      "description": "Selecciona las opciones que quieres añadir al carrito.",
+      "error": "No se ha podido cargar este producto.",
+      "missing": "Este producto ya no está disponible.",
+      "retry": "Reintentar"
     },
     "view": "Ver producto",
     "recommendations": "También te puede gustar",

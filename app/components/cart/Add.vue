@@ -1,42 +1,47 @@
 <script setup lang="ts">
-import type { ProductFormData } from '~/utils/product-form'
-
-import { canAddToCart } from '@shopify/hydrogen'
-
+// The quick add of a product card whose only variant can be bought, see `ProductCard.variantId`: one click puts it in
+// the cart and opens the drawer on its line
 const props = defineProps<{
-  product: ProductFieldsFragment & Pick<ProductFormData, 'selectedOrFirstAvailableVariant' | 'adjacentVariants'>
+  product: ProductCard
 }>()
 
+const cart = useCart()
 const open = useCartDrawer()
-const form = useProductForm()
 
-const soldOut = computed(() => isSoldOut(props.product))
+const adding = ref(false)
 
-const addable = computed(() => canAddToCart(props.product, form.options))
+const add = async () => {
+  const variantId = props.product.variantId
 
-const label = computed(() => {
-  if (addable.value) return $t('product.add')
+  if (!variantId || adding.value) return
 
-  return soldOut.value ? $t('product.soldOut') : $t('product.unavailable')
-})
+  // Opened first, while the button still has focus: the drawer gives it back on close, and the loading button is
+  // disabled, which blurs it
+  open.value = true
+  adding.value = true
+
+  try {
+    // A failure, like a variant sold out since the page was cached, shows in the drawer, on the line or in its alert
+    await cart.add(variantId, 1, {
+      handle: props.product.handle,
+      title: props.product.title,
+      thumbnail: props.product.image,
+      unitPrice: props.product.price
+    })
+  } finally {
+    adding.value = false
+  }
+}
 </script>
 
 <template>
-  <form v-bind="form.formProps({ beforeSubmit: () => { open = true } })">
-    <input
-      type="hidden"
-      v-bind="form.register('merchandiseId', {})"
-    >
-
-    <UButton
-      v-bind="form.register('addToCart', {})"
-      color="neutral"
-      variant="glass"
-      block
-      :loading="form.pending.value"
-      :disabled="!addable"
-      :label="label"
-      :aria-label="`${label}: ${props.product.title}`"
-    />
-  </form>
+  <UButton
+    color="neutral"
+    variant="glass"
+    block
+    :loading="adding"
+    :label="$t('product.add')"
+    :aria-label="`${$t('product.add')}: ${props.product.title}`"
+    @click="add"
+  />
 </template>
