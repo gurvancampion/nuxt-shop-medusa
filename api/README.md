@@ -139,12 +139,14 @@ The link opens the storefront's reset screen, with the token in the URL fragment
 
 ## Stripe
 
-Stripe is off by default: the regions offer the manual payment provider only. To take test payments, put test-mode keys in `api/.env`, which `compose.yaml` reads when it exists and git ignores:
+Stripe is off by default: the regions offer the manual payment provider only. To take test payments, put test-mode keys in `api/.env`, which git ignores:
 
 ```bash
 STRIPE_API_KEY=sk_test_...         # the secret key, from the Stripe dashboard in test mode
 STRIPE_WEBHOOK_SECRET=whsec_...    # the signing secret `stripe listen` prints, see below
 ```
+
+`compose.yaml` passes `api/.env` to the backend's container when the file exists (`env_file`), every line of it, not only these two. The variables `compose.yaml` sets under `environment` win over the file's, so a `DATABASE_URL`, `REDIS_URL`, secrets, URLs or CORS origins copied from `.env.example` don't change the stack; anything else in the file reaches the container as it is. Only that file is read: keys exported in your shell are not passed to the container. Without Docker, Medusa reads the same `api/.env`.
 
 Then recreate the backend (`docker compose up -d --force-recreate medusa`). With `STRIPE_API_KEY` set, `medusa-config.ts` loads Medusa's Stripe provider as `pp_stripe_stripe`, with immediate capture (`capture: true`) and the payment methods the Stripe account enables (`automaticPaymentMethods: true`). On every start, `src/scripts/enable-stripe.ts` adds it to each region that lacks it, beside the manual provider. The storefront shows the card form once it has the publishable key too, `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in its own `.env`.
 
@@ -154,6 +156,8 @@ Stripe tells Medusa about a payment through a webhook, at `/hooks/payment/stripe
 stripe listen --forward-to localhost:9000/hooks/payment/stripe_stripe \
   --events payment_intent.succeeded,payment_intent.amount_capturable_updated,payment_intent.payment_failed,payment_intent.canceled,payment_intent.processing,payment_intent.requires_action,payment_intent.partially_funded
 ```
+
+The provider sends Stripe API version `2026-11-18.endive` (`apiVersion` in `medusa-config.ts`), the version its bundled Stripe SDK (`stripe` 23.3.0) is generated for, rather than its own default, `2024-04-10`, about which Stripe logs "You are using an outdated API version" on every call. A card payment, a 3-D Secure one, a Bancontact redirect, a refused card and a payment completed by the webhook after the tab closed were checked with it. When upgrading `@medusajs/payment-stripe`, check the Stripe SDK it brings and those payments again before changing it.
 
 Without webhooks, payments still work: the storefront completes the cart itself, and a shopper who closed the tab finds the payment received when they come back to checkout, without paying again. A deployed store adds a webhook endpoint for these events in the Stripe dashboard instead.
 

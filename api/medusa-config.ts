@@ -47,6 +47,15 @@ module.exports = defineConfig({
                     // The storefront's capture setting matches it by default
                     // (`NUXT_PUBLIC_STRIPE_CAPTURE_METHOD`, `automatic`).
                     capture: true,
+                    // The Stripe API version of the provider's requests. Its
+                    // own default, `2024-04-10`, is older than the Stripe SDK
+                    // it bundles (`stripe` 23.3.0, generated for this
+                    // version), and Stripe logs a warning on every call with
+                    // it. The same release, `endive`, as the Stripe.js the
+                    // storefront loads. Change it with the provider, after a
+                    // card, an authenticated, a redirect and a
+                    // webhook-completed payment: see api/README.md
+                    apiVersion: '2026-11-18.endive',
                     // The payment methods turned on in the Stripe dashboard,
                     // which the storefront's Payment Element shows
                     automaticPaymentMethods: true

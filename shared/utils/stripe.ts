@@ -49,7 +49,11 @@ export const isStripeAmountOf = (charged: { amount?: unknown, currency?: unknown
  * How Stripe captures a payment, which must match the `capture` option of Medusa's Stripe provider: `automatic` for
  * `capture: true`, what the demo backend sets, `manual` for `capture: false`, the provider's default. Stripe refuses
  * to confirm a payment whose capture method differs from the one Elements was created with. Stripe.js also takes
- * `automatic_async`, which Stripe refused against the provider's `automatic` intents: it's never used
+ * `automatic_async`, which Stripe refused against the provider's `automatic` intents: it's never used.
+ *
+ * It decides nothing yet: the card form is created from the intent's client secret, so it captures as the intent
+ * says, and the setting only makes `nuxt dev` warn when the two differ. Elements created without an intent, like the
+ * wallet buttons', take it from here
  */
 export type StripeCaptureMethod = 'automatic' | 'manual'
 
