@@ -119,7 +119,7 @@ const summary = (text?: string | null) => (text && oneLine(text).split(/(?<=[.!?
  * `llms.txt`
  */
 const descriptionSummary = (markdown?: string | null) => summary(markdown
-  ?.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+  ?.replace(/!?\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
   .replace(/<[^>]*>/g, '')
   .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
   .replace(/[*_`~]+/g, ''))
