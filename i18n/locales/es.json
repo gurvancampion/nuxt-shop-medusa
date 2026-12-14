@@ -40,6 +40,9 @@
     "error": "No se pudo actualizar tu carrito.",
     "continue": "Seguir comprando",
     "total": "Total",
+    "shipping": "Envío",
+    "tax": "Impuestos",
+    "credit": "Crédito",
     "taxes": "Los impuestos y el envío se calculan al finalizar la compra.",
     "view": "Ver carrito",
     "discount": {
@@ -57,6 +60,22 @@
       "label": "Nota del pedido",
       "placeholder": "Añade una nota a tu pedido",
       "save": "Guardar nota"
+    },
+    "errors": {
+      "stock": "No hay suficiente stock para esta cantidad.",
+      "left": "Solo queda {count} en stock. | Solo quedan {count} en stock.",
+      "soldOut": "Este artículo está agotado.",
+      "unavailable": "Este artículo no se vende en tu país."
+    },
+    "notices": {
+      "load": "No se pudo cargar tu carrito. Inténtalo de nuevo.",
+      "move": "No se pudo trasladar tu carrito a este país. Sus precios siguen en la moneda anterior.",
+      "removed": "{items} no se vende en este país y se ha eliminado de tu carrito. | {items} no se venden en este país y se han eliminado de tu carrito."
+    },
+    "announce": {
+      "quantity": "{item}: cantidad {quantity}",
+      "removed": "Artículo eliminado de tu carrito: {item}",
+      "error": "{item}: {message}"
     }
   },
   "search": {

@@ -40,6 +40,9 @@
     "error": "Impossibile aggiornare il carrello.",
     "continue": "Continua gli acquisti",
     "total": "Totale",
+    "shipping": "Spedizione",
+    "tax": "Tasse",
+    "credit": "Credito",
     "taxes": "Tasse e spedizione vengono calcolate al momento del pagamento.",
     "view": "Visualizza carrello",
     "discount": {
@@ -57,6 +60,22 @@
       "label": "Nota per l'ordine",
       "placeholder": "Aggiungi una nota al tuo ordine",
       "save": "Salva nota"
+    },
+    "errors": {
+      "stock": "Non c'è abbastanza disponibilità per questa quantità.",
+      "left": "Ne resta solo {count} in magazzino. | Ne restano solo {count} in magazzino.",
+      "soldOut": "Questo articolo è esaurito.",
+      "unavailable": "Questo articolo non è venduto nel tuo paese."
+    },
+    "notices": {
+      "load": "Impossibile caricare il carrello. Riprova.",
+      "move": "Impossibile spostare il carrello in questo paese. I prezzi sono ancora nella valuta precedente.",
+      "removed": "{items} non è venduto in questo paese ed è stato rimosso dal carrello. | {items} non sono venduti in questo paese e sono stati rimossi dal carrello."
+    },
+    "announce": {
+      "quantity": "{item}: quantità {quantity}",
+      "removed": "Articolo rimosso dal tuo carrello: {item}",
+      "error": "{item}: {message}"
     }
   },
   "search": {

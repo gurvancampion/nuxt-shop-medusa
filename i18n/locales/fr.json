@@ -40,6 +40,9 @@
     "error": "Votre panier n'a pas pu être mis à jour.",
     "continue": "Continuer mes achats",
     "total": "Total",
+    "shipping": "Livraison",
+    "tax": "Taxes",
+    "credit": "Avoir",
     "taxes": "Les taxes et les frais de livraison sont calculés lors du paiement.",
     "view": "Voir le panier",
     "discount": {
@@ -57,6 +60,22 @@
       "label": "Note de commande",
       "placeholder": "Ajoutez une note à votre commande",
       "save": "Enregistrer la note"
+    },
+    "errors": {
+      "stock": "Le stock est insuffisant pour cette quantité.",
+      "left": "Plus que {count} en stock. | Plus que {count} en stock.",
+      "soldOut": "Cet article est épuisé.",
+      "unavailable": "Cet article n'est pas vendu dans votre pays."
+    },
+    "notices": {
+      "load": "Votre panier n'a pas pu être chargé. Veuillez réessayer.",
+      "move": "Votre panier n'a pas pu être transféré vers ce pays. Ses prix restent dans la devise précédente.",
+      "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier."
+    },
+    "announce": {
+      "quantity": "{item} : quantité {quantity}",
+      "removed": "Article retiré de votre panier : {item}",
+      "error": "{item} : {message}"
     }
   },
   "search": {

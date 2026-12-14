@@ -7,25 +7,19 @@ const props = withDefaults(defineProps<{
 })
 
 const localePath = useLocalePath()
+const cart = useCart()
 
-const cartState = useCart(state => state)
-const lines = useCart(state => state.data.lines.nodes)
-const loading = useCart(state => state.loading)
-const errors = useCart(state => state.errors)
+const lines = computed(() => cart.lines.value)
+// Not read yet: a cached page reads the cart once hydrated
+const loading = computed(() => !cart.ready.value)
 
-const orphanedLineErrors = computed(() => [...errors.value.lines]
-  .filter(([id]) => !lines.value.some(line => line.id === id))
-  .flatMap(([, group]) => group.userErrors))
+// A notice about the whole cart, like a cart that couldn't be loaded, and failures on lines the cart doesn't show, like
+// a product that couldn't be added. The cart keeps it until it's closed, so the drawer and the page show the same one
+const alert = computed(() => cart.alert.value)
 
-const messages = computed(() => [
-  ...errors.value.network,
-  ...errors.value.cart.userErrors,
-  ...orphanedLineErrors.value
-].map(error => error.message))
-
-const dismissedAt = ref(0)
-
-const showErrors = computed(() => messages.value.length > 0 && errors.value.lastUpdatedAt > dismissedAt.value)
+// Only what happens while the lines are shown: a change from before the drawer opened is no news
+const announcedBefore = cart.announcement.value?.id ?? 0
+const announcement = computed(() => (cart.announcement.value?.id ?? 0) > announcedBefore ? cart.announcement.value : undefined)
 
 const lg = computed(() => props.size === 'lg')
 </script>
@@ -33,16 +27,28 @@ const lg = computed(() => props.size === 'lg')
 <template>
   <div class="flex flex-col">
     <UAlert
-      v-if="showErrors"
+      v-if="alert"
+      role="alert"
       color="error"
       variant="subtle"
       icon="i-lucide-circle-alert"
-      :title="$t('cart.error')"
-      :description="messages.join(' ')"
+      :title="alert?.title"
+      :description="alert?.description"
       close
       :class="lg ? 'mb-6' : 'mx-6 mt-5 w-auto'"
-      @update:open="dismissedAt = errors.lastUpdatedAt"
+      @update:open="cart.dismissAlert()"
     />
+
+    <!-- How each change ended, once it has: the quantity, a removal, or the failure shown on the line -->
+    <div
+      role="status"
+      class="sr-only"
+    >
+      <span
+        v-if="announcement"
+        :key="announcement.id"
+      >{{ announcement.message }}</span>
+    </div>
 
     <ul
       v-if="loading || lines.length"
@@ -70,7 +76,7 @@ const lg = computed(() => props.size === 'lg')
 
       <CartLineItem
         v-for="line in lines"
-        :key="line.id"
+        :key="line.id ?? `adding:${line.variantId}`"
         :line="line"
         :size="size"
       />
@@ -93,7 +99,5 @@ const lg = computed(() => props.size === 'lg')
         description: 'text-toned'
       }"
     />
-
-    <ShopifyCartView :cart="cartState" />
   </div>
 </template>

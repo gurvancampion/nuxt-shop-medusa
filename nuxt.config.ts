@@ -127,7 +127,10 @@ export default defineNuxtConfig({
     '/raw/search.md': { cache: false },
     '/raw/*/search.md': { cache: false },
     '/account/**': { headers: { 'cache-control': 'no-store' } },
-    '/*/account/**': { headers: { 'cache-control': 'no-store' } }
+    '/*/account/**': { headers: { 'cache-control': 'no-store' } },
+    // The cart page renders the visitor's cart
+    '/cart': { headers: { 'cache-control': 'no-store' } },
+    '/*/cart': { headers: { 'cache-control': 'no-store' } }
   },
 
   experimental: {
