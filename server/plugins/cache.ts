@@ -1,3 +1,5 @@
+import type { OutgoingHttpHeader, OutgoingHttpHeaders, ServerResponse } from 'node:http'
+
 // The homepage, the catalog pages, `llms.txt`, `llms-full.txt` and `openapi.json` are the same for every visitor. Their
 // `cache` rule in `routeRules` keeps them in the browser for two minutes, so a page cached before a deploy soon stops
 // pointing at chunks that are gone. The CDN keeps them for an hour and refreshes them in the background.
@@ -5,6 +7,8 @@
 // included
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
+    keepErrorsOutOfCaches(event.node.res)
+
     if (event.method !== 'GET' && event.method !== 'HEAD') return
 
     // Nuxt renders a page's error page with a request of its own, `/__nuxt_error?url=<page>`, which carries the page's
@@ -54,3 +58,53 @@ export default defineNitroPlugin((nitroApp) => {
 // `/account` and the pages under it, `/cart` and `/search`, in the default market or a market's prefix, like
 // `/fr-fr/account/orders` or `/fr-fr/search?q=robe`: the paths of the `no-store` rules in `routeRules`
 const isPrivatePath = (url: string) => /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?(?:account(?:[/?#]|$)|cart(?:[/?#]|$)|search(?:[?#]|$))/.test(url)
+
+/**
+ * The CDN's hour is set when the request starts, before anyone knows what the response will be, see above. It's taken
+ * off a response the CDN must not keep, once the status line is written, whichever handler writes it and whatever
+ * headers it passes along:
+ * - a temporary redirect, 302, 303 or 307, like the 307 `nuxt-agent-discovery` sends a page asked for as markdown with
+ *   `Accept: text/markdown` to. A CDN that doesn't key on `Vary` would otherwise send every visitor of the page there
+ * - a 4xx a route sends without throwing, like the 404 of a page's markdown version that the module passes on
+ * - a 2xx that says not to keep it: `no-store`, `no-cache` or `private`, like a page rendered without part of its data
+ * - a 5xx, which also gets `no-store`, like the errors above: the module sends a markdown version that failed with
+ *   `no-cache`, which would still let a cache store it
+ * A permanent redirect, 301 or 308, and a 304 keep it, like the CDN keeps the response they stand for. `beforeResponse`
+ * can't do this: a redirect sent with `sendRedirect` and the error handler's responses skip it
+ */
+const keepErrorsOutOfCaches = (response: ServerResponse) => {
+  const writeHead = response.writeHead
+
+  response.writeHead = function (this: ServerResponse, statusCode: number, ...rest: unknown[]) {
+    // `writeHead(status, message?, headers?)`, the headers an object or a flat list of names and values. They're set
+    // here like `writeHead` sets them, so the check below sees them and its changes aren't overridden by them
+    const message = typeof rest[0] === 'string' ? rest[0] : undefined
+    const headers = (message === undefined ? rest[0] : rest[1]) as OutgoingHttpHeaders | OutgoingHttpHeader[] | undefined
+
+    // A list `writeHead` refuses, with a name and no value, is left to it to refuse
+    if (Array.isArray(headers) && headers.length % 2) return writeHead.call(this, statusCode, ...rest as [])
+
+    if (Array.isArray(headers)) {
+      for (let index = 0; index < headers.length; index += 2) this.removeHeader(String(headers[index]))
+      for (let index = 0; index < headers.length; index += 2) {
+        const value = headers[index + 1]!
+
+        if (headers[index]) this.appendHeader(String(headers[index]), typeof value === 'number' ? String(value) : value)
+      }
+    } else if (headers) {
+      for (const name of Object.keys(headers)) {
+        if (name) this.setHeader(name, headers[name]!)
+      }
+    }
+
+    if (statusCode >= 500) this.setHeader('cache-control', 'no-store')
+
+    const cacheControl = String(this.getHeader('cache-control') ?? '')
+    const kept = statusCode === 301 || statusCode === 304 || statusCode === 308
+      || (statusCode < 300 && !/\b(?:no-store|no-cache|private)\b/.test(cacheControl))
+
+    if (!kept) this.removeHeader('cdn-cache-control')
+
+    return (writeHead as (this: ServerResponse, statusCode: number, statusMessage?: string) => ServerResponse).call(this, statusCode, message)
+  } as ServerResponse['writeHead']
+}
