@@ -9,6 +9,9 @@ const { dir } = useLocale()
 
 const localeHead = useLocaleHead({ lang: false, dir: false })
 
+// Checkout's pages, also a URL under it that no page matches, see `isCheckoutPath`
+const onCheckout = computed(() => !!route.meta.checkout || isCheckoutPath(route.path))
+
 useHead({
   htmlAttrs: {
     lang: () => localeProperties.value.language,
@@ -67,6 +70,6 @@ useJsonLd('site', () => [{
     </NuxtLayout>
 
     <!-- Checkout pages offer no agent tool, see `app/layouts/checkout.vue` -->
-    <AppNavigateTool v-if="!route.meta.checkout" />
+    <AppNavigateTool v-if="!onCheckout" />
   </UApp>
 </template>
