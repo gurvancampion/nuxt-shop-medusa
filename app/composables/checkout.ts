@@ -1,8 +1,5 @@
 import { CART_COOKIE } from '#shared/cart'
 
-/** The key of the session storage entry that remembers the last order this tab placed, see `useCheckout().placed` */
-const LAST_ORDER_KEY = 'checkout:last-order'
-
 /** How long `finish` waits for the confirmation to show before forgetting the cart anyway, in milliseconds */
 const FORGET_AFTER = 5000
 

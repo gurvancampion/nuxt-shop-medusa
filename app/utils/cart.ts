@@ -677,6 +677,58 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     }
   })
 
+  /** A claim on its way, which a second caller waits for, see `claim` */
+  let claiming: Promise<void> | undefined
+  /** `<cart id>:<customer id>` of the claims Medusa refused, which aren't sent again */
+  const refused = new Set<string>()
+
+  const claimRaw = async () => {
+    const token = await medusa.client.getToken()
+    const customerId = isCustomerToken(token) ? readCustomerToken(token)?.customerId : undefined
+
+    // Nothing to claim without a customer, or without a cart: a cart created signed in is already the customer's
+    if (!customerId || !hasBackend(nuxtApp) || (state.value.ready && !state.value.cart && !readCookie())) return
+
+    let key: string | undefined
+
+    try {
+      await change(async (current, fields) => {
+        key = `${current.id}:${customerId}`
+
+        if (current.customer?.id === customerId || refused.has(key)) return current
+
+        return (await medusa.store.cart.transferCart(current.id, { fields })).cart as Cart
+      })
+    } catch (error) {
+      // A cart that no longer exists, or is already completed, is forgotten by `change`: the next add creates one,
+      // which is the customer's. Anything else leaves the cart as it was, still a guest's
+      if (key) refused.add(key)
+
+      // The token isn't valid anymore, like one signed with another secret: the visitor is signed out, quietly, since
+      // nothing they asked for failed. A page that needs a customer sends them to sign in on its own next request
+      if (isUnauthorized(error)) {
+        medusa.client.clearToken()
+        nuxtApp.runWithContext(clearCustomerData)
+      }
+    }
+  }
+
+  /**
+   * Makes the visitor's cart the signed-in customer's, `POST /store/carts/:id/customer` with their token: on sign-in,
+   * on registration, and on a page that finds a signed-in visitor with a cart that isn't theirs yet, like one filled
+   * before signing in in another tab, see `app/plugins/cart.ts`. Medusa then sets the cart's email to the customer's,
+   * keeps its addresses, prices the lines again for the customer, like with a customer group's prices, applies the
+   * promotions again, and deletes the payment sessions when the total changed. The cart it answers with is kept, so
+   * the summary and checkout follow.
+   *
+   * It never fails: a cart that no longer exists or is completed is forgotten, and any other failure leaves the cart
+   * a guest's, which checkout still completes. Medusa v2.23.2 also hands over a cart that belongs to another customer,
+   * which is why signing out forgets the cart, see `useCustomerSession().signOut`
+   */
+  const claim = (): Promise<void> => claiming ??= claimRaw().finally(() => {
+    claiming = undefined
+  })
+
   /**
    * Runs a request that changes the cart, after the ones already queued, and keeps the cart it answers with. For the
    * steps that later build on the cart, like discount codes, the note or checkout:
@@ -928,6 +980,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     move,
     change,
     forget,
+    claim,
     applyCode,
     removeCode,
     saveNote,

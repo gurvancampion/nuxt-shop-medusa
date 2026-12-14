@@ -514,6 +514,22 @@
       "noscript": "Zum Festlegen eines neuen Passworts wird JavaScript benötigt. Aktivieren Sie es und öffnen Sie den Link erneut."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Angemeldet als {email}.",
+    "owned": "Diese Bestellung wird in Ihrem Konto gespeichert.",
+    "otherEmail": "E-Mails zu dieser Bestellung gehen an die Adresse oben. Die E-Mail-Adresse Ihres Kontos ändert sich nicht.",
+    "guest": "Sie haben ein Konto?",
+    "signIn": "Anmelden",
+    "expired": "Sie wurden abgemeldet, daher werden Ihre gespeicherten Adressen nicht angezeigt. Sie können diese Bestellung trotzdem aufgeben oder sich erneut anmelden.",
+    "saved": {
+      "label": "Gespeicherte Adressen",
+      "new": "Neue Adresse verwenden",
+      "none": "Keine Ihrer gespeicherten Adressen liegt in einem Land, das für diese Bestellung verfügbar ist. Geben Sie unten eine neue Adresse ein."
+    },
+    "confirmation": {
+      "account": "In Ihren Bestellungen ansehen"
+    }
+  },
   "checkout": {
     "title": "Kasse",
     "backToCart": "Zurück zum Warenkorb",

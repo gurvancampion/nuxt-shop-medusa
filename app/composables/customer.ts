@@ -39,8 +39,8 @@ const statusOf = (error: unknown): number | undefined => {
 /** Whether a request failed because the token is missing, expired or no longer valid */
 export const isUnauthorized = (error: unknown) => statusOf(error) === 401
 
-// The data of the signed-in customer is kept under keys that start with `customer`, so it goes when the session ends
-const clearCustomerData = () => clearNuxtData(key => key === 'customer' || key.startsWith('customer:'))
+/** The data of the signed-in customer is kept under keys that start with `customer`, so it goes when the session ends */
+export const clearCustomerData = () => clearNuxtData(key => key === 'customer' || key.startsWith('customer:'))
 
 /**
  * The customer's session: sign in, register, sign out and reset a password with Medusa's email and password provider.
@@ -51,6 +51,7 @@ export const useCustomerSession = () => {
   const state = useCustomerSessionState()
   const localePath = useLocalePath()
   const route = useRoute()
+  const cart = useCart()
 
   /** The sign-in page, coming back to `redirect` afterwards */
   const signInPath = (redirect?: string, reason?: 'expired') => localePath({
@@ -96,6 +97,9 @@ export const useCustomerSession = () => {
     }
 
     clearCustomerData()
+
+    // The cart filled before signing in becomes the customer's before the next page opens, like checkout
+    await cart.claim()
   }
 
   /**
@@ -125,6 +129,7 @@ export const useCustomerSession = () => {
 
       if (isCustomerToken(answer.token)) {
         clearCustomerData()
+        await cart.claim()
 
         return
       }
@@ -141,11 +146,21 @@ export const useCustomerSession = () => {
     return failure === 'unsupported' ? 'unsupported' : 'created'
   }
 
-  /** Removes the token cookie. A JWT can't be revoked: the backend accepts it until it expires */
+  /**
+   * Removes the token cookie. A JWT can't be revoked: the backend accepts it until it expires.
+   *
+   * The cart is forgotten too, like on a shared computer: it holds the customer's email and addresses once checkout
+   * started, Medusa can't hand it back to a guest, and it would hand it to the next customer who signs in. The cart
+   * stays the customer's in Medusa, but the storefront can't find it again: the next visitor starts an empty one. So
+   * is the last order this tab placed, which checkout links to once the cart is empty
+   */
   const signOut = async () => {
     await medusa.auth.logout()
 
     clearCustomerData()
+    await cart.settle()
+    cart.forget()
+    forgetLastOrder()
 
     if (route.meta.customer === 'required') await navigateTo(localePath('/'))
   }

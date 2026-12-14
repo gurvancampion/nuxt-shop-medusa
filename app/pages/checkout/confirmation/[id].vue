@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { HttpTypes } from '@medusajs/types'
+
 // The order just placed, by Medusa's order id like `order_01...`. `GET /store/orders/:id` answers anyone who has the
 // id, so the page opens without an account, like from the address bar after the tab was closed: the id is the key,
 // long and random, and the page is never cached nor indexed. It is read with the catalog client, which sends no
@@ -13,20 +15,37 @@ const route = useRoute()
 const localePath = useLocalePath()
 const nuxtApp = useNuxtApp()
 const catalog = useCatalogClient()
+const medusa = useMedusa()
 const { t } = useI18n()
 
 const id = computed(() => route.params.id as string)
 
 if (!hasBackend(nuxtApp) || !isOrderId(id.value)) throw notFound(t('checkout.confirmation.notFound'))
 
-const { data: order, error } = await useAsyncData(() => `checkout:order:${id.value}`, () => withTimeout(() => catalog.store.order
-  .retrieve(id.value, { fields: ORDER_FIELDS })
-  .then(({ order }) => order)
-  .catch((error: { status?: number }) => {
-    if (error?.status === 404) return null
+// Whether the order is the signed-in customer's, to link to it in their account. Only that is kept: the customer's id
+// stays out of the page's payload. The account's order page asks Medusa again, with the token
+const { data, error } = await useAsyncData(() => `checkout:order:${id.value}`, () => withTimeout(async () => {
+  const found = await catalog.store.order
+    .retrieve(id.value, { fields: `${ORDER_FIELDS},customer_id` })
+    .then(({ order }) => order)
+    .catch((error: { status?: number }) => {
+      if (error?.status === 404) return null
 
-    throw error
-  }), CATALOG_TIMEOUT))
+      throw error
+    })
+
+  if (!found) return null
+
+  const { customer_id: customerId, ...order } = found
+  const token = await medusa.client.getToken()
+
+  return {
+    order: order as HttpTypes.StoreOrder,
+    mine: !!customerId && isCustomerToken(token) && readCustomerToken(token)?.customerId === customerId
+  }
+}, CATALOG_TIMEOUT))
+
+const order = computed(() => data.value?.order)
 
 if (error.value) throw toFatalError(error.value)
 if (!order.value) throw notFound(t('checkout.confirmation.notFound'))
@@ -73,12 +92,20 @@ onMounted(() => heading.value?.focus())
 
     <AccountOrderView :order="order">
       <template #actions>
-        <UButton
-          :to="localePath('/')"
-          color="neutral"
-          variant="outline"
-          :label="$t('checkout.confirmation.continue')"
-        />
+        <div class="flex flex-wrap gap-3">
+          <UButton
+            v-if="data?.mine"
+            :to="localePath(`/account/orders/${order.id}`)"
+            color="neutral"
+            :label="$t('checkoutAccount.confirmation.account')"
+          />
+          <UButton
+            :to="localePath('/')"
+            color="neutral"
+            variant="outline"
+            :label="$t('checkout.confirmation.continue')"
+          />
+        </div>
       </template>
     </AccountOrderView>
   </UContainer>

@@ -514,6 +514,22 @@
       "noscript": "Setting a new password needs JavaScript. Turn it on and open the link again."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Signed in as {email}.",
+    "owned": "This order will be saved to your account.",
+    "otherEmail": "Emails about this order go to the address above. Your account's email doesn't change.",
+    "guest": "Have an account?",
+    "signIn": "Sign in",
+    "expired": "You've been signed out, so your saved addresses aren't shown. You can still place this order, or sign in again.",
+    "saved": {
+      "label": "Saved addresses",
+      "new": "Use a new address",
+      "none": "None of your saved addresses is in a country available for this order. Enter a new address below."
+    },
+    "confirmation": {
+      "account": "View in your orders"
+    }
+  },
   "checkout": {
     "title": "Checkout",
     "backToCart": "Back to cart",

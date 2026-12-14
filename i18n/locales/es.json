@@ -514,6 +514,22 @@
       "noscript": "Para elegir una nueva contraseña se necesita JavaScript. Actívalo y vuelve a abrir el enlace."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Has iniciado sesión como {email}.",
+    "owned": "Este pedido se guardará en tu cuenta.",
+    "otherEmail": "Los correos de este pedido se enviarán a la dirección de arriba. El correo de tu cuenta no cambia.",
+    "guest": "¿Tienes una cuenta?",
+    "signIn": "Iniciar sesión",
+    "expired": "Se ha cerrado tu sesión, por lo que no se muestran tus direcciones guardadas. Puedes realizar este pedido igualmente o volver a iniciar sesión.",
+    "saved": {
+      "label": "Direcciones guardadas",
+      "new": "Usar una dirección nueva",
+      "none": "Ninguna de tus direcciones guardadas está en un país disponible para este pedido. Introduce una dirección nueva abajo."
+    },
+    "confirmation": {
+      "account": "Ver en tus pedidos"
+    }
+  },
   "checkout": {
     "title": "Finalizar compra",
     "backToCart": "Volver al carrito",

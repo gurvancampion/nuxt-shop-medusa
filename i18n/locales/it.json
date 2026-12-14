@@ -514,6 +514,22 @@
       "noscript": "Per scegliere una nuova password serve JavaScript. Attivalo e apri di nuovo il link."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Hai effettuato l'accesso come {email}.",
+    "owned": "Questo ordine verrà salvato nel tuo account.",
+    "otherEmail": "Le email di questo ordine verranno inviate all'indirizzo qui sopra. L'email del tuo account non cambia.",
+    "guest": "Hai un account?",
+    "signIn": "Accedi",
+    "expired": "Sei stato disconnesso, quindi i tuoi indirizzi salvati non sono visibili. Puoi comunque effettuare questo ordine, oppure accedere di nuovo.",
+    "saved": {
+      "label": "Indirizzi salvati",
+      "new": "Usa un nuovo indirizzo",
+      "none": "Nessuno dei tuoi indirizzi salvati si trova in un paese disponibile per questo ordine. Inserisci un nuovo indirizzo qui sotto."
+    },
+    "confirmation": {
+      "account": "Vedi nei tuoi ordini"
+    }
+  },
   "checkout": {
     "title": "Pagamento",
     "backToCart": "Torna al carrello",

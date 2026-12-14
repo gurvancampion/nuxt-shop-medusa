@@ -18,6 +18,15 @@ export default defineNuxtPlugin({
       return
     }
 
+    // Another tab may have signed in or out meanwhile: they share the cookie. The cart follows, see `app/plugins/cart.ts`
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState !== 'visible' || !session.value.ready) return
+
+      const signedIn = await read()
+
+      if (signedIn !== session.value.signedIn) session.value = { ready: true, signedIn }
+    })
+
     if (session.value.ready) return
 
     nuxtApp.hooks.hookOnce('app:suspense:resolve', async () => {

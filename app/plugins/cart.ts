@@ -85,6 +85,17 @@ export default defineNuxtPlugin({
       if (state.value.ready) cart.move(resolveMarket(nuxtApp.$i18n.locale.value, store.locales))
     })
 
+    // A signed-in visitor's cart becomes theirs: right after signing in or registering, and on a page that finds a cart
+    // that isn't theirs yet, like one filled before signing in in another tab. Only once the page has hydrated, since
+    // the cart Medusa answers with may have other totals than the server rendered. See `useCart().claim`
+    const session = useCustomerSessionState()
+
+    nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
+      watch(() => [session.value.ready && session.value.signedIn, state.value.cart?.id, state.value.cart?.customer?.id] as const, ([signedIn, cartId]) => {
+        if (signedIn && cartId) cart.claim()
+      }, { immediate: true })
+    })
+
     // Checkout reads more of the cart than the other pages: entering it reads the cart again when needed
     nuxtApp.$router.beforeResolve(to => cart.enter(to))
 

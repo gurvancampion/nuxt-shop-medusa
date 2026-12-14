@@ -53,10 +53,13 @@ export const cartCookieOptions = (cartId: string | null, secure: boolean): CartC
  * - Its promotions and the adjustments they made on the lines and the shipping, with their tax rates, are what the
  *   summary's row for each promotion is computed from, see `cartSummary`
  * - Its `metadata` holds the note, see `CART_NOTE_KEY`
+ * - `customer.id` is the customer it belongs to: a guest's, created by Medusa for their email, or a signed-in
+ *   customer's, see `useCart().claim`. Medusa answers it with `customer_id` too, which it doesn't take on its own
  */
 export const CART_FIELDS = [
   'id',
   'region_id',
+  'customer.id',
   'currency_code',
   'locale',
   'completed_at',
@@ -137,11 +140,12 @@ export const CHECKOUT_CART_FIELDS = [
 
 /**
  * A cart read with `CART_FIELDS`. Medusa's `StoreCart` type has neither its `locale`, which the routes return and take
- * since v2.22, nor `credit_line_total`, which they return
+ * since v2.22, nor `credit_line_total` or `customer`, which they return
  */
 export type Cart = HttpTypes.StoreCart & {
   locale?: string | null
   credit_line_total?: number
+  customer?: { id: string } | null
 }
 
 /** A line of a cart read with `CART_FIELDS` */
