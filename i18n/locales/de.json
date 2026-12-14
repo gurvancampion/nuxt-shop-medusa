@@ -523,8 +523,8 @@
       "privacy-policy": "Datenschutzerklärung",
       "terms-of-service": "Nutzungsbedingungen"
     },
-    "noscript": "Die Kasse benötigt JavaScript. Aktiviere es in deinem Browser, um deine Bestellung aufzugeben.",
-    "loading": "Dein Warenkorb wird geladen…",
+    "noscript": "Die Kasse benötigt JavaScript. Aktivieren Sie es in Ihrem Browser, um Ihre Bestellung aufzugeben.",
+    "loading": "Ihr Warenkorb wird geladen…",
     "unavailable": "Die Kasse ist nicht verfügbar: Der Shop ist nicht mit seinem Backend verbunden.",
     "opening": "Ihre Bestellung wurde aufgegeben. Sie wird geöffnet…",
     "unopened": "Aus diesem Warenkorb wurde bereits eine Bestellung, die gerade nicht geöffnet werden konnte.",
@@ -539,9 +539,9 @@
       "payment": "Zahlung"
     },
     "empty": {
-      "title": "Dein Warenkorb ist leer",
-      "description": "Lege Artikel in deinen Warenkorb, um zur Kasse zu gehen.",
-      "placed": "Deine Bestellung wurde aufgegeben, dein Warenkorb ist jetzt leer.",
+      "title": "Ihr Warenkorb ist leer",
+      "description": "Legen Sie Artikel in Ihren Warenkorb, um zur Kasse zu gehen.",
+      "placed": "Ihre Bestellung wurde aufgegeben, Ihr Warenkorb ist jetzt leer.",
       "order": "Bestellung ansehen"
     },
     "information": {
@@ -550,46 +550,46 @@
       "billingAddress": "Rechnungsadresse",
       "sameBilling": "Wie die Lieferadresse",
       "continue": "Weiter zum Versand",
-      "error": "Deine Angaben konnten nicht gespeichert werden. Bitte versuche es erneut."
+      "error": "Ihre Angaben konnten nicht gespeichert werden. Bitte versuchen Sie es erneut."
     },
     "shipping": {
       "loading": "Versandoptionen werden geladen…",
       "error": "Die Versandoptionen konnten nicht geladen werden.",
-      "none": "Für diese Adresse gibt es keine Versandoption. Prüfe die Adresse oder kontaktiere uns.",
+      "none": "Für diese Adresse gibt es keine Versandoption. Prüfen Sie die Adresse oder kontaktieren Sie uns.",
       "legend": "Versandoption",
-      "setError": "Diese Versandoption konnte nicht gewählt werden. Bitte versuche es erneut.",
+      "setError": "Diese Versandoption konnte nicht gewählt werden. Bitte versuchen Sie es erneut.",
       "unpriced": "Preis nicht verfügbar",
       "free": "Kostenlos",
-      "unavailable": "Für die Artikel in deinem Warenkorb nicht verfügbar",
-      "calculated": "Preis für deine Adresse berechnet",
+      "unavailable": "Für die Artikel in Ihrem Warenkorb nicht verfügbar",
+      "calculated": "Preis für Ihre Adresse berechnet",
       "continue": "Weiter zur Zahlung"
     },
     "payment": {
       "loading": "Zahlungsarten werden geladen…",
       "error": "Die Zahlungsarten konnten nicht geladen werden.",
-      "none": "Für dein Land ist keine Zahlungsart verfügbar. Bitte kontaktiere uns.",
+      "none": "Für Ihr Land ist keine Zahlungsart verfügbar. Bitte kontaktieren Sie uns.",
       "legend": "Zahlungsart",
       "sessionError": "Die Zahlung konnte nicht vorbereitet werden.",
-      "notReady": "Die Zahlungsart ist noch nicht bereit. Warte einen Moment und versuche es erneut.",
-      "free": "Deine Bestellung ist kostenlos: Es ist keine Zahlung nötig.",
+      "notReady": "Die Zahlungsart ist noch nicht bereit. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "free": "Ihre Bestellung ist kostenlos: Es ist keine Zahlung nötig.",
       "place": "Bestellung aufgeben · {total}",
-      "placing": "Deine Bestellung wird aufgegeben…",
+      "placing": "Ihre Bestellung wird aufgegeben…",
       "placed": "Bestellung aufgegeben. Die Bestätigung wird geöffnet…",
       "test": "Testzahlung"
     },
     "errors": {
-      "title": "Deine Bestellung wurde nicht aufgegeben",
-      "payment": "Die Zahlung wurde nicht autorisiert. Dir wurde nichts berechnet. Versuche es erneut oder wähle eine andere Zahlungsart.",
-      "declined": "Die Zahlung wurde abgelehnt. Dir wurde nichts berechnet. Versuche es mit einer anderen Zahlungsart.",
-      "session": "Die Zahlung musste neu vorbereitet werden. Prüfe den Gesamtbetrag und gib deine Bestellung erneut auf.",
-      "stock": "Einige Artikel sind in dieser Menge nicht mehr vorrätig. Bitte passe deinen Warenkorb an.",
-      "shipping": "Bitte wähle eine Versandoption für deinen Warenkorb.",
-      "address": "Bitte prüfe deine Lieferadresse.",
-      "empty": "Dein Warenkorb ist leer.",
-      "missing": "Dein Warenkorb wurde nicht gefunden. Vielleicht wurde er bereits für eine Bestellung verwendet.",
-      "busy": "Deine Bestellung wird noch bearbeitet. Warte einen Moment und versuche es erneut.",
-      "unreachable": "Der Shop ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
-      "unknown": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+      "title": "Ihre Bestellung wurde nicht aufgegeben",
+      "payment": "Die Zahlung wurde nicht autorisiert. Ihnen wurde nichts berechnet. Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.",
+      "declined": "Die Zahlung wurde abgelehnt. Ihnen wurde nichts berechnet. Versuchen Sie es mit einer anderen Zahlungsart.",
+      "session": "Die Zahlung musste neu vorbereitet werden. Prüfen Sie den Gesamtbetrag und geben Sie Ihre Bestellung erneut auf.",
+      "stock": "Einige Artikel sind in dieser Menge nicht mehr vorrätig. Bitte passen Sie Ihren Warenkorb an.",
+      "shipping": "Bitte wählen Sie eine Versandoption für Ihren Warenkorb.",
+      "address": "Bitte prüfen Sie Ihre Lieferadresse.",
+      "empty": "Ihr Warenkorb ist leer.",
+      "missing": "Ihr Warenkorb wurde nicht gefunden. Vielleicht wurde er bereits für eine Bestellung verwendet.",
+      "busy": "Ihre Bestellung wird noch bearbeitet. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "unreachable": "Der Shop ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
       "links": {
         "cart": "Warenkorb prüfen",
         "shipping": "Versand wählen",
@@ -602,10 +602,10 @@
       "quantity": "Menge: {count}"
     },
     "confirmation": {
-      "title": "Danke für deine Bestellung",
-      "description": "Wir haben deine Bestellung erhalten.",
-      "email": "Wir kontaktieren dich dazu unter {email}.",
-      "keep": "Bewahre die Adresse dieser Seite auf, um deine Bestellung wieder aufzurufen.",
+      "title": "Danke für Ihre Bestellung",
+      "description": "Wir haben Ihre Bestellung erhalten.",
+      "email": "Wir kontaktieren Sie dazu unter {email}.",
+      "keep": "Bewahren Sie die Adresse dieser Seite auf, um Ihre Bestellung wieder aufzurufen.",
       "continue": "Weiter einkaufen",
       "notFound": "Diese Bestellung existiert nicht."
     }

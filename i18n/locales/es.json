@@ -515,7 +515,7 @@
   },
   "checkout": {
     "title": "Finalizar compra",
-    "backToCart": "Volver a la cesta",
+    "backToCart": "Volver al carrito",
     "policies": "Políticas de la tienda",
     "policy": {
       "shipping-policy": "Política de envío",
@@ -524,7 +524,7 @@
       "terms-of-service": "Condiciones del servicio"
     },
     "noscript": "Para finalizar la compra se necesita JavaScript. Actívalo en tu navegador para hacer tu pedido.",
-    "loading": "Cargando tu cesta…",
+    "loading": "Cargando tu carrito…",
     "unavailable": "No se puede finalizar la compra: la tienda no está conectada a su backend.",
     "opening": "Tu pedido se ha realizado. Abriéndolo…",
     "unopened": "Este carrito ya se ha convertido en un pedido, que no se ha podido abrir ahora mismo.",
@@ -539,9 +539,9 @@
       "payment": "Pago"
     },
     "empty": {
-      "title": "Tu cesta está vacía",
-      "description": "Añade artículos a tu cesta para finalizar la compra.",
-      "placed": "Tu pedido se ha realizado y tu cesta ahora está vacía.",
+      "title": "Tu carrito está vacío",
+      "description": "Añade artículos a tu carrito para finalizar la compra.",
+      "placed": "Tu pedido se ha realizado y tu carrito ahora está vacío.",
       "order": "Ver tu pedido"
     },
     "information": {
@@ -560,7 +560,7 @@
       "setError": "No se ha podido elegir esta opción de envío. Inténtalo de nuevo.",
       "unpriced": "Precio no disponible",
       "free": "Gratis",
-      "unavailable": "No disponible para los artículos de tu cesta",
+      "unavailable": "No disponible para los artículos de tu carrito",
       "calculated": "Precio calculado para tu dirección",
       "continue": "Continuar al pago"
     },
@@ -582,16 +582,16 @@
       "payment": "El pago no se ha autorizado. No se te ha cobrado nada. Inténtalo de nuevo o elige otro método de pago.",
       "declined": "El pago se ha rechazado. No se te ha cobrado nada. Prueba con otro método de pago.",
       "session": "Hubo que preparar el pago de nuevo. Revisa el total y vuelve a realizar tu pedido.",
-      "stock": "Algunos artículos ya no tienen existencias en esta cantidad. Actualiza tu cesta.",
-      "shipping": "Elige una opción de envío para tu cesta.",
+      "stock": "Algunos artículos ya no tienen existencias en esta cantidad. Actualiza tu carrito.",
+      "shipping": "Elige una opción de envío para tu carrito.",
       "address": "Revisa tu dirección de envío.",
-      "empty": "Tu cesta está vacía.",
-      "missing": "No se ha encontrado tu cesta. Puede que ya se haya usado para un pedido.",
+      "empty": "Tu carrito está vacío.",
+      "missing": "No se ha encontrado tu carrito. Puede que ya se haya usado para un pedido.",
       "busy": "Tu pedido aún se está procesando. Espera un momento e inténtalo de nuevo.",
       "unreachable": "No se ha podido conectar con la tienda. Revisa tu conexión e inténtalo de nuevo.",
       "unknown": "Algo ha salido mal. Inténtalo de nuevo.",
       "links": {
-        "cart": "Revisar tu cesta",
+        "cart": "Revisar tu carrito",
         "shipping": "Elegir el envío",
         "information": "Cambiar la dirección",
         "home": "Volver a la tienda"
