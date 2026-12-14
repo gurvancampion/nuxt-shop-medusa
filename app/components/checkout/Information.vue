@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormErrorEvent, FormSubmitEvent } from '@nuxt/ui'
+import type { FormErrorEvent, FormInputEvents, FormSubmitEvent } from '@nuxt/ui'
 
 import { cartFailure } from '#shared/cart'
 
@@ -95,11 +95,20 @@ const onSubmit = async (event: FormSubmitEvent<CheckoutInformationState>) => {
   }
 }
 
-// The focus goes to the first field in error, which reads its message
-const onError = (event: FormErrorEvent) => {
-  const id = event.errors.find(error => error.id)?.id
+// A field's error updates as the shopper types, once they've left it once, and on submit: not when it loses the focus,
+// which can be to the button, see `validateOn` in `AccountAddressForm`
+const VALIDATE_ON: FormInputEvents[] = ['input']
 
-  if (id) document.getElementById(id)?.focus()
+// The focus goes to the first field in error on the page, which reads its message. The form's own loading state is off,
+// `saving` disables the fields instead: the form would disable them while it validates, and still be disabled when it
+// tells about the errors, and a disabled field can't take the focus
+const onError = async (event: FormErrorEvent) => {
+  await nextTick()
+
+  const fields = event.errors.flatMap(error => error.id ? document.getElementById(error.id) ?? [] : [])
+  const first = fields.sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)[0]
+
+  first?.focus()
 }
 </script>
 
@@ -107,8 +116,9 @@ const onError = (event: FormErrorEvent) => {
   <UForm
     :state="state"
     :validate="validate"
-    :validate-on="['blur']"
+    :validate-on="VALIDATE_ON"
     :disabled="!hydrated || saving"
+    :loading-auto="false"
     class="flex flex-col gap-8"
     @submit="onSubmit"
     @error="onError"
@@ -151,6 +161,7 @@ const onError = (event: FormErrorEvent) => {
         :countries="countries"
         :required="[...REQUIRED]"
         :disabled="!hydrated || saving"
+        :validate-on="VALIDATE_ON"
       />
     </fieldset>
 
@@ -173,6 +184,7 @@ const onError = (event: FormErrorEvent) => {
         :countries="countries"
         :required="[...REQUIRED]"
         :disabled="!hydrated || saving"
+        :validate-on="VALIDATE_ON"
         class="mt-6"
       />
     </fieldset>

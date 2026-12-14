@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError, FormSubmitEvent } from '@nuxt/ui'
+import type { FormError, FormInputEvents, FormSubmitEvent } from '@nuxt/ui'
 
 import * as z from 'zod'
 
@@ -27,10 +27,18 @@ const props = withDefaults(defineProps<{
   nested?: boolean
   name?: string
   disabled?: boolean
+  /**
+   * When a field's errors update, see `UForm`: by default as the visitor types, leaves the field or changes it. A form
+   * whose submit button sits right under the fields, like checkout's, can leave out `blur` and `change`: an error line
+   * that shows or goes when the field loses the focus to the button moves the button between the press and the
+   * release, and the click is lost
+   */
+  validateOn?: FormInputEvents[]
 }>(), {
   required: () => [],
   section: undefined,
-  name: undefined
+  name: undefined,
+  validateOn: undefined
 })
 
 const emit = defineEmits<{
@@ -186,12 +194,14 @@ defineExpose({
     :nested="nested"
     :name="name"
     :validate="writeBack"
+    :validate-on="validateOn"
     :disabled="disabled"
     @submit="onSubmit"
   >
     <UForm
       nested
       :schema="schema"
+      :validate-on="validateOn"
       :disabled="disabled"
       class="grid gap-x-4 gap-y-5 md:grid-cols-2"
     >
