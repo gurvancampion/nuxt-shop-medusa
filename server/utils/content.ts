@@ -274,3 +274,25 @@ export const listSearchContent = async (event: H3Event, language: string): Promi
     ...policies.map(policy => ({ kind: 'policy' as const, path: `/policies/${policy.handle}`, language: policy.language, title: policy.title, description: policy.description }))
   ]
 }
+
+/**
+ * The file of an article, a page or a policy as written, front matter included, with the title and description of its
+ * front matter, or `undefined` when it doesn't exist. `path` is its path in a language's folder, like `pages/about` or
+ * `blogs/journal/behind-the-seams`, with the fallback of the other functions: the market's language, else the default
+ * market's. The markdown page for agents serves it, see `contentFileMarkdown`
+ */
+export const findContentFile = async (event: H3Event, language: string, collection: 'articles' | 'pages' | 'policies', path: string) => {
+  const items: { stem: string, title: string, description?: string, rawbody: string }[] = await queryCollection(event, collection)
+    .where('stem', 'IN', translationStems(language, path))
+    .select('stem', 'title', 'description', 'rawbody')
+    .all()
+
+  const [item] = pickTranslations(items, language)
+
+  return item && {
+    language: splitStem(item.stem).language,
+    title: item.title,
+    description: item.description || undefined,
+    rawbody: item.rawbody
+  }
+}

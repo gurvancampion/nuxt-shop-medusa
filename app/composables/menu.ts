@@ -1,18 +1,13 @@
 import type { NuxtApp } from '#app'
+import type { MenuItemKind as MenuKind } from '#shared/menu-kind'
 import type { Menus } from '#shared/menus'
 
 import { defaultMarket } from '#markets'
-import { hasProtocol, parseURL } from 'ufo'
+import { classifyMenuLink, menuLabel } from '#shared/menu-kind'
+import { hasProtocol } from 'ufo'
 
-/**
- * What a menu item points to, so the mega menu knows which panel to render:
- * - `collection`: a single collection or category (`/collections/:handle`)
- * - `products`: every product (`/collections/all`)
- * - `collections`: the collection list (`/collections`), which has no page and only opens its panel
- * - `blog`: a blog (`/blogs/:handle`)
- * - `link`: anything else, rendered as a plain link or a list of its sub-items
- */
-export type MenuItemKind = 'collection' | 'products' | 'collections' | 'blog' | 'link'
+/** What a menu item points to, see `classifyMenuPath` */
+export type MenuItemKind = MenuKind
 
 export interface MenuItem {
   label: string
@@ -26,17 +21,6 @@ export interface MenuItem {
 export type MenuHandle = keyof Menus
 
 type MenuEntry = Menus['main-menu'][number]
-
-const classify = (path: string): Pick<MenuItem, 'kind' | 'handle'> => {
-  const [type, handle, rest] = parseURL(path).pathname.split('/').filter(Boolean)
-
-  if (type === 'collections' && !handle) return { kind: 'collections' }
-  if (type === 'collections' && handle === 'all' && !rest) return { kind: 'products' }
-  if (type === 'collections' && handle && !rest) return { kind: 'collection', handle }
-  if (type === 'blogs' && handle && !rest) return { kind: 'blog', handle }
-
-  return { kind: 'link' }
-}
 
 /**
  * The link to the page of a menu item, listed first in its panel or among its sub-items,
@@ -75,14 +59,13 @@ export const useMenu = async (handle: MenuHandle) => {
   const menus = useState<Menus | undefined>('menus')
 
   // The market's language, else the default market's, else the first one written
-  const translate = (label: Record<string, string>) => label[language.value] ?? label[defaultMarket.language] ?? Object.values(label)[0] ?? ''
+  const translate = (label: Record<string, string>) => menuLabel(label, language.value, defaultMarket.language)
 
   const toItem = (entry: MenuEntry): MenuItem => {
     // An external link, or a path the app has no page for, like a server route, keeps its URL as is
-    const external = hasProtocol(entry.to)
-    const target = external ? { kind: 'link' as const } : classify(entry.to)
+    const target = classifyMenuLink(entry.to)
 
-    let to = external || !router.resolve(entry.to).matched.length ? entry.to : localePath(entry.to)
+    let to = hasProtocol(entry.to) || !router.resolve(entry.to).matched.length ? entry.to : localePath(entry.to)
 
     // Without a page of its own, the collection list falls back to every product, like `server/middleware/collections.ts`
     if (target.kind === 'collections') to = localePath('/collections/all')

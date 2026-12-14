@@ -217,21 +217,31 @@ export default defineNuxtConfig({
   agentDiscovery: {
     siteUrl,
     siteName: 'Nuxt Shop Template',
-    // No source answers the markdown pages until the catalog and the content are ported to Medusa
-    source: false,
-    // Only the pages the source can answer, so agents never get a markdown 404 for the cart or the account.
+    // The markdown version of each page, read from Medusa and the content files, see `server/utils/agent-source.ts`
+    source: '~~/server/utils/agent-source',
+    // Only the pages the source can answer, so agents never get a markdown 404 for the cart, the account or checkout.
     // `/index` makes `/index.md` the home page's twin, the module already maps it to `/`
     routes: ['', '/*'].flatMap(prefix => [
       `${prefix}/index`,
       `${prefix}/search`,
       `${prefix}/products/*`,
       `${prefix}/collections/*`,
+      `${prefix}/collections/*/*`,
       `${prefix}/pages/*`,
       `${prefix}/policies/*`,
       `${prefix}/blogs`,
       `${prefix}/blogs/*`,
       `${prefix}/blogs/*/*`
-    ]).concat('/')
+    ]).concat('/'),
+    discovery: {
+      links: [{
+        href: '/openapi.json',
+        rel: 'service-desc',
+        type: 'application/vnd.oai.openapi+json',
+        title: 'OpenAPI: the markdown pages',
+        anchor: '/'
+      }]
+    }
   },
 
   eslint: {
@@ -304,7 +314,15 @@ export default defineNuxtConfig({
       description: [
         'Use this store to find products, compare their options, prices and stock, read its shipping, refund and privacy policies, and buy for a shopper.',
         'The home page, search results and every product, collection, page, policy and article are available as markdown with `Accept: text/markdown` or `.md` at the end of the URL, like `/index.md` and `/search.md?q=hoodie`.',
-        'Prices and availability follow the market in the URL, like `/de-de/products/sweatpants.md` in euros for a store that sells in Germany.'
+        'Prices and availability follow the market in the URL, like `/fr-fr/products/classic-tee.md` in euros for a store that sells in France.',
+        'Listings and search take the page\'s own query string for their sort, filters and page, see `/openapi.json`.'
+      ].join(' ')
+    }, {
+      title: 'Buy for a shopper',
+      description: [
+        'Carts and checkout happen on the site, in the shopper\'s browser: the markdown pages only read the store.',
+        'An agent in the browser uses the WebMCP tools each page registers, like choosing a product\'s options and adding it to the cart, or opens the pages like any visitor.',
+        'The shopper reviews the order and pays on the checkout page themselves: no tool pays or places an order.'
       ].join(' ')
     }],
     full: {

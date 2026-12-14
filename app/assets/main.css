@@ -1,8 +1,7 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
-/* The Shopify code still being ported and the demo backend are not part of the storefront */
-@source not "../../legacy";
+/* The demo backend is not part of the storefront */
 @source not "../../api";
 
 @theme static {
