@@ -270,8 +270,20 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     return !customer || !cart.customer?.id || cart.customer.id === customer
   }
 
-  /** The cookies when the request running now started, see `overtaken` */
+  /**
+   * The cookies when the request running now started, see `overtaken`. `cartId` then follows what the request itself
+   * writes to the cookie, see `own`
+   */
   let started: { cartId: string | null, customer: string | undefined } | undefined
+
+  /**
+   * For a cookie the request running now writes itself, like forgetting a cart it found gone before creating another
+   * one: its own change doesn't make its answer `overtaken`. Not for `abandon` and the exported `forget`, which drop the
+   * cart from outside the request
+   */
+  const own = (cartId: string | null) => {
+    if (started) started.cartId = cartId
+  }
 
   // One request at a time, in order. A task never rejects the queue: its own caller gets its failure
   let queue: Promise<unknown> = Promise.resolve()
@@ -344,8 +356,8 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
   /**
    * Whether the visitor's cart was dropped somewhere since the request running now started, like by a sign-out in
-   * another tab: the cookie no longer holds the cart the answer is for, nor the one it held then, or the customer whose
-   * token was there is gone. The answer is then not kept, see `leave`
+   * another tab: the cookie no longer holds the cart the answer is for, nor the one it held then or the request itself
+   * last wrote, see `own`, or the customer whose token was there is gone. The answer is then not kept, see `leave`
    */
   const overtaken = (cartId: string): boolean => {
     if (!started) return false
@@ -375,12 +387,18 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   const commit = (cart: Cart) => {
     if (abandoned.has(cart.id)) return
     if (overtaken(cart.id)) return leave()
-    if (cart.completed_at) return forget(cart.id)
+    if (cart.completed_at) {
+      forget(cart.id)
+
+      return own(null)
+    }
+
     if (!showable(cart)) return hold(cart)
 
     heldCart = undefined
     state.value = { ready: true, cart, checkout: onCheckout.value }
     writeCookie(cart.id)
+    own(cart.id)
 
     if (notice.value?.kind === 'other') setNotice()
   }
@@ -405,6 +423,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     if (overtaken(cartId)) return leave()
 
     forget(completedCarts.has(cartId) ? cartId : undefined)
+    own(null)
   }
 
   /**
@@ -945,6 +964,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
         if (owner && await belongsToAccount(cart.id)) {
           abandoned.add(cart.id)
           forget()
+          own(null)
           setNotice('other', t('cart.notices.other'))
 
           return
@@ -969,6 +989,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
           if (state.value.held === cart.id) {
             abandoned.add(cart.id)
             forget()
+            own(null)
             setNotice('other', t('cart.notices.other'))
           }
         } else {
