@@ -81,9 +81,6 @@ export default defineNuxtConfig({
       backendUrl: process.env.NUXT_MEDUSA_BACKEND_URL || ''
     },
 
-    // Stripe, for card and wallet payments
-    stripe: {},
-
     // The shopping assistant. Its model key is `AI_GATEWAY_API_KEY`, which the AI SDK's gateway reads itself, see
     // `server/utils/assistant.ts`
     assistant: {
@@ -108,7 +105,15 @@ export default defineNuxtConfig({
         // The publishable key, linked to the storefront's sales channel, `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY`
         publishableKey: process.env.NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || demoBackend?.MEDUSA_PUBLISHABLE_KEY || ''
       },
-      stripe: {},
+      // Stripe, for card and wallet payments. Without a publishable key no Stripe option shows and Stripe's script
+      // never loads, even when the backend has the provider
+      stripe: {
+        // `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, the key of the same Stripe account as the backend's secret key
+        publishableKey: '',
+        // How the backend's Stripe provider captures payments, `NUXT_PUBLIC_STRIPE_CAPTURE_METHOD`: `automatic` for its
+        // `capture: true`, as the demo backend sets, or `manual` for `capture: false`, see `stripeCaptureMethod`
+        captureMethod: 'automatic'
+      },
       assistant: {
         // Whether the server has a model key, set on each request by `server/plugins/assistant.ts`
         enabled: false

@@ -591,6 +591,12 @@
       "busy": "Il tuo ordine è ancora in elaborazione. Attendi un momento e riprova.",
       "unreachable": "Impossibile raggiungere il negozio. Controlla la connessione e riprova.",
       "unknown": "Si è verificato un errore. Riprova.",
+      "requires_more": "La tua banca ti chiede di confermare il pagamento. Effettua di nuovo l'ordine per continuare.",
+      "pending": "Il pagamento è ancora in elaborazione. L'ordine verrà effettuato non appena sarà confermato: non serve pagare di nuovo.",
+      "changed": "Il totale ora è {total}. Controlla l'ordine ed effettualo di nuovo.",
+      "paidTitle": "Il pagamento è andato a buon fine, ma l'ordine non è stato ancora effettuato",
+      "paid": "Non pagare di nuovo: effettua di nuovo l'ordine tra un momento e userà questo pagamento.",
+      "paidContact": "Non pagare di nuovo: contattaci con il tuo indirizzo email ed effettueremo l'ordine o rimborseremo il pagamento.",
       "links": {
         "cart": "Rivedi il carrello",
         "shipping": "Scegli la spedizione",
@@ -609,12 +615,40 @@
       "keep": "Conserva l'indirizzo di questa pagina per rivedere il tuo ordine.",
       "continue": "Continua gli acquisti",
       "notFound": "Questo ordine non esiste."
+    },
+    "return": {
+      "title": "Pagamento",
+      "completing": "Conferma del pagamento in corso…",
+      "pending": "Il pagamento è in elaborazione",
+      "pendingDescription": "L'ordine verrà effettuato non appena il pagamento sarà confermato. Non serve pagare di nuovo.",
+      "failed": "Il pagamento non è stato completato",
+      "declined": "Il pagamento è stato rifiutato o annullato. Non ti è stato addebitato nulla.",
+      "unpaid": "Questo carrello non ha alcun pagamento da completare.",
+      "contact": "Se ti è stato addebitato qualcosa, non pagare di nuovo: contattaci ed effettueremo l'ordine o rimborseremo il pagamento.",
+      "unknown": "Non è stato possibile confermare il pagamento in questo momento",
+      "unknownDescription": "Non pagare di nuovo per ora: verifica di nuovo tra un momento.",
+      "missing": "Pagamento non trovato",
+      "missingDescription": "Il link è incompleto o non è più valido.",
+      "back": "Torna al pagamento",
+      "again": "Verifica di nuovo"
     }
   },
   "payment": {
     "manual": {
       "title": "Pagamento manuale",
       "description": "Un pagamento di prova: l'ordine viene effettuato e non viene addebitato nulla. Il negozio riscuote il pagamento in altro modo."
+    },
+    "stripe": {
+      "title": "Carta o altro metodo di pagamento",
+      "loading": "Caricamento del modulo di pagamento…",
+      "loadError": "Non è stato possibile caricare il modulo di pagamento. Controlla la connessione e riprova, oppure scegli un altro metodo di pagamento.",
+      "received": "Abbiamo ricevuto il pagamento. Effettua l'ordine per completarlo: non ti verrà addebitato di nuovo.",
+      "action": "La tua banca ti chiede di confermare questo pagamento. Effettua l'ordine per continuare.",
+      "changed": "Il totale è cambiato dopo la preparazione del pagamento. Controllalo ed effettua di nuovo l'ordine.",
+      "authentication": "La verifica della tua banca non è stata completata. Non ti è stato addebitato nulla. Riprova.",
+      "canceled": "Questo pagamento è stato annullato. Effettua di nuovo l'ordine.",
+      "declined": "Il pagamento è stato rifiutato. Non ti è stato addebitato nulla. Prova un'altra carta o un altro metodo di pagamento.",
+      "unknown": "Non è stato possibile verificare se il pagamento è andato a buon fine. Non pagare di nuovo per ora: attendi un momento, poi effettua di nuovo l'ordine."
     }
   },
   "expressCheckout": {},

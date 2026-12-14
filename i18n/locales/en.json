@@ -591,6 +591,12 @@
       "busy": "Your order is still being processed. Please wait a moment and try again.",
       "unreachable": "The store couldn't be reached. Check your connection and try again.",
       "unknown": "Something went wrong. Please try again.",
+      "requires_more": "Your bank needs you to confirm the payment. Please place your order again to continue.",
+      "pending": "Your payment is still being processed. Your order will be placed as soon as it's confirmed: you don't need to pay again.",
+      "changed": "Your total is now {total}. Please check your order and place it again.",
+      "paidTitle": "Your payment went through, but your order wasn't placed yet",
+      "paid": "Don't pay again: place your order again in a moment, and it will use this payment.",
+      "paidContact": "Don't pay again: contact us with your email address, and we'll place your order or refund your payment.",
       "links": {
         "cart": "Review your cart",
         "shipping": "Choose shipping",
@@ -609,12 +615,40 @@
       "keep": "Keep the address of this page to see your order again.",
       "continue": "Continue shopping",
       "notFound": "This order doesn't exist."
+    },
+    "return": {
+      "title": "Payment",
+      "completing": "Confirming your payment…",
+      "pending": "Your payment is being processed",
+      "pendingDescription": "Your order will be placed as soon as your payment is confirmed. You don't need to pay again.",
+      "failed": "Your payment wasn't completed",
+      "declined": "The payment was declined or canceled. You haven't been charged.",
+      "unpaid": "This cart has no payment to complete.",
+      "contact": "If you were charged, don't pay again: contact us and we'll place your order or refund your payment.",
+      "unknown": "We couldn't confirm your payment just now",
+      "unknownDescription": "Don't pay again yet: check again in a moment.",
+      "missing": "This payment couldn't be found",
+      "missingDescription": "The link is incomplete or no longer valid.",
+      "back": "Back to checkout",
+      "again": "Check again"
     }
   },
   "payment": {
     "manual": {
       "title": "Manual payment",
       "description": "A test payment: the order is placed and nothing is charged. The store collects the payment some other way."
+    },
+    "stripe": {
+      "title": "Card or other payment method",
+      "loading": "Loading the payment form…",
+      "loadError": "The payment form couldn't be loaded. Check your connection and try again, or choose another payment method.",
+      "received": "We've received your payment. Place your order to finish it: you won't be charged again.",
+      "action": "Your bank needs you to confirm this payment. Place your order to continue.",
+      "changed": "Your total changed after the payment was prepared. Please check it and place your order again.",
+      "authentication": "Your bank's verification wasn't completed. You haven't been charged. Please try again.",
+      "canceled": "This payment was canceled. Please place your order again.",
+      "declined": "The payment was declined. You haven't been charged. Please try another card or payment method.",
+      "unknown": "We couldn't check whether your payment went through. Don't pay again yet: wait a moment, then place your order again."
     }
   },
   "expressCheckout": {},

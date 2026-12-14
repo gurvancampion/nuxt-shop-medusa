@@ -591,6 +591,12 @@
       "busy": "Ihre Bestellung wird noch bearbeitet. Warten Sie einen Moment und versuchen Sie es erneut.",
       "unreachable": "Der Shop ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "requires_more": "Ihre Bank bittet Sie, die Zahlung zu bestätigen. Geben Sie Ihre Bestellung erneut auf, um fortzufahren.",
+      "pending": "Ihre Zahlung wird noch bearbeitet. Ihre Bestellung wird aufgegeben, sobald sie bestätigt ist: Sie müssen nicht erneut zahlen.",
+      "changed": "Ihr Gesamtbetrag beträgt jetzt {total}. Prüfen Sie Ihre Bestellung und geben Sie sie erneut auf.",
+      "paidTitle": "Ihre Zahlung ist durchgegangen, aber Ihre Bestellung wurde noch nicht aufgegeben",
+      "paid": "Zahlen Sie nicht erneut: Geben Sie Ihre Bestellung gleich noch einmal auf, sie verwendet diese Zahlung.",
+      "paidContact": "Zahlen Sie nicht erneut: Kontaktieren Sie uns mit Ihrer E-Mail-Adresse, dann geben wir Ihre Bestellung auf oder erstatten Ihre Zahlung.",
       "links": {
         "cart": "Warenkorb prüfen",
         "shipping": "Versand wählen",
@@ -609,12 +615,40 @@
       "keep": "Bewahren Sie die Adresse dieser Seite auf, um Ihre Bestellung wieder aufzurufen.",
       "continue": "Weiter einkaufen",
       "notFound": "Diese Bestellung existiert nicht."
+    },
+    "return": {
+      "title": "Zahlung",
+      "completing": "Ihre Zahlung wird bestätigt…",
+      "pending": "Ihre Zahlung wird bearbeitet",
+      "pendingDescription": "Ihre Bestellung wird aufgegeben, sobald Ihre Zahlung bestätigt ist. Sie müssen nicht erneut zahlen.",
+      "failed": "Ihre Zahlung wurde nicht abgeschlossen",
+      "declined": "Die Zahlung wurde abgelehnt oder abgebrochen. Ihnen wurde nichts berechnet.",
+      "unpaid": "Für diesen Warenkorb ist keine Zahlung abzuschließen.",
+      "contact": "Falls Ihnen etwas berechnet wurde, zahlen Sie nicht erneut: Kontaktieren Sie uns, dann geben wir Ihre Bestellung auf oder erstatten Ihre Zahlung.",
+      "unknown": "Wir konnten Ihre Zahlung gerade nicht bestätigen",
+      "unknownDescription": "Zahlen Sie noch nicht erneut: Prüfen Sie es gleich noch einmal.",
+      "missing": "Diese Zahlung wurde nicht gefunden",
+      "missingDescription": "Der Link ist unvollständig oder nicht mehr gültig.",
+      "back": "Zurück zur Zahlung",
+      "again": "Erneut prüfen"
     }
   },
   "payment": {
     "manual": {
       "title": "Manuelle Zahlung",
       "description": "Eine Testzahlung: Die Bestellung wird aufgegeben, es wird nichts berechnet. Der Shop zieht die Zahlung auf anderem Weg ein."
+    },
+    "stripe": {
+      "title": "Karte oder andere Zahlungsart",
+      "loading": "Zahlungsformular wird geladen…",
+      "loadError": "Das Zahlungsformular konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut, oder wählen Sie eine andere Zahlungsart.",
+      "received": "Wir haben Ihre Zahlung erhalten. Geben Sie Ihre Bestellung auf, um sie abzuschließen: Ihnen wird nichts erneut berechnet.",
+      "action": "Ihre Bank bittet Sie, diese Zahlung zu bestätigen. Geben Sie Ihre Bestellung auf, um fortzufahren.",
+      "changed": "Ihr Gesamtbetrag hat sich geändert, nachdem die Zahlung vorbereitet wurde. Prüfen Sie ihn und geben Sie Ihre Bestellung erneut auf.",
+      "authentication": "Die Prüfung durch Ihre Bank wurde nicht abgeschlossen. Ihnen wurde nichts berechnet. Bitte versuchen Sie es erneut.",
+      "canceled": "Diese Zahlung wurde storniert. Bitte geben Sie Ihre Bestellung erneut auf.",
+      "declined": "Die Zahlung wurde abgelehnt. Ihnen wurde nichts berechnet. Versuchen Sie es mit einer anderen Karte oder Zahlungsart.",
+      "unknown": "Wir konnten nicht prüfen, ob Ihre Zahlung durchgegangen ist. Zahlen Sie noch nicht erneut: Warten Sie einen Moment und geben Sie Ihre Bestellung dann erneut auf."
     }
   },
   "expressCheckout": {},

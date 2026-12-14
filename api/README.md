@@ -137,6 +137,28 @@ Password reset link for ada@example.com (demo only, valid for 15 minutes): http:
 
 The link opens the storefront's reset screen, with the token in the URL fragment so it never reaches a server log. Its origin is `STOREFRONT_URL`; the storefront adds the shopper's market prefix, like `/fr-fr`, in the request's metadata. Medusa makes a token that works once, for 15 minutes, and emits nothing for an email that has no account. A real store replaces this subscriber with one that emails the link through a notification provider, and never logs it.
 
+## Stripe
+
+Stripe is off by default: the regions offer the manual payment provider only. To take test payments, put test-mode keys in `api/.env`, which `compose.yaml` reads when it exists and git ignores:
+
+```bash
+STRIPE_API_KEY=sk_test_...         # the secret key, from the Stripe dashboard in test mode
+STRIPE_WEBHOOK_SECRET=whsec_...    # the signing secret `stripe listen` prints, see below
+```
+
+Then recreate the backend (`docker compose up -d --force-recreate medusa`). With `STRIPE_API_KEY` set, `medusa-config.ts` loads Medusa's Stripe provider as `pp_stripe_stripe`, with immediate capture (`capture: true`) and the payment methods the Stripe account enables (`automaticPaymentMethods: true`). On every start, `src/scripts/enable-stripe.ts` adds it to each region that lacks it, beside the manual provider. The storefront shows the card form once it has the publishable key too, `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in its own `.env`.
+
+Stripe tells Medusa about a payment through a webhook, at `/hooks/payment/stripe_stripe`. Medusa completes the cart of a payment that succeeded about 5 seconds after the event, so a shopper who closed the tab right after paying still gets an order. Locally, the Stripe CLI forwards the events, and prints the signing secret for `STRIPE_WEBHOOK_SECRET`:
+
+```bash
+stripe listen --forward-to localhost:9000/hooks/payment/stripe_stripe \
+  --events payment_intent.succeeded,payment_intent.amount_capturable_updated,payment_intent.payment_failed,payment_intent.canceled,payment_intent.processing,payment_intent.requires_action,payment_intent.partially_funded
+```
+
+Without webhooks, payments still work: the storefront completes the cart itself, and a shopper who closed the tab finds the payment received when they come back to checkout, without paying again. A deployed store adds a webhook endpoint for these events in the Stripe dashboard instead.
+
+Removing the keys turns the provider off on the next start; the regions keep it in their list, and the storefront no longer offers it. A cart that already has a Stripe payment session can't pay with the manual provider then: Medusa can't delete a session whose provider is gone, so that shopper needs a new cart. Removing Stripe from a region in the admin lasts only until the next start while the keys are set.
+
 ## How the seed works
 
 The seed is the set of scripts in `src/migration-scripts`. `medusa db:migrate` runs every script there that has not run yet, once, in name order, after the database migrations, and records it in the `script_migrations` table. That is why a second start seeds nothing.
@@ -160,6 +182,7 @@ pnpm install
 cp .env.example .env   # then adjust DATABASE_URL and REDIS_URL
 pnpm medusa db:migrate  # migrates and seeds
 pnpm medusa exec ./src/scripts/fill-search-indexes.ts  # fills the product search index
+pnpm medusa exec ./src/scripts/enable-stripe.ts  # adds Stripe to the regions, when STRIPE_API_KEY is set
 pnpm medusa exec ./src/scripts/write-storefront-env.ts  # writes .demo/storefront.env
 pnpm dev
 ```

@@ -7,8 +7,10 @@
 #    afterwards there is nothing to run.
 # 2. The search indexes are filled if they need it, so the storefront never
 #    gets a key to an empty index. Later starts only check.
-# 3. The publishable key is written for the storefront.
-# 4. The server starts; the healthcheck passes once it answers.
+# 3. With Stripe's keys in the environment, Stripe is added to every region
+#    that doesn't have it yet, also on a database seeded before the keys.
+# 4. The publishable key is written for the storefront.
+# 5. The server starts; the healthcheck passes once it answers.
 set -eu
 
 # A key file left by an earlier stack would be stale until this one is seeded
@@ -43,5 +45,6 @@ MESSAGE
   exit 1
 fi
 
+medusa exec ./src/scripts/enable-stripe.js
 medusa exec ./src/scripts/write-storefront-env.js
 exec medusa start

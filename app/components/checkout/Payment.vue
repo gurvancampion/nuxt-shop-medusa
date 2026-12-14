@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Cart } from '#shared/cart'
 import type { Component } from 'vue'
 
 /**
@@ -10,8 +11,10 @@ import type { Component } from 'vue'
  * tab, or the shipping: the step then starts a new one for the cart as it is now, see `currentPaymentSession`. A cart
  * with nothing to pay needs no session.
  *
- * "Place order" asks the provider's component to authorize, see `CheckoutPaymentExposed`, then completes the cart, see
- * `completeCart`. A failure keeps the shopper here, with the message and the cart as Medusa left it
+ * "Place order" reads the cart again and places the order only for the total the button showed. It asks the provider's
+ * component to authorize, see `CheckoutPaymentExposed`, then completes the cart, see `completeCart`. When Medusa says
+ * the payment needs one more step, the component finishes it and the cart is completed again. A failure keeps the
+ * shopper here, with the message and the cart as Medusa left it, and says so when the payment went through
  */
 const props = defineProps<{
   /** The order is being placed, see `placing` on the page: the page ignores the cart going away meanwhile */
@@ -142,14 +145,14 @@ const providerItems = computed(() => providers.value.map(item => ({
 })))
 
 // Placing the order
-const error = ref<{ message: string, link?: CompletionAction['link'] }>()
+const error = ref<{ message: string, link?: CompletionAction['link'], paid?: boolean }>()
 const status = ref('')
 const alert = useTemplateRef<{ $el: HTMLElement }>('alert')
 
 const setPlacing = (value: boolean) => emit('update:placing', value)
 
-const fail = async (message: string, link?: CompletionAction['link']) => {
-  error.value = { message, link }
+const fail = async (message: string, link?: CompletionAction['link'], paid?: boolean) => {
+  error.value = { message, link, paid }
   status.value = ''
   setPlacing(false)
 
@@ -157,18 +160,36 @@ const fail = async (message: string, link?: CompletionAction['link']) => {
   alert.value?.$el.focus()
 }
 
+// The total and currency the button shows, in the currency's minor unit, like `money` rounds it
+const shownTotal = (cart: Cart) => `${toMinorUnits(Number(cart.total ?? 0), currencyDigits(cart.currency_code))} ${cart.currency_code}`
+
 const place = async () => {
   if (props.placing) return
+
+  // What the button said when it was pressed: the order is placed for this total, or not at all
+  const shown = shownTotal(current.value)
+  const cartId = current.value.id
 
   setPlacing(true)
   error.value = undefined
   status.value = t('checkout.payment.placing')
 
   try {
-    // The changes on their way first, like a code being applied: the order is for the cart they leave
+    // The changes on their way first, like a code being applied, then the cart read again, for a change made elsewhere
+    // meanwhile, like a quantity in another tab: the order is for the cart they leave
     await cart.settle()
+    await cart.refresh()
 
-    const cartId = current.value.id
+    if (cart.completed.value === cartId) {
+      status.value = t('checkout.payment.placed')
+
+      return setPlacing(false)
+    }
+
+    if (cart.cart.value?.id !== cartId) return await fail(t('checkout.errors.missing'), 'home')
+    if (shownTotal(current.value) !== shown) return await fail(t('checkout.errors.changed', { total: money(current.value.total ?? 0) }))
+
+    let paid = false
 
     if (!free.value) {
       if (!provider.value) return await fail(t('checkout.payment.none'))
@@ -180,10 +201,34 @@ const place = async () => {
 
       const authorization = await providerComponent.value.authorize()
 
-      if (!authorization.ok) return await fail(authorization.message)
+      if (!authorization.ok) {
+        // The session may have changed, like an intent canceled: the step shows it as it is now
+        await cart.refresh()
+
+        return await fail(authorization.message)
+      }
+
+      paid = !!authorization.paid
     }
 
-    const outcome = await checkout.complete(cartId)
+    let outcome = await checkout.complete(cartId)
+
+    // The bank asks for one more step on the same session, like an authentication: the provider finishes it, then the
+    // cart is completed again
+    const resume = providerComponent.value?.resume
+
+    if (outcome.type === 'failure' && outcome.failure === 'requires_more' && resume) {
+      const resumed = await resume()
+
+      if (!resumed.ok) {
+        await cart.refresh()
+
+        return await fail(resumed.message, undefined, paid)
+      }
+
+      paid ||= !!resumed.paid
+      outcome = await checkout.complete(cartId)
+    }
 
     if (outcome.type === 'order') {
       status.value = t('checkout.payment.placed')
@@ -204,7 +249,14 @@ const place = async () => {
       return setPlacing(false)
     }
 
-    return await fail(t(`checkout.errors.${action.message}`), action.link)
+    if (!paid) return await fail(t(`checkout.errors.${action.message}`), action.link)
+
+    // The payment went through and the order wasn't placed: the shopper must not pay again. A failure that completing
+    // again can fix says so, and the next "Place order" completes the cart with the same payment. Any other, like an
+    // item sold out meanwhile, needs the store: it can place the order or refund the payment
+    const retry = ['payment', 'pending', 'busy', 'unreachable', 'unknown'].includes(action.message)
+
+    return await fail(t(retry ? 'checkout.errors.paid' : 'checkout.errors.paidContact'), undefined, true)
   } catch {
     return await fail(t('checkout.errors.unknown'))
   }
@@ -312,7 +364,7 @@ const followLink = (link: NonNullable<CompletionAction['link']>) => {
       color="error"
       variant="subtle"
       icon="i-lucide-circle-alert"
-      :title="$t('checkout.errors.title')"
+      :title="$t(error.paid ? 'checkout.errors.paidTitle' : 'checkout.errors.title')"
       :description="error.message"
       role="alert"
       tabindex="-1"
