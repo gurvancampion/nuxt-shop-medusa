@@ -81,16 +81,17 @@
   "search": {
     "label": "Suche",
     "placeholder": "Suche...",
-    "description": "Produkte und Kollektionen finden",
-    "queries": "Suche nach",
+    "description": "Produkte, Kollektionen, Artikel und Seiten finden",
     "products": "Produkte",
     "collections": "Kollektionen",
     "articles": "Artikel",
+    "pages": "Seiten",
     "error": "Suchergebnisse konnten nicht geladen werden.",
     "all": "Alle Ergebnisse für „{term}“",
     "results": "Ergebnisse für „{term}“",
     "submit": "Suchen",
     "count": "Keine Ergebnisse für „{term}“ | 1 Ergebnis für „{term}“ | {count} Ergebnisse für „{term}“",
+    "suggestions": "1 Vorschlag für „{term}“ | {count} Vorschläge für „{term}“",
     "prompt": "Geben Sie einen Suchbegriff ein, um Produkte zu finden."
   },
   "account": {

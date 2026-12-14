@@ -81,16 +81,17 @@
   "search": {
     "label": "Search",
     "placeholder": "Search...",
-    "description": "Find products and collections",
-    "queries": "Search for",
+    "description": "Find products, collections, articles and pages",
     "products": "Products",
     "collections": "Collections",
     "articles": "Articles",
+    "pages": "Pages",
     "error": "Search results could not be loaded.",
     "all": "All results for “{term}”",
     "results": "Results for “{term}”",
     "submit": "Search",
     "count": "No results for “{term}” | 1 result for “{term}” | {count} results for “{term}”",
+    "suggestions": "1 suggestion for “{term}” | {count} suggestions for “{term}”",
     "prompt": "Enter a search term to find products."
   },
   "account": {

@@ -130,7 +130,10 @@ export default defineNuxtConfig({
     '/*/account/**': { headers: { 'cache-control': 'no-store' } },
     // The cart page renders the visitor's cart
     '/cart': { headers: { 'cache-control': 'no-store' } },
-    '/*/cart': { headers: { 'cache-control': 'no-store' } }
+    '/*/cart': { headers: { 'cache-control': 'no-store' } },
+    // The search page renders the visitor's cart and session too, and its results stay fresh
+    '/search': { headers: { 'cache-control': 'no-store' } },
+    '/*/search': { headers: { 'cache-control': 'no-store' } }
   },
 
   experimental: {

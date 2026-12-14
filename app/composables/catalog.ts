@@ -84,26 +84,45 @@ export interface FeaturedProducts {
   products: ProductCard[]
 }
 
+/** The payload key of a market's featured products, see `useFeaturedProducts()` */
+const featuredProductsKey = (market: Market) => `featured-products-${market.code}`
+
 /**
- * The products of the home page's row, which the error page shows too: four of the featured collection, whose handle
- * is `store.collection.featured` in the app config, or the four newest products when the store has no such collection
+ * The products of the home page's row from the payload, else loaded once and kept there, where
+ * `useFeaturedProducts()` finds them: four of the featured collection, whose handle is `store.collection.featured` in
+ * the app config, or the four newest products when the store has no such collection. For loaders that also run
+ * outside a component, like the search palette's suggestions. The app config is read before the first `await`
+ */
+export const fetchFeaturedProducts = (market: Market, nuxtApp = useNuxtApp()): Promise<FeaturedProducts> => {
+  const key = featuredProductsKey(market)
+  const cached = keepCachedData(key, nuxtApp) as FeaturedProducts | undefined
+  const { store } = useAppConfig()
+
+  if (cached) return Promise.resolve(cached)
+  if (!hasBackend(nuxtApp)) return Promise.resolve({ featured: false, products: [] })
+
+  return loadOnce(key, async () => {
+    const catalog = await fetchCatalog(market, nuxtApp)
+    const collection = catalog.collections.find(collection => collection.handle === store.collection.featured)
+    const featured = {
+      featured: !!collection,
+      products: await withTimeout(signal => loadProductCards(nuxtApp.$catalog, market, { ...collection && catalogEntryFilter(collection), limit: 4 }, { signal }), CATALOG_TIMEOUT)
+    }
+
+    nuxtApp.payload.data[key] = featured
+
+    return featured
+  }, nuxtApp)
+}
+
+/**
+ * The products of the home page's row, which the error page and the search palette show too, see
+ * `fetchFeaturedProducts`
  */
 export const useFeaturedProducts = (options: { lazy?: boolean } = {}) => {
   const market = useMarket()
-  const { store } = useAppConfig()
 
-  return useAsyncData(() => `featured-products-${market.value.code}`, async (nuxtApp): Promise<FeaturedProducts> => {
-    if (!hasBackend(nuxtApp)) return { featured: false, products: [] }
-
-    const client = nuxtApp.$catalog
-    const catalog = await fetchCatalog(market.value, nuxtApp)
-    const collection = catalog.collections.find(collection => collection.handle === store.collection.featured)
-
-    return {
-      featured: !!collection,
-      products: await withTimeout(signal => loadProductCards(client, market.value, { ...collection && catalogEntryFilter(collection), limit: 4 }, { signal }), CATALOG_TIMEOUT)
-    }
-  }, {
+  return useAsyncData(() => featuredProductsKey(market.value), nuxtApp => fetchFeaturedProducts(market.value, nuxtApp), {
     lazy: options.lazy,
     getCachedData: keepCachedData
   })

@@ -1,6 +1,6 @@
 import type { CollectionQueryGroup } from '@nuxt/content'
 import type { H3Event } from 'h3'
-import type { ContentImage } from '#shared/content'
+import type { ContentImage, ContentSearchEntry } from '#shared/content'
 
 import { queryCollection } from '@nuxt/content/server'
 import { defaultMarket, markets } from '#markets'
@@ -243,4 +243,34 @@ export const findPage = async (event: H3Event, language: string, collection: 'pa
     description: item.description || undefined,
     body: item.body
   }
+}
+
+/** The most articles `listSearchContent` gives, the newest. Pages and policies are all there */
+export const SEARCH_CONTENT_ARTICLES = 100
+
+/**
+ * What search matches in a market's language, with the fallback of the other lists: the newest articles of every
+ * blog, then the pages and the policies, by handle. Without their markdown, so a store with many articles still sends
+ * a small list. Match a term against it with `matchSearch` from `#shared/search`
+ */
+export const listSearchContent = async (event: H3Event, language: string): Promise<ContentSearchEntry[]> => {
+  const [articles, pages, policies] = await Promise.all([
+    listArticles(event, language, { limit: SEARCH_CONTENT_ARTICLES }),
+    listPages(event, language, 'pages'),
+    listPages(event, language, 'policies')
+  ])
+
+  return [
+    ...articles.map(article => ({
+      kind: 'article' as const,
+      path: `/blogs/${article.blog}/${article.handle}`,
+      language: article.language,
+      title: article.title,
+      description: article.description,
+      tags: article.tags,
+      image: article.image
+    })),
+    ...pages.map(page => ({ kind: 'page' as const, path: `/pages/${page.handle}`, language: page.language, title: page.title, description: page.description })),
+    ...policies.map(policy => ({ kind: 'policy' as const, path: `/policies/${policy.handle}`, language: policy.language, title: policy.title, description: policy.description }))
+  ]
 }

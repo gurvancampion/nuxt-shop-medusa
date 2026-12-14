@@ -4,6 +4,7 @@ import type { FilterFacetLimits, FilterGroupKey, ListingFacets, ListingFilters }
 import type { CatalogClient } from './medusa'
 import type { ProductCard } from './product'
 
+import { normalizeSearchTerm } from '../search'
 import { emptyListingFilters, filterGroupFacet, listingFacets, listingFilterConditions, listingFilterFields, MAX_FILTER_GROUPS, readListingFacets } from './filters'
 
 // The listing loader: which products a collection, category, all-products or search page shows, in which order, and
@@ -57,7 +58,7 @@ export interface ListingParams {
    * `ListingPageNotFoundError`
    */
   page: number
-  /** The search term, trimmed. Missing when empty */
+  /** The search term, see `normalizeSearchTerm`. Missing when empty or only spaces */
   term?: string
 }
 
@@ -84,12 +85,12 @@ export const parseListingParams = (search: URLSearchParams | string, sorts: read
   const params = typeof search === 'string' ? new URLSearchParams(search) : search
   const sort = params.get(LISTING_PARAMS.sort) as ListingSort | null
   const page = params.get(LISTING_PARAMS.page)
-  const term = params.get(LISTING_PARAMS.term)?.trim()
+  const term = normalizeSearchTerm(params.get(LISTING_PARAMS.term))
 
   return {
     sort: sort && sorts.includes(sort) ? sort : sorts[0]!,
     page: readPage(page),
-    term: term || undefined
+    term
   }
 }
 
@@ -140,7 +141,11 @@ export interface ListingRequest {
    * of every filter value and the price bounds, see `Listing.facets`. Without them, only the products and the total
    */
   facets?: FilterFacetLimits
-  /** Free text, matched against every searchable field of the index */
+  /**
+   * Free text, matched against every searchable field of the index: the titles and descriptions in the store's own
+   * language and in each store locale, so a French word finds a French title in every market. Every word must match,
+   * the last one as the start of a word, see `searchTermOptions`. Pass it through `normalizeSearchTerm` first
+   */
   term?: string
   sort: ListingSort
   /**
@@ -219,6 +224,14 @@ export const assertListingPage = (page: number, pageCount = MAX_LISTING_PAGE) =>
   if (!Number.isInteger(page) || page < 1 || page > Math.min(pageCount, MAX_LISTING_PAGE)) throw new ListingPageNotFoundError(page)
 }
 
+/**
+ * The search options a term is matched with: every word, the last one as the start of a word (`match_strategy:
+ * "last"`), so `hoo` finds the Everyday Hoodie while the shopper types, and a search sent with Enter finds the same.
+ * The fields searched and the languages aren't named: the index searches every searchable field, and the PostgreSQL
+ * provider refuses query-time locales. Every query of a batch takes them, so the counts match the hits
+ */
+export const searchTermOptions = (term: string | undefined) => term ? { match_strategy: 'last' as const } : {}
+
 const andFilters = (conditions: SearchFilters[]): SearchFilters => {
   const present = conditions.filter(condition => Object.keys(condition).length)
 
@@ -250,6 +263,7 @@ export const listingSearchQueries = (market: Pick<Market, 'currencyCode' | 'stor
   const applied = request.filters ? listingFilterConditions(request.filters, fields).slice(0, MAX_FILTER_GROUPS) : []
   const order = listingOrder(request.sort, market.currencyCode)
   const term = request.term ? { q: request.term } : {}
+  const matching = searchTermOptions(request.term)
 
   const filtersWithout = (group?: FilterGroupKey) => ({
     ...andFilters([scope, ...applied.filter(entry => entry.group !== group).map(entry => entry.condition)]),
@@ -261,6 +275,7 @@ export const listingSearchQueries = (market: Pick<Market, 'currencyCode' | 'stor
     filters: filtersWithout(),
     pagination: { skip: (request.page - 1) * take, take, ...order && { order } },
     search_options: {
+      ...matching,
       count: 'exact' as const,
       ...request.facets && { facets: listingFacets(fields, request.facets) }
     }
@@ -274,7 +289,7 @@ export const listingSearchQueries = (market: Pick<Market, 'currencyCode' | 'stor
           entity: 'product',
           filters: filtersWithout(group),
           pagination: { take: 0 },
-          search_options: { count: 'none' as const, facets: [filterGroupFacet(group, fields, limits)] }
+          search_options: { ...matching, count: 'none' as const, facets: [filterGroupFacet(group, fields, limits)] }
         }
       }))
     : []

@@ -1,168 +1,269 @@
-<script setup lang="ts">
+<script lang="ts">
+import type { NuxtApp } from '#app'
 import type { CommandPaletteGroup, CommandPaletteItem } from '@nuxt/ui'
-import type { createPredictiveSearchServerHandlers, PredictiveSearchDataFromHandlers } from '@shopify/hydrogen'
-import type { MoneyV2 } from '#shopify/storefront'
-import type { PREDICTIVE_SEARCH_COLLECTION_FRAGMENT } from '#shared/search'
+import type { ComputedRef } from 'vue'
+import type { ContentSearchEntry } from '#shared/content'
+import type { Market } from '#shared/types/market'
 
-import { formatMoney, getPredictiveSearchItemUrl, getSearchResultUrl } from '@shopify/hydrogen'
-import { usePredictiveSearch, usePredictiveSearchActions } from '@shopify/hydrogen/vue'
+import { matchSearch, normalizeSearchTerm } from '#shared/search'
 
-interface SearchItem extends CommandPaletteItem {
-  price?: string
+/** The payload key of the content the palette matches in a language, see `server/api/content/search.get.ts` */
+const contentKey = (language: string) => `search-content-${language}`
+
+/** The articles, pages and policies of a language, from the payload, else fetched once and kept there */
+const fetchSearchContent = (language: string, nuxtApp: NuxtApp = useNuxtApp()) => {
+  const key = contentKey(language)
+  const cached = keepCachedData(key, nuxtApp) as ContentSearchEntry[] | undefined
+
+  if (cached) return Promise.resolve(cached)
+
+  return loadOnce(key, async () => {
+    const content = await $fetch('/api/content/search', { query: { language } })
+
+    nuxtApp.payload.data[key] = content
+
+    return content
+  }, nuxtApp)
 }
 
-/** The predictive search results with the fields that `PREDICTIVE_SEARCH_COLLECTION_FRAGMENT` adds */
-type SearchData = PredictiveSearchDataFromHandlers<ReturnType<typeof createPredictiveSearchServerHandlers<{ fragments: { collection: typeof PREDICTIVE_SEARCH_COLLECTION_FRAGMENT } }>>>
+/**
+ * Loads what the palette shows before the shopper types: the featured products, the catalog's collections and
+ * categories, and the content it matches, the latest articles first. Called when the search is about to open, in the
+ * app's context, see `SearchModal`. A part that fails here loads again when the palette opens
+ */
+export const prefetch = (market: Market) => {
+  const nuxtApp = useNuxtApp()
 
-const props = defineProps<{
-  suggestions?: FetchSearchSuggestionsQuery | null
-  /** The suggestions are still on their way, so the prompt waits for them */
-  loadingSuggestions?: boolean
-}>()
+  return Promise.allSettled([
+    fetchCatalog(market, nuxtApp),
+    fetchFeaturedProducts(market, nuxtApp),
+    fetchSearchContent(market.language, nuxtApp)
+  ])
+}
+</script>
+
+<script setup lang="ts">
+interface SearchItem extends CommandPaletteItem {
+  /** A product's price */
+  price?: ProductPrice
+  priceRange?: boolean
+  /** The language of an article or a page shown in the default language, see `useContentLang` */
+  lang?: string
+}
 
 const emit = defineEmits<{
   close: []
 }>()
 
-const routeTemplates = useRuntimeConfig().public._shopify?.routeTemplates ?? {}
+/** How long the palette waits after the last key before it asks the search route, in milliseconds */
+const SEARCH_DELAY = 200
+/** Products, collections, articles and pages shown for a term, each */
+const LIMIT = 5
+
 const localePath = useLocalePath()
-const { locale } = useI18n()
+const market = useMarket()
+const nuxtApp = useNuxtApp()
+const { t } = useI18n()
+const { language } = useLocalization()
+const { store } = useAppConfig()
+const contentLang = useContentLang()
 
-const result = usePredictiveSearch<SearchData, SearchData>(state => state.result)
-const loading = usePredictiveSearch(state => state.status === 'loading')
-const error = usePredictiveSearch(state => state.error)
-
-const { search } = usePredictiveSearchActions()
-
-const searchTerm = ref('')
-const term = computed(() => searchTerm.value.trim())
-
-type Image = { url: string, altText?: string | null } | null | undefined
-type Price = Pick<MoneyV2, 'amount' | 'currencyCode'>
-
-// Every row leads with a 40px tile, so icons go through the avatar too. Shopify only fits an image in the requested
-// size, so without the crop a landscape image came back 45px tall and looked blurry once stretched to fill the square
-const toAvatar = (image: Image, icon?: string) => ({ src: image?.url, alt: image?.altText ?? '', icon, size: 'xl' as const, modifiers: { crop: 'center' } })
-const toPrice = (price?: Price) => price ? formatMoney(price, { locale: locale.value }).toString() : undefined
-
-// The square tile only shows the middle of a landscape collection image, so the portrait image of the home hero goes first
-const collectionImage = ({ image, portraitImage }: { image?: Image, portraitImage?: { reference?: { image?: Image } | object | null } | null }): Image => {
-  const reference = portraitImage?.reference
-
-  return (reference && 'image' in reference ? reference.image : undefined) ?? image
-}
-
-const suggestionGroups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
-  const { products, collections, articles } = props.suggestions ?? {}
-
-  return [
-    {
-      id: 'products',
-      label: $t('search.products'),
-      items: products?.nodes.map(product => ({
-        label: product.title,
-        to: localePath(`/products/${product.handle}`),
-        avatar: toAvatar(product.selectedOrFirstAvailableVariant?.image),
-        price: toPrice(product.selectedOrFirstAvailableVariant?.price),
-        onSelect: () => emit('close')
-      }))
-    },
-    {
-      id: 'collections',
-      label: $t('search.collections'),
-      items: collections?.nodes.map(collection => ({
-        label: collection.title,
-        to: localePath(`/collections/${collection.handle}`),
-        avatar: toAvatar(collectionImage(collection)),
-        onSelect: () => emit('close')
-      }))
-    },
-    {
-      id: 'articles',
-      label: $t('search.articles'),
-      items: articles?.nodes.map(article => ({
-        label: article.title,
-        to: localePath(`/blogs/${article.blog.handle}/${article.handle}`),
-        avatar: toAvatar(undefined, 'i-lucide-file-text'),
-        onSelect: () => emit('close')
-      }))
-    }
-  ]
+// The suggestions, from the payload when the page or the button's hover already loaded them
+const { data: catalog, status: catalogStatus } = useCatalog({ lazy: true })
+const { data: featured, status: featuredStatus } = useFeaturedProducts({ lazy: true })
+const { data: content, status: contentStatus } = useAsyncData(() => contentKey(language.value), app => fetchSearchContent(language.value, app), {
+  lazy: true,
+  getCachedData: keepCachedData
 })
 
-const groups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
-  if (!term.value) return suggestionGroups.value
+const loadingSuggestions = computed(() => [catalogStatus, featuredStatus, contentStatus].some(status => status.value === 'pending'))
 
-  const { queries, products, collections, articles } = result.value.items
-  const link = { routes: routeTemplates, term: result.value.term, pathPrefix: localePath('/') }
+// The main menu tells departments from types. `useMenu` reads it from the state without waiting: its items are made in
+// setup, only handed over once the promise settles
+const menuItems = shallowRef<ComputedRef<MenuItem[]>>()
+const mainMenu = computed(() => menuItems.value?.value ?? [])
+
+useMenu('main-menu').then(({ data }) => {
+  menuItems.value = data
+})
+
+// The collections and categories a shopper can open: the departments of the main menu, then the collections and the
+// types, as the mega menu offers them, without the hidden ones. Nested categories have no link of their own
+const entries = computed(() => {
+  const { departments, types } = catalogSections(catalog.value, mainMenu.value, store.collection.hidden)
+  const collections = (catalog.value?.collections ?? []).filter(collection => !store.collection.hidden.includes(collection.handle))
+
+  return [...new Map([...departments, ...sortByMenu([...collections, ...types], mainMenu.value)].map(entry => [entry.id, entry])).values()]
+})
+
+const searchTerm = ref('')
+const term = computed(() => normalizeSearchTerm(searchTerm.value))
+
+// The products of the term, from the search route, see `loadListing`. A request waits for a pause in the typing, and a
+// new term aborts the one before, so an earlier answer never replaces a later one
+const found = shallowRef<{ term: string, products: ProductCard[], count: number }>()
+const searching = ref(false)
+const failed = ref(false)
+
+let timer: ReturnType<typeof setTimeout> | undefined
+let controller: AbortController | undefined
+
+const searchProducts = async (value: string) => {
+  const current = controller = new AbortController()
+
+  try {
+    const listing = await withTimeout(signal => loadListing(nuxtApp.$catalog, market.value, {
+      term: value,
+      sort: 'relevance',
+      page: 1,
+      perPage: LIMIT
+    }, { signal }), CATALOG_TIMEOUT, current.signal)
+
+    if (controller !== current) return
+
+    found.value = { term: value, products: listing.products, count: listing.count }
+    failed.value = false
+  } catch {
+    if (controller !== current) return
+
+    found.value = { term: value, products: [], count: 0 }
+    failed.value = true
+  } finally {
+    if (controller === current) searching.value = false
+  }
+}
+
+watch(term, (value) => {
+  clearTimeout(timer)
+  controller?.abort()
+  controller = undefined
+
+  if (!value || !hasBackend(nuxtApp)) {
+    found.value = undefined
+    searching.value = false
+    failed.value = false
+
+    return
+  }
+
+  searching.value = true
+  timer = setTimeout(() => searchProducts(value), SEARCH_DELAY)
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  controller?.abort()
+})
+
+// Every row leads with a 40px tile, so icons go through the avatar too
+const toAvatar = (src: string | undefined, icon: string, alt = '') => ({ src, alt, icon, size: 'xl' as const })
+
+// The square tile only shows the middle of a landscape banner, so the portrait one goes first
+const toEntryItem = (entry: CatalogEntry): SearchItem => ({
+  label: entry.title,
+  to: localePath(`/collections/${entry.handle}`),
+  avatar: toAvatar(entry.portraitImage ?? entry.image, 'i-lucide-layout-grid'),
+  onSelect: () => emit('close')
+})
+
+const toProductItem = (product: ProductCard): SearchItem => ({
+  label: product.title,
+  to: localePath(`/products/${product.handle}`),
+  avatar: toAvatar(product.image, 'i-lucide-image'),
+  price: product.price,
+  priceRange: product.priceRange,
+  onSelect: () => emit('close')
+})
+
+const toContentItem = (entry: ContentSearchEntry, image: boolean): SearchItem => ({
+  label: entry.title,
+  to: localePath(entry.path),
+  avatar: toAvatar(image ? entry.image?.src : undefined, entry.kind === 'article' ? 'i-lucide-file-text' : 'i-lucide-file'),
+  lang: contentLang(entry),
+  onSelect: () => emit('close')
+})
+
+const articles = computed(() => content.value?.filter(entry => entry.kind === 'article') ?? [])
+const pages = computed(() => content.value?.filter(entry => entry.kind !== 'article') ?? [])
+
+// Before the shopper types, like the template: a few products, collections and the latest articles
+const suggestionGroups = computed<CommandPaletteGroup<SearchItem>[]>(() => [
+  {
+    id: 'products',
+    label: t('search.products'),
+    items: featured.value?.products.map(toProductItem)
+  },
+  {
+    id: 'collections',
+    label: t('search.collections'),
+    items: entries.value.slice(0, LIMIT).map(toEntryItem)
+  },
+  {
+    id: 'articles',
+    label: t('search.articles'),
+    items: articles.value.slice(0, 3).map(entry => toContentItem(entry, false))
+  }
+])
+
+// Matched here rather than by the palette's fuzzy search, which would also match letters scattered through a word.
+// Collections match their translated title and their handle, so an English word finds them in every market
+const resultGroups = computed<CommandPaletteGroup<SearchItem>[]>(() => {
+  const value = term.value
+
+  if (!value) return []
 
   return [
     // First so Enter opens the full results, like submitting a search form
     {
       id: 'all',
-      ignoreFilter: true,
       items: [{
-        label: $t('search.all', { term: term.value }),
+        label: t('search.all', { term: value }),
+        to: localePath({ path: '/search', query: { [LISTING_PARAMS.term]: value } }),
         avatar: toAvatar(undefined, 'i-lucide-search'),
-        to: getSearchResultUrl({ baseUrl: localePath('/search'), term: term.value }),
         onSelect: () => emit('close')
       }]
     },
     {
-      id: 'queries',
-      label: $t('search.queries'),
-      ignoreFilter: true,
-      items: queries.map(query => ({
-        label: query.text,
-        to: getPredictiveSearchItemUrl(query, { routes: routeTemplates, pathPrefix: localePath('/') }),
-        avatar: toAvatar(undefined, 'i-lucide-search'),
-        onSelect: () => emit('close')
-      }))
-    },
-    {
       id: 'products',
-      label: $t('search.products'),
-      ignoreFilter: true,
-      items: products.map(product => ({
-        label: product.title,
-        to: getPredictiveSearchItemUrl(product, link),
-        avatar: toAvatar(product.selectedOrFirstAvailableVariant?.image),
-        price: toPrice(product.selectedOrFirstAvailableVariant?.price),
-        onSelect: () => emit('close')
-      }))
+      label: t('search.products'),
+      items: found.value?.products.map(toProductItem)
     },
     {
       id: 'collections',
-      label: $t('search.collections'),
-      ignoreFilter: true,
-      items: collections.map(collection => ({
-        label: collection.title,
-        to: getPredictiveSearchItemUrl(collection, link),
-        avatar: toAvatar(collectionImage(collection)),
-        onSelect: () => emit('close')
-      }))
+      label: t('search.collections'),
+      items: matchSearch(entries.value, value, entry => [entry.title, entry.handle]).slice(0, LIMIT).map(toEntryItem)
     },
     {
       id: 'articles',
-      label: $t('search.articles'),
-      ignoreFilter: true,
-      items: articles.map(article => ({
-        label: article.title,
-        to: getPredictiveSearchItemUrl(article, link),
-        avatar: toAvatar(article.image, 'i-lucide-file-text'),
-        onSelect: () => emit('close')
-      }))
+      label: t('search.articles'),
+      items: matchSearch(articles.value, value, entry => [entry.title, entry.description, entry.tags]).slice(0, LIMIT).map(entry => toContentItem(entry, true))
+    },
+    {
+      id: 'pages',
+      label: t('search.pages'),
+      items: matchSearch(pages.value, value, entry => [entry.title, entry.description]).slice(0, LIMIT).map(entry => toContentItem(entry, false))
     }
   ]
 })
 
-watch(searchTerm, search)
+// The palette doesn't filter, every group is already the term's
+const groups = computed(() => (term.value ? resultGroups.value : suggestionGroups.value).map(group => ({ ...group, ignoreFilter: true })))
+
+// What a screen reader hears once the results of a term are in, the count of rows below "All results"
+const suggestionCount = computed(() => resultGroups.value.slice(1).reduce((count, group) => count + (group.items?.length ?? 0), 0))
+const announcement = computed(() => {
+  if (!term.value || searching.value) return ''
+
+  return suggestionCount.value
+    ? t('search.suggestions', { term: term.value, count: suggestionCount.value }, suggestionCount.value)
+    : t('search.count', { term: term.value, count: 0 }, 0)
+})
 </script>
 
 <template>
   <UCommandPalette
     v-model:search-term="searchTerm"
-    :loading="loading || (!term && props.loadingSuggestions)"
+    :loading="searching || (!term && loadingSuggestions)"
     :placeholder="$t('search.placeholder')"
     :groups="groups"
     :close="{ color: 'neutral', variant: 'soft', square: true, class: 'size-9 justify-center' }"
@@ -193,26 +294,30 @@ watch(searchTerm, search)
     }"
     @update:open="emit('close')"
   >
-    <template #item-trailing="{ item }">
+    <template #item-label="{ item, ui }">
       <span
+        :lang="item.lang"
+        :class="ui.itemLabelBase({ class: 'font-medium text-highlighted' })"
+      >{{ item.label }}</span>
+    </template>
+
+    <template #item-trailing="{ item }">
+      <ProductPrice
         v-if="item.price"
-        class="text-sm text-muted"
-      >
-        {{ item.price }}
-      </span>
+        :price="item.price"
+        :from="item.priceRange"
+        class="justify-end text-sm text-muted"
+      />
     </template>
 
     <template #empty>
-      <p
-        v-if="term || !props.loadingSuggestions"
-        role="status"
-      >
+      <p v-if="term || !loadingSuggestions">
         {{ term ? $t('search.count', { term, count: 0 }, 0) : $t('search.prompt') }}
       </p>
     </template>
 
     <template
-      v-if="error"
+      v-if="failed"
       #footer
     >
       <UAlert
@@ -220,9 +325,16 @@ watch(searchTerm, search)
         variant="subtle"
         icon="i-lucide-circle-alert"
         :title="$t('search.error')"
-        :description="error"
         class="rounded-none"
       />
     </template>
   </UCommandPalette>
+
+  <!-- The palette's list changes as the shopper types, which a screen reader doesn't follow by itself -->
+  <p
+    role="status"
+    class="sr-only"
+  >
+    {{ announcement }}
+  </p>
 </template>

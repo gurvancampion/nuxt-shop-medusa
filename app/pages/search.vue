@@ -1,123 +1,40 @@
 <script setup lang="ts">
-import type { ProductFilter } from '#shopify/storefront'
-
-import { getSortByValue, parseCollectionParams } from '@shopify/hydrogen'
-
-const { shopify: { collection: { perPage } } } = useAppConfig()
-const { params: localization } = useLocalization()
-const localePath = useLocalePath()
-const storefront = useStorefront()
-const search = useRouteSearch()
+// The search results: the products the search route finds for `q`, most relevant first or by price, with the filters
+// and load more of the listings, see `useListing`. Without a term, the page only asks for one and sends no search.
+// The page renders the visitor's cart and session, so it is never cached, see `routeRules`
 const { t } = useI18n()
+const localePath = useLocalePath()
 
-const key = localizedKey('search')
+const sortOptions = useSortOptions(SEARCH_SORTS)
 
-const { data, error, status } = await useAsyncData(key, async () => {
-  const dataSearch = search.value
-  const params = new URLSearchParams(dataSearch)
-  const term = params.get('q')?.trim() ?? ''
+// The types of the type filter, like on all products. Without the catalog the page still finds products, with no type
+// filter, and isn't cached, see `CollectionTabs`
+const { data: menu } = await useMenu('main-menu')
+const { data: catalog } = await useCatalog()
 
-  if (!term) return { dataSearch, term }
+const sections = useCatalogSections(catalog, menu)
 
-  const { filters, sortKey, reverse } = parseCollectionParams(params)
-  const before = params.get('before')
-
-  const { data } = await storefront.request(`#graphql
-    query FetchSearchResults(
-      $term: String!,
-      $first: Int,
-      $last: Int,
-      $after: String,
-      $before: String,
-      $sortKey: SearchSortKeys,
-      $reverse: Boolean,
-      $filters: [ProductFilter!],
-      $language: LanguageCode,
-      $country: CountryCode
-    )
-    @inContext(language: $language, country: $country) {
-      localization {
-        country {
-          currency {
-            isoCode
-          }
-        }
-      }
-      search(
-        query: $term,
-        types: [PRODUCT],
-        first: $first,
-        last: $last,
-        after: $after,
-        before: $before,
-        sortKey: $sortKey,
-        reverse: $reverse,
-        productFilters: $filters
-      ) {
-        totalCount
-        productFilters {
-          ...FilterFields
-        }
-        pageInfo {
-          hasNextPage
-          hasPreviousPage
-          startCursor
-          endCursor
-        }
-        nodes {
-          __typename
-          ... on Product {
-            ...ProductFields
-          }
-        }
-      }
-    }
-  `, {
-    variables: {
-      term,
-      ...(before ? { last: perPage, before } : { first: perPage, after: params.get('after') ?? undefined }),
-      sortKey: sortKey === 'PRICE' ? 'PRICE' : 'RELEVANCE',
-      reverse: sortKey === 'PRICE' && reverse,
-      filters: filters as ProductFilter[],
-      ...localization.value
-    },
-    cache: 'short'
-  })
-
-  return {
-    dataSearch,
-    term,
-    currencyCode: data?.localization.country.currency.isoCode,
-    results: data?.search
-  }
-}, {
-  watch: [search]
+const { dataSearch, term, products, range, loadingPage, count, filters, pending } = await useListing({
+  key: 'search',
+  scope: undefined,
+  sorts: SEARCH_SORTS,
+  search: true,
+  types: () => sections.value.types
 })
 
-if (error.value) throw toQueryError(error.value)
+// The form submits like a link with JavaScript: a new term starts a new search, without the filters, sort and page of
+// the previous one, as the plain form does without JavaScript
+const submit = async (event: SubmitEvent) => {
+  const form = event.target as HTMLFormElement
+  const value = new FormData(form).get(LISTING_PARAMS.term)
+  const q = typeof value === 'string' ? value.trim() : ''
 
-// Filter, sort and pagination refetch on the client after setup, so their errors need to reach the error page too
-watch(error, (value) => {
-  if (value) showError(toQueryError(value))
-})
+  event.preventDefault()
 
-const term = computed(() => data.value?.term ?? '')
-const results = computed(() => data.value?.results)
-const { nodes: products, pageInfo, loading: loadingPage } = useLoadMore({
-  scope: key,
-  search: () => data.value?.dataSearch,
-  nodes: () => results.value?.nodes.filter(node => node.__typename === 'Product') ?? [],
-  pageInfo: () => results.value?.pageInfo
-})
+  await navigateTo({ path: localePath('/search'), query: q ? { [LISTING_PARAMS.term]: q } : {} })
+}
 
-const defaultSort = getSortByValue('RELEVANCE', false)
-
-const sortOptions = computed(() => [
-  { label: t('sort.relevance'), value: defaultSort },
-  { label: t('sort.priceAscending'), value: getSortByValue('PRICE', false) },
-  { label: t('sort.priceDescending'), value: getSortByValue('PRICE', true) }
-])
-
+// The term only ever reaches the page as text: Vue escapes it in the HTML, Unhead in the title
 usePageSeo({
   title: () => term.value ? t('search.results', { term: term.value }) : t('search.label'),
   description: () => t('search.description')
@@ -132,10 +49,11 @@ usePageSeo({
         :action="localePath('/search')"
         role="search"
         class="mx-auto mt-7 flex max-w-160 gap-2"
+        @submit="submit"
       >
         <UInput
           :key="term"
-          name="q"
+          :name="LISTING_PARAMS.term"
           type="search"
           :default-value="term"
           :placeholder="$t('search.placeholder')"
@@ -162,33 +80,26 @@ usePageSeo({
         role="status"
         class="mt-4 text-[15px] text-muted"
       >
-        {{ results ? $t('search.count', { term, count: results.totalCount }, results.totalCount) : $t('search.prompt') }}
+        {{ term && count !== undefined ? $t('search.count', { term, count }, count) : $t('search.prompt') }}
       </p>
     </UPageHeader>
 
     <CollectionBrowser
-      v-if="data && results"
-      :handle="`search:${term}`"
-      :data-search="data.dataSearch"
-      :filters="results.productFilters"
-      :currency-code="data.currencyCode"
+      v-if="term"
+      :data-search="dataSearch"
       :sort-options="sortOptions"
-      :default-sort="defaultSort"
       :term="term"
-      :count="results.totalCount"
+      :count="count"
+      :filters="filters"
       :products="products"
     >
       <CollectionProducts
         :products="products"
-        :page-info="pageInfo"
-        :pending="status === 'pending'"
+        :range="range"
+        :data-search="dataSearch"
+        :pending="pending"
         :loading-page="loadingPage"
       />
     </CollectionBrowser>
-
-    <ShopifySearchView
-      v-if="term && results"
-      :data="{ searchTerm: term, searchResults: { totalCount: results.totalCount } }"
-    />
   </UContainer>
 </template>

@@ -1,81 +1,23 @@
 <script setup lang="ts">
-import type { PredictiveSearchType } from '#shopify/storefront'
-
-import { PredictiveSearchProvider } from '@shopify/hydrogen/vue'
-
+// The header's search button and the search palette it opens. Without JavaScript the button is a link to the search
+// page. The palette's code loads once the page is idle, and its data once the search is about to open, so a page
+// carries nothing for a search most visitors never open, see `SearchPalette`
 const open = ref(false)
-
-// Outside the template, so every render passes the same array. The provider replaces its store, and drops the results,
-// whenever it gets a new one, which emptied the list as soon as the palette started to close
-const types: PredictiveSearchType[] = ['QUERY', 'PRODUCT', 'COLLECTION', 'ARTICLE']
 const localePath = useLocalePath()
 const route = useRoute()
+const market = useMarket()
+const nuxtApp = useNuxtApp()
 
-const { params: localization } = useLocalization()
-
-// Fetched once the search is about to open, so every page doesn't carry suggestions most visitors never see
-const { data: suggestions, status, execute } = useStorefrontData(localizedKey('search-suggestions'), `#graphql
-  query FetchSearchSuggestions($language: LanguageCode, $country: CountryCode)
-  @inContext(language: $language, country: $country) {
-    products(first: 4, sortKey: BEST_SELLING) {
-      nodes {
-        handle
-        title
-        selectedOrFirstAvailableVariant {
-          image {
-            ...ImageFields
-          }
-          price {
-            ...PriceFields
-          }
-        }
-      }
-    }
-    collections(first: 5) {
-      nodes {
-        handle
-        title
-        image {
-          ...ImageFields
-        }
-        # Like the predictive search results, see shared/search.ts
-        portraitImage: metafield(namespace: "custom", key: "portrait_image") {
-          reference {
-            ... on MediaImage {
-              image {
-                ...ImageFields
-              }
-            }
-          }
-        }
-      }
-    }
-    articles(first: 3, sortKey: PUBLISHED_AT, reverse: true) {
-      nodes {
-        handle
-        title
-        blog {
-          handle
-        }
-        image {
-          ...ImageFields
-        }
-      }
-    }
-  }
-`, {
-  variables: localization,
-  cache: 'long',
-  immediate: false
-})
-
-// Again after a failure, the next time the search opens
+// The palette's suggestions: the featured products, the catalog's collections and the content the palette matches.
+// Each loads once, from the payload when the page already has it, and again after a failure the next time
 const loadSuggestions = () => {
-  if (status.value === 'idle' || status.value === 'error') execute()
+  import('./Palette.global.vue')
+    .then(({ prefetch }) => nuxtApp.runWithContext(() => prefetch(market.value)))
+    .catch(() => {})
 }
 
-// The palette and its fuzzy matching weigh more than the rest of the header, so they load once the page is idle.
-// iOS only raises the keyboard when the input gets focus within the tap, so they can't wait for the first search.
+// The palette and its matching weigh more than the rest of the header, so they load once the page is idle. iOS only
+// raises the keyboard when the input gets focus within the tap, so they can't wait for the first search
 onNuxtReady(() => prefetchComponents('SearchPalette'))
 
 watch(open, value => value && loadSuggestions())
@@ -85,6 +27,16 @@ const openSearch = (event: MouseEvent) => {
 
   open.value = true
 }
+
+// Ctrl+K, or ⌘K on a Mac, opens the search from anywhere and closes it again, also while typing in a field
+defineShortcuts({
+  meta_k: {
+    usingInput: true,
+    handler: () => {
+      open.value = !open.value
+    }
+  }
+})
 
 watch(() => route.fullPath, () => open.value = false)
 </script>
@@ -113,18 +65,11 @@ watch(() => route.fullPath, () => open.value = false)
     }"
   >
     <template #content>
-      <PredictiveSearchProvider
-        :types="types"
-        :search-action="localePath('/search')"
-      >
-        <!-- By name, so it renders the global component prefetched on idle. <LazySearchPalette> would get its own async wrapper -->
-        <component
-          :is="'SearchPalette'"
-          :suggestions="suggestions"
-          :loading-suggestions="status === 'idle' || status === 'pending'"
-          @close="open = false"
-        />
-      </PredictiveSearchProvider>
+      <!-- By name, so it renders the global component prefetched on idle. <LazySearchPalette> would get its own async wrapper -->
+      <component
+        :is="'SearchPalette'"
+        @close="open = false"
+      />
     </template>
   </UModal>
 </template>
