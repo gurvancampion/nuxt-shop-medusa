@@ -523,6 +523,8 @@
     "noscript": "La commande nécessite JavaScript. Activez-le dans votre navigateur pour passer votre commande.",
     "loading": "Chargement de votre panier…",
     "unavailable": "La commande n'est pas disponible : la boutique n'est pas reliée à son backend.",
+    "opening": "Votre commande a été passée. Ouverture…",
+    "unopened": "Ce panier est déjà devenu une commande, qui n'a pas pu être ouverte pour le moment.",
     "retry": "Réessayer",
     "stepNumber": "Étape {number} :",
     "stepDone": "(terminée)",

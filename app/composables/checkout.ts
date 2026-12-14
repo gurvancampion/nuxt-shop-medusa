@@ -6,6 +6,9 @@ const LAST_ORDER_KEY = 'checkout:last-order'
 /** How long `finish` waits for the confirmation to show before forgetting the cart anyway, in milliseconds */
 const FORGET_AFTER = 5000
 
+/** The order `finish` is opening, so a second caller, like the page finding the cart completed meanwhile, waits for it */
+let finishing: { orderId: string, done: Promise<void> } | undefined
+
 /**
  * Checkout's operations on the visitor's cart, see `app/utils/checkout.ts`. Each change runs in the cart's queue with
  * `useCart().change()`, so the cart it answers with is the one the summary, the header and the other steps show.
@@ -82,7 +85,19 @@ export const useCheckout = () => {
    * cookie are empty, and the confirmation replaces the checkout page in the history, so going back doesn't return to
    * a checkout whose cart is gone. The tab remembers the order, for a checkout page opened again from the history
    */
-  const finish = async (orderId: string, cartId: string) => {
+  const finish = (orderId: string, cartId: string): Promise<void> => {
+    if (finishing?.orderId === orderId) return finishing.done
+
+    const done = showOrder(orderId, cartId).finally(() => {
+      if (finishing?.done === done) finishing = undefined
+    })
+
+    finishing = { orderId, done }
+
+    return done
+  }
+
+  const showOrder = async (orderId: string, cartId: string) => {
     try {
       sessionStorage.setItem(LAST_ORDER_KEY, orderId)
     } catch {
@@ -92,7 +107,7 @@ export const useCheckout = () => {
     const forget = () => {
       waiting.value = []
 
-      if (cart.cart.value?.id === cartId || readBrowserCookie(CART_COOKIE) === cartId) cart.forget()
+      if (cart.cart.value?.id === cartId || cart.completed.value === cartId || readBrowserCookie(CART_COOKIE) === cartId) cart.forget()
     }
 
     // The cart is forgotten once the confirmation shows: checkout stays as it was meanwhile, rather than showing an
@@ -114,6 +129,18 @@ export const useCheckout = () => {
     }
   }
 
+  /**
+   * Opens the order a completed cart became, like one `useCart().completed` names: completing a completed cart again
+   * gives its order, Medusa never places a second one. Resolves with the failure when the order can't be had
+   */
+  const openOrder = async (cartId: string): Promise<CompletionOutcome | undefined> => {
+    const outcome = await complete(cartId)
+
+    if (outcome.type !== 'order') return outcome
+
+    await finish(outcome.orderId, cartId)
+  }
+
   /** The last order placed in this tab, read in the browser only */
   const placed = (): string | undefined => {
     try {
@@ -125,7 +152,7 @@ export const useCheckout = () => {
     }
   }
 
-  return { saveInformation, shippingRates, setShippingMethod, keepShippingCodes, enabledPaymentProviders, startSession, complete, finish, placed }
+  return { saveInformation, shippingRates, setShippingMethod, keepShippingCodes, enabledPaymentProviders, startSession, complete, finish, openOrder, placed }
 }
 
 /** Whether a value has the shape of a Medusa order id, like `order_01JZ…`. It goes into a route's path */

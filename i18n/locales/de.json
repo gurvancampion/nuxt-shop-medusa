@@ -523,6 +523,8 @@
     "noscript": "Die Kasse benötigt JavaScript. Aktiviere es in deinem Browser, um deine Bestellung aufzugeben.",
     "loading": "Dein Warenkorb wird geladen…",
     "unavailable": "Die Kasse ist nicht verfügbar: Der Shop ist nicht mit seinem Backend verbunden.",
+    "opening": "Ihre Bestellung wurde aufgegeben. Sie wird geöffnet…",
+    "unopened": "Aus diesem Warenkorb wurde bereits eine Bestellung, die gerade nicht geöffnet werden konnte.",
     "retry": "Erneut versuchen",
     "stepNumber": "Schritt {number}:",
     "stepDone": "(erledigt)",

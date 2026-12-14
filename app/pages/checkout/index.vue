@@ -63,20 +63,46 @@ onMounted(() => {
   }, { immediate: true })
 })
 
-// The cart went away while the shopper was here, like after the order was placed in another tab: when it's that cart
-// that was completed, completing it again gives its order, and the confirmation opens. Medusa answers a completed cart
-// with the order it became, it never places a second one. A cart deleted, or replaced by another, just shows
+// The visitor's cart became an order that this page didn't open: placed in another tab, or placed here while Medusa's
+// answer got lost on the way, like a dropped connection. Whatever the step, and also while the order is being placed,
+// its confirmation opens: completing a completed cart again gives its order, Medusa never places a second one. The
+// cart store says when it finds the cart completed, see `useCart().completed`, the server render too. A cart that went
+// away otherwise, like forgotten by the tab that placed the order, is read once to know. A cart deleted, or replaced by
+// another, just shows
+const opening = ref(cart.completed.value)
+// A completed cart whose order couldn't be had, with a way to try again
+const unopened = ref<string>()
+// The carts whose order is being opened: `opening` starts with the server's, which isn't opened yet
+const started = new Set<string>()
+
+const openOrder = async (cartId: string) => {
+  if (opening.value === cartId && started.has(cartId)) return
+
+  started.add(cartId)
+  opening.value = cartId
+  unopened.value = undefined
+
+  const failure = await checkout.openOrder(cartId).catch(() => true)
+
+  if (!failure) return
+
+  opening.value = undefined
+  unopened.value = cartId
+}
+
+onMounted(() => {
+  watch(() => cart.completed.value, (id) => {
+    if (id) openOrder(id)
+  }, { immediate: true })
+})
+
 watch(() => current.value?.id, async (id, previous) => {
-  if (!previous || id === previous || placing.value) return
+  if (!previous || id === previous || cart.completed.value === previous) return
 
   try {
     const { cart: gone } = await medusa.client.fetch<{ cart: HttpTypes.StoreCart }>(`/store/carts/${previous}`, { query: { fields: 'id,completed_at' } })
 
-    if (!gone.completed_at) return
-
-    const outcome = await checkout.complete(previous)
-
-    if (outcome.type === 'order') await checkout.finish(outcome.orderId, previous)
+    if (gone.completed_at) await openOrder(previous)
   } catch {
     // The empty cart shows
   }
@@ -139,6 +165,18 @@ const noscript = computed(() => {
     />
 
     <div
+      v-else-if="opening"
+      class="mx-auto flex max-w-xl items-center justify-center gap-3 py-12 text-[15px] text-toned"
+      role="status"
+    >
+      <UIcon
+        name="i-lucide-loader-circle"
+        class="size-5 shrink-0 animate-spin"
+      />
+      {{ $t('checkout.opening') }}
+    </div>
+
+    <div
       v-else-if="!cart.ready.value"
       class="mx-auto flex max-w-xl flex-col gap-4"
       role="status"
@@ -157,6 +195,17 @@ const noscript = computed(() => {
       role="alert"
       class="mx-auto max-w-xl"
       :actions="[{ label: $t('checkout.retry'), color: 'neutral', variant: 'outline', onClick: () => cart.refresh() }]"
+    />
+
+    <UAlert
+      v-else-if="unopened && !hasLines"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-receipt"
+      :title="$t('checkout.unopened')"
+      role="alert"
+      class="mx-auto max-w-xl"
+      :actions="[{ label: $t('checkout.retry'), color: 'neutral', variant: 'outline', onClick: () => openOrder(unopened!) }]"
     />
 
     <UEmpty

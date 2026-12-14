@@ -523,6 +523,8 @@
     "noscript": "Para finalizar la compra se necesita JavaScript. Actívalo en tu navegador para hacer tu pedido.",
     "loading": "Cargando tu cesta…",
     "unavailable": "No se puede finalizar la compra: la tienda no está conectada a su backend.",
+    "opening": "Tu pedido se ha realizado. Abriéndolo…",
+    "unopened": "Este carrito ya se ha convertido en un pedido, que no se ha podido abrir ahora mismo.",
     "retry": "Reintentar",
     "stepNumber": "Paso {number}:",
     "stepDone": "(completado)",

@@ -183,8 +183,16 @@ const place = async () => {
 
     const action = completionAction(outcome.failure)
 
-    // Medusa left the cart as it was: what it holds now shows, like the stock or a session it deleted
+    // Medusa left the cart as it was: what it holds now shows, like the stock or a session it deleted. Or the order was
+    // placed and its answer got lost on the way, after the tries: the page then finds the cart completed and opens the
+    // order, see `useCart().completed`
     await cart.refresh()
+
+    if (cart.completed.value === cartId) {
+      status.value = t('checkout.payment.placed')
+
+      return setPlacing(false)
+    }
 
     return await fail(t(`checkout.errors.${action.message}`), action.link)
   } catch {

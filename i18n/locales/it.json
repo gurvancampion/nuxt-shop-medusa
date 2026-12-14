@@ -523,6 +523,8 @@
     "noscript": "Il pagamento richiede JavaScript. Attivalo nel browser per effettuare l'ordine.",
     "loading": "Caricamento del carrello…",
     "unavailable": "Il pagamento non è disponibile: il negozio non è collegato al suo backend.",
+    "opening": "Il tuo ordine è stato effettuato. Apertura in corso…",
+    "unopened": "Questo carrello è già diventato un ordine, che al momento non è stato possibile aprire.",
     "retry": "Riprova",
     "stepNumber": "Passaggio {number}:",
     "stepDone": "(completato)",

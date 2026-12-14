@@ -37,6 +37,11 @@ export interface CartState {
   cart: Cart | null
   /** Whether `cart` was read with `CHECKOUT_CART_FIELDS`, see `useCart().enter` */
   checkout?: boolean
+  /**
+   * The id of the visitor's cart when it was found completed, and forgotten for that, like after an order placed in
+   * another tab, or one placed while its answer got lost. Checkout opens the order it became, see `useCart().completed`
+   */
+  completed?: string
 }
 
 export const useCartState = () => useState<CartState>('cart', () => ({ ready: false, cart: null }))
@@ -257,7 +262,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
   /** Keeps the cart Medusa answered with, and the cookie for another 30 days */
   const commit = (cart: Cart) => {
-    if (cart.completed_at) return forget()
+    if (cart.completed_at) return forget(cart.id)
 
     state.value = { ready: true, cart, checkout: onCheckout.value }
     writeCookie(cart.id)
@@ -265,12 +270,19 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
   /**
    * Drops the cart: removes the cookie, so the next add creates a new cart in the page's market. For a cart that no
-   * longer exists or is already completed, and for checkout once the order is placed
+   * longer exists or is already completed, and for checkout once the order is placed. `completed` is the id of a cart
+   * dropped for being completed, see `CartState`
    */
-  const forget = () => {
-    state.value = { ready: true, cart: null }
+  const forget = (completed?: string) => {
+    state.value = completed ? { ready: true, cart: null, completed } : { ready: true, cart: null }
     writeCookie(null)
   }
+
+  /** The carts `fetchCart` found completed */
+  const completedCarts = new Set<string>()
+
+  /** Drops a cart `fetchCart` found gone: completed, it's said, see `CartState` */
+  const forgetGone = (cartId: string) => forget(completedCarts.has(cartId) ? cartId : undefined)
 
   /** The cart with that id, or `null` when it no longer exists or is already completed */
   const fetchCart = async (cartId: string, seconds = CART_TIMEOUT): Promise<Cart | null> => {
@@ -279,6 +291,8 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
         query: { fields: fields() },
         signal
       }), seconds)
+
+      if (cart.completed_at) completedCarts.add(cart.id)
 
       return cart.completed_at ? null : cart
     } catch (error) {
@@ -363,8 +377,9 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       return null
     }
 
+    // A completed cart already forgotten stays said
     if (!cartId) {
-      forget()
+      forget(state.value.cart ? undefined : state.value.completed)
 
       return null
     }
@@ -384,7 +399,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     if (notice.value?.kind === 'load') setNotice()
 
     if (!cart) {
-      forget()
+      forgetGone(cartId)
 
       return null
     }
@@ -455,7 +470,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
         // A 404 can also be a variant that no longer exists: the cart decides
         if ((failure !== 'missing' && failure !== 'completed') || await fetchCart(cart.id)) throw error
 
-        forget()
+        forgetGone(cart.id)
       }
     }
 
@@ -559,7 +574,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       if (failure === 'missing' || failure === 'completed') {
         const cart = await fetchCart(cartId!).catch(() => undefined)
 
-        if (cart === null) forget()
+        if (cart === null) forgetGone(cartId!)
         else if (cart && !cart.items?.some(item => item.id === lineId)) commit(cart)
         else result = await fail(error, variantId)
       } else {
@@ -679,7 +694,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       const unexplained = failure === 'error' && (typeof status !== 'number' || status >= 500)
 
       if ((failure === 'missing' || failure === 'completed' || unexplained) && await fetchCart(cart.id).catch(() => cart) === null) {
-        forget()
+        forgetGone(cart.id)
 
         throw new CartError('missing', { cause: error })
       }
@@ -858,6 +873,8 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     cart: computed(() => state.value.cart),
     /** Whether the cart has been read, see `CartState` */
     ready: computed(() => state.value.ready),
+    /** The id of the visitor's cart when it was found completed, see `CartState` */
+    completed: computed(() => state.value.cart ? undefined : state.value.completed),
     /** The lines, newest first, with the changes still on their way */
     lines,
     /** How many items the lines hold, the count the header shows */

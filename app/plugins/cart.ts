@@ -59,9 +59,10 @@ export default defineNuxtPlugin({
         })
 
         if (!found || found.completed_at) {
-          // A cart that no longer exists or is already completed: the next add creates another one
+          // A cart that no longer exists or is already completed: the next add creates another one. Checkout opens the
+          // order a completed cart became, see `CartState`
           cookie.value = null
-          state.value = { ready: true, cart: null }
+          state.value = found ? { ready: true, cart: null, completed: found.id } : { ready: true, cart: null }
         } else if (!cart.misplaced(found)) {
           state.value = { ready: true, cart: found, checkout: !!nuxtApp.$router.currentRoute.value.meta.checkout }
         }

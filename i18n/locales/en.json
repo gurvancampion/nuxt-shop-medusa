@@ -523,6 +523,8 @@
     "noscript": "Checkout needs JavaScript. Turn it on in your browser to place your order.",
     "loading": "Loading your cart…",
     "unavailable": "Checkout isn't available: the store isn't connected to its backend.",
+    "opening": "Your order has been placed. Opening it…",
+    "unopened": "This cart has already become an order, which couldn't be opened just now.",
     "retry": "Try again",
     "stepNumber": "Step {number}:",
     "stepDone": "(done)",
