@@ -4,12 +4,18 @@ const props = withDefaults(defineProps<{
   product: ProductCard
   loading?: 'eager' | 'lazy'
   fetchpriority?: 'high' | 'low'
+  /**
+   * Shows the add to cart or choose options button over the image, only when the product can be bought: a sold out or
+   * unavailable card has its badge instead
+   */
+  quickAdd?: boolean
   /** Title and price on one row instead of stacked and centered */
   inline?: boolean
   /** The width of the image in the grid the card is in */
   sizes?: string
 }>(), {
   loading: 'lazy',
+  quickAdd: true,
   sizes: PRODUCT_CARD_IMAGE_SIZES
 })
 
@@ -87,6 +93,24 @@ const open = (event: MouseEvent) => {
         :label="badge.label"
         class="absolute top-3 left-3"
       />
+
+      <!-- Over the bottom of the image. From lg it shows when the pointer is on the card or the keyboard is in it, on
+        a touch screen it's always there, since there's no hover to reveal it -->
+      <div
+        v-if="props.quickAdd && props.product.availability === 'available'"
+        class="absolute inset-x-3 bottom-3 transition duration-250 lg:pointer-fine:translate-y-2 lg:pointer-fine:opacity-0 lg:pointer-fine:group-focus-within:translate-y-0 lg:pointer-fine:group-focus-within:opacity-100 lg:pointer-fine:group-hover:translate-y-0 lg:pointer-fine:group-hover:opacity-100"
+      >
+        <!-- Its only variant goes straight to the cart, otherwise the options open in a modal -->
+        <CartAdd
+          v-if="props.product.variantId"
+          :product="props.product"
+        />
+
+        <CartChoose
+          v-else
+          :product="props.product"
+        />
+      </div>
     </div>
 
     <NuxtLink
