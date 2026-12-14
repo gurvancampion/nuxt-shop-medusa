@@ -10,8 +10,13 @@ const props = defineProps<{
 const { store: { shopName } } = useAppConfig()
 const { t, localeProperties } = useI18n()
 const localePath = useLocalePath()
+const route = useRoute()
 
 const { dir } = useLocale()
+
+// A checkout URL's error page has checkout's layout and no agent tool, also for a URL no page matches, whose route has
+// no `meta`, see `isCheckoutPath`
+const onCheckout = computed(() => !!route.meta.checkout || isCheckoutPath(route.path))
 
 const status = computed(() => props.error.status ?? 500)
 
@@ -42,7 +47,7 @@ useHead({
 
 <template>
   <UApp>
-    <NuxtLayout>
+    <NuxtLayout :name="onCheckout ? 'checkout' : undefined">
       <UError
         as="section"
         :error="{ status, statusText: title, message }"
@@ -82,5 +87,8 @@ useHead({
         </div>
       </UContainer>
     </NuxtLayout>
+
+    <!-- A checkout page's error page offers no agent tool either, see `app/layouts/checkout.vue` -->
+    <AppNavigateTool v-if="!onCheckout" />
   </UApp>
 </template>

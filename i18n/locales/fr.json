@@ -44,6 +44,8 @@
     "tax": "Taxes",
     "credit": "Avoir",
     "taxes": "Les taxes et les frais de livraison sont calculés lors du paiement.",
+    "later": "Calculé à l'étape suivante",
+    "taxIncluded": "Dont {amount} de taxes",
     "view": "Voir le panier",
     "discount": {
       "label": "Code de réduction",
@@ -60,6 +62,8 @@
         "already": "{code} est déjà appliqué à votre panier.",
         "invalid": "{code} n'est pas un code de réduction valide.",
         "inapplicable": "{code} ne peut pas être utilisé avec votre panier. Il a peut-être expiré, ou votre panier ne remplit pas ses conditions.",
+        "waiting": "{code} s'appliquera une fois le mode de livraison choisi, si votre commande remplit ses conditions.",
+        "unapplied": "{code} n'a pas été appliqué : votre commande ne remplit pas ses conditions. | {code} n'ont pas été appliqués : votre commande ne remplit pas leurs conditions.",
         "dropped": "{code} ne s'applique plus à votre panier et a été retiré. | {code} ne s'appliquent plus à votre panier et ont été retirés.",
         "error": "Vos codes de réduction n'ont pas pu être mis à jour. Veuillez réessayer."
       },
@@ -86,7 +90,9 @@
     "notices": {
       "load": "Votre panier n'a pas pu être chargé. Veuillez réessayer.",
       "move": "Votre panier n'a pas pu être transféré vers ce pays. Ses prix restent dans la devise précédente.",
-      "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier."
+      "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier.",
+      "address": "Votre panier est maintenant livré dans ce pays : saisissez de nouveau votre adresse de livraison et choisissez un mode de livraison.",
+      "shipping": "Votre panier est maintenant livré dans ce pays : choisissez de nouveau un mode de livraison."
     },
     "announce": {
       "quantity": "{item} : quantité {quantity}",
@@ -168,12 +174,6 @@
         "title": "Commande {name}",
         "items": "Articles",
         "summary": "Récapitulatif",
-        "subtotal": "Sous-total",
-        "discount": "Réductions",
-        "shipping": "Livraison",
-        "tax": "Taxes",
-        "credit": "Remboursements et avoirs",
-        "total": "Total",
         "quantity": "Quantité : {count}",
         "shippingAddress": "Adresse de livraison",
         "billingAddress": "Adresse de facturation",
@@ -514,8 +514,109 @@
       "noscript": "Choisir un nouveau mot de passe nécessite JavaScript. Activez-le et ouvrez de nouveau le lien."
     }
   },
-  "checkout": {},
-  "payment": {},
+  "checkout": {
+    "title": "Commande",
+    "backToCart": "Retour au panier",
+    "policies": "Conditions de la boutique",
+    "policy": {
+      "shipping-policy": "Politique de livraison",
+      "refund-policy": "Politique de remboursement",
+      "privacy-policy": "Politique de confidentialité",
+      "terms-of-service": "Conditions d'utilisation"
+    },
+    "noscript": "La commande nécessite JavaScript. Activez-le dans votre navigateur pour passer votre commande.",
+    "loading": "Chargement de votre panier…",
+    "unavailable": "La commande n'est pas disponible : la boutique n'est pas reliée à son backend.",
+    "opening": "Votre commande a été passée. Ouverture…",
+    "unopened": "Ce panier est déjà devenu une commande, qui n'a pas pu être ouverte pour le moment.",
+    "retry": "Réessayer",
+    "stepNumber": "Étape {number} :",
+    "stepDone": "(terminée)",
+    "change": "Modifier",
+    "changeLabel": "Modifier : {step}",
+    "steps": {
+      "information": "Coordonnées et adresse",
+      "shipping": "Livraison",
+      "payment": "Paiement"
+    },
+    "empty": {
+      "title": "Votre panier est vide",
+      "description": "Ajoutez des articles à votre panier pour passer commande.",
+      "placed": "Votre commande a été passée et votre panier est maintenant vide.",
+      "order": "Voir votre commande"
+    },
+    "information": {
+      "email": "E-mail",
+      "shippingAddress": "Adresse de livraison",
+      "billingAddress": "Adresse de facturation",
+      "sameBilling": "Identique à l'adresse de livraison",
+      "continue": "Continuer vers la livraison",
+      "error": "Vos coordonnées n'ont pas pu être enregistrées. Veuillez réessayer."
+    },
+    "shipping": {
+      "loading": "Chargement des options de livraison…",
+      "error": "Les options de livraison n'ont pas pu être chargées.",
+      "none": "Aucune option de livraison pour cette adresse. Vérifiez l'adresse ou contactez-nous.",
+      "legend": "Option de livraison",
+      "setError": "Cette option de livraison n'a pas pu être choisie. Veuillez réessayer.",
+      "unpriced": "Prix indisponible",
+      "free": "Gratuit",
+      "unavailable": "Indisponible pour les articles de votre panier",
+      "calculated": "Prix calculé pour votre adresse",
+      "continue": "Continuer vers le paiement"
+    },
+    "payment": {
+      "loading": "Chargement des moyens de paiement…",
+      "error": "Les moyens de paiement n'ont pas pu être chargés.",
+      "none": "Aucun moyen de paiement n'est disponible pour votre pays. Veuillez nous contacter.",
+      "legend": "Moyen de paiement",
+      "sessionError": "Le paiement n'a pas pu être préparé.",
+      "notReady": "Le moyen de paiement n'est pas encore prêt. Patientez un instant et réessayez.",
+      "free": "Votre commande est gratuite : aucun paiement n'est nécessaire.",
+      "place": "Passer la commande · {total}",
+      "placing": "Commande en cours…",
+      "placed": "Commande passée. Ouverture de la confirmation…",
+      "test": "Paiement test"
+    },
+    "errors": {
+      "title": "Votre commande n'a pas été passée",
+      "payment": "Le paiement n'a pas été autorisé. Vous n'avez pas été débité. Réessayez ou choisissez un autre moyen de paiement.",
+      "declined": "Le paiement a été refusé. Vous n'avez pas été débité. Essayez un autre moyen de paiement.",
+      "session": "Le paiement a dû être préparé à nouveau. Vérifiez le total et passez à nouveau votre commande.",
+      "stock": "Certains articles ne sont plus en stock dans cette quantité. Veuillez modifier votre panier.",
+      "shipping": "Veuillez choisir une option de livraison pour votre panier.",
+      "address": "Veuillez vérifier votre adresse de livraison.",
+      "empty": "Votre panier est vide.",
+      "missing": "Votre panier est introuvable. Il a peut-être déjà servi à une commande.",
+      "busy": "Votre commande est encore en cours de traitement. Patientez un instant et réessayez.",
+      "unreachable": "La boutique est injoignable. Vérifiez votre connexion et réessayez.",
+      "unknown": "Une erreur est survenue. Veuillez réessayer.",
+      "links": {
+        "cart": "Revoir votre panier",
+        "shipping": "Choisir la livraison",
+        "information": "Modifier l'adresse",
+        "home": "Retour à la boutique"
+      }
+    },
+    "summary": {
+      "title": "Récapitulatif de la commande",
+      "quantity": "Quantité : {count}"
+    },
+    "confirmation": {
+      "title": "Merci pour votre commande",
+      "description": "Nous avons bien reçu votre commande.",
+      "email": "Nous vous contacterons à ce sujet à l'adresse {email}.",
+      "keep": "Conservez l'adresse de cette page pour revoir votre commande.",
+      "continue": "Continuer mes achats",
+      "notFound": "Cette commande n'existe pas."
+    }
+  },
+  "payment": {
+    "manual": {
+      "title": "Paiement manuel",
+      "description": "Un paiement test : la commande est passée et rien n'est débité. La boutique encaisse le paiement autrement."
+    }
+  },
   "expressCheckout": {},
   "consent": {
     "title": "Cookies",

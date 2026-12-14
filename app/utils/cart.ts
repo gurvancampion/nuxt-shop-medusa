@@ -8,6 +8,7 @@ import {
   CART_COOKIE,
   CART_FIELDS,
   CART_NOTE_KEY,
+  CHECKOUT_CART_FIELDS,
   cartCookieOptions,
   cartFailure,
   cartLine,
@@ -32,8 +33,15 @@ export interface CartState {
    * or a cart the server couldn't read, is read in the browser once the page has hydrated, see `app/plugins/cart.ts`
    */
   ready: boolean
-  /** Read with `CART_FIELDS`. `null` when the visitor has no cart */
+  /** Read with `CART_FIELDS`, or `CHECKOUT_CART_FIELDS` on a checkout page. `null` when the visitor has no cart */
   cart: Cart | null
+  /** Whether `cart` was read with `CHECKOUT_CART_FIELDS`, see `useCart().enter` */
+  checkout?: boolean
+  /**
+   * The id of the visitor's cart when it was found completed, and forgotten for that, like after an order placed in
+   * another tab, or one placed while its answer got lost. Checkout opens the order it became, see `useCart().completed`
+   */
+  completed?: string
 }
 
 export const useCartState = () => useState<CartState>('cart', () => ({ ready: false, cart: null }))
@@ -70,7 +78,8 @@ export interface CartNotice {
   /**
    * - `load`: the cart couldn't be read, like with the backend down
    * - `move`: the cart couldn't follow the visitor to another market
-   * - `removed`: lines without a price in the new market were removed when the cart moved to it
+   * - `removed`: lines without a price in the new market were removed when the cart moved to it, or on checkout, the
+   *   move removed the shipping address or the shipping method the shopper had set, see `moveRaw`
    */
   kind: 'load' | 'move' | 'removed'
   message: string
@@ -89,12 +98,17 @@ export interface CartAlert {
  * - `invalid`: no promotion has it
  * - `inapplicable`: Medusa accepted it but it takes nothing off the cart, so it isn't on the cart, see
  *   `promotionOutcome`
+ * - `waiting`: on checkout, a code Medusa accepted but that takes nothing off while the cart has no shipping method,
+ *   like a free shipping code typed before choosing one. Checkout applies it again once there is one, see
+ *   `useCheckout().keepShippingCodes`
+ * - `unapplied`: on checkout, codes `waiting` said would apply once a shipping option was chosen, that still take
+ *   nothing off once it is. `code` lists them
  * - `dropped`: codes the cart had, that Medusa left out after a change since they no longer take anything off, like
  *   a minimum no longer met or a currency the new market doesn't use. `code` lists them
  * - `error`: the request failed, like with the backend down
  */
 export interface CartCodeMessage {
-  kind: 'applied' | 'already' | 'invalid' | 'inapplicable' | 'dropped' | 'error'
+  kind: 'applied' | 'already' | 'invalid' | 'inapplicable' | 'waiting' | 'unapplied' | 'dropped' | 'error'
   code: string
   /** How many codes `code` lists */
   count: number
@@ -163,6 +177,18 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   const t = nuxtApp.$i18n.t
 
   const market = (): Market => resolveMarket(nuxtApp.$i18n.locale.value, store.locales)
+
+  /**
+   * Whether the page shown, or the one being opened, is a checkout page. The route is resolved before the plugins run,
+   * so the server render of a checkout page starts with it, and a navigation sets it before the page loads, see `enter`
+   */
+  const onCheckout = ref(!!nuxtApp.$router.currentRoute.value.meta.checkout)
+
+  /**
+   * The fields every cart request asks for: `CART_FIELDS`, and on a checkout page `CHECKOUT_CART_FIELDS`, with the
+   * email, the addresses and the payment collection, which no other page reads
+   */
+  const fields = () => onCheckout.value ? CHECKOUT_CART_FIELDS : CART_FIELDS
 
   /** The changes on their way, in the order the shopper made them, see `CartChange` */
   const changes = shallowRef<CartChange[]>([])
@@ -242,28 +268,37 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
   /** Keeps the cart Medusa answered with, and the cookie for another 30 days */
   const commit = (cart: Cart) => {
-    if (cart.completed_at) return forget()
+    if (cart.completed_at) return forget(cart.id)
 
-    state.value = { ready: true, cart }
+    state.value = { ready: true, cart, checkout: onCheckout.value }
     writeCookie(cart.id)
   }
 
   /**
    * Drops the cart: removes the cookie, so the next add creates a new cart in the page's market. For a cart that no
-   * longer exists or is already completed, and for checkout once the order is placed
+   * longer exists or is already completed, and for checkout once the order is placed. `completed` is the id of a cart
+   * dropped for being completed, see `CartState`
    */
-  const forget = () => {
-    state.value = { ready: true, cart: null }
+  const forget = (completed?: string) => {
+    state.value = completed ? { ready: true, cart: null, completed } : { ready: true, cart: null }
     writeCookie(null)
   }
+
+  /** The carts `fetchCart` found completed */
+  const completedCarts = new Set<string>()
+
+  /** Drops a cart `fetchCart` found gone: completed, it's said, see `CartState` */
+  const forgetGone = (cartId: string) => forget(completedCarts.has(cartId) ? cartId : undefined)
 
   /** The cart with that id, or `null` when it no longer exists or is already completed */
   const fetchCart = async (cartId: string, seconds = CART_TIMEOUT): Promise<Cart | null> => {
     try {
       const { cart } = await withTimeout(signal => medusa.client.fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cartId}`, {
-        query: { fields: CART_FIELDS },
+        query: { fields: fields() },
         signal
       }), seconds)
+
+      if (cart.completed_at) completedCarts.add(cart.id)
 
       return cart.completed_at ? null : cart
     } catch (error) {
@@ -283,12 +318,13 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
    * to the region's only country or removes it, and drops shipping methods the region doesn't offer.
    *
    * A line without a price in the new region would make Medusa refuse the whole move, so those lines are removed first
-   * and named in a notice. Medusa also keeps a line's price before a sale (`compare_at_unit_price`) in the old
+   * and named in a notice, like an address or a shipping method the move removed on checkout. Medusa also keeps a line's price before a sale (`compare_at_unit_price`) in the old
    * currency, and only sets it again when the line changes, so the lines that have one are saved again with their own
    * quantity
    */
   const moveRaw = async (current: Cart, target: Market): Promise<Cart> => {
     let cart = current
+    const removed: string[] = []
     const items = cart.items ?? []
     const variantIds = [...new Set(items.flatMap(item => item.variant_id ?? []))]
 
@@ -307,24 +343,31 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       const unpriced = items.filter(item => !item.variant_id || !priced.has(item.variant_id))
 
       for (const item of unpriced) {
-        cart = (await medusa.store.cart.deleteLineItem(cart.id, item.id, { fields: CART_FIELDS })).parent!
+        cart = (await medusa.store.cart.deleteLineItem(cart.id, item.id, { fields: fields() })).parent!
       }
 
       if (unpriced.length) {
-        setNotice('removed', t('cart.notices.removed', { items: unpriced.map(item => item.product_title ?? item.title).join(', ') }, unpriced.length))
+        removed.push(t('cart.notices.removed', { items: unpriced.map(item => item.product_title ?? item.title).join(', ') }, unpriced.length))
       }
     }
 
     cart = (await medusa.store.cart.update(cart.id, {
       region_id: target.regionId,
       ...(target.storeLocale ? { locale: target.storeLocale } : {})
-    }, { fields: CART_FIELDS })).cart
+    }, { fields: fields() })).cart
+
+    // On checkout the shopper may have set them already, and gets back to the first step that needs them again
+    const addressGone = !!current.shipping_address?.address_1 && !cart.shipping_address?.address_1
+    const shippingGone = !!current.shipping_methods?.length && !cart.shipping_methods?.length
+
+    if (onCheckout.value && (addressGone || shippingGone)) removed.push(t(addressGone ? 'cart.notices.address' : 'cart.notices.shipping'))
+    if (removed.length) setNotice('removed', removed.join(' '))
 
     for (const item of cart.items ?? []) {
       if (item.compare_at_unit_price == null) continue
 
       try {
-        cart = (await medusa.store.cart.updateLineItem(cart.id, item.id, { quantity: item.quantity }, { fields: CART_FIELDS })).cart
+        cart = (await medusa.store.cart.updateLineItem(cart.id, item.id, { quantity: item.quantity }, { fields: fields() })).cart
       } catch {
         // The price before the sale stays as it was, the line and the move are fine
       }
@@ -348,8 +391,9 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       return null
     }
 
+    // A completed cart already forgotten stays said
     if (!cartId) {
-      forget()
+      forget(state.value.cart ? undefined : state.value.completed)
 
       return null
     }
@@ -369,7 +413,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     if (notice.value?.kind === 'load') setNotice()
 
     if (!cart) {
-      forget()
+      forgetGone(cartId)
 
       return null
     }
@@ -433,14 +477,14 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
     if (cart) {
       try {
-        return (await medusa.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, { fields: CART_FIELDS })).cart
+        return (await medusa.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, { fields: fields() })).cart
       } catch (error) {
         const failure = cartFailure(error)
 
         // A 404 can also be a variant that no longer exists: the cart decides
         if ((failure !== 'missing' && failure !== 'completed') || await fetchCart(cart.id)) throw error
 
-        forget()
+        forgetGone(cart.id)
       }
     }
 
@@ -449,7 +493,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       region_id: target.regionId,
       ...(target.storeLocale ? { locale: target.storeLocale } : {}),
       items: [{ variant_id: variantId, quantity }]
-    }, { fields: CART_FIELDS })
+    }, { fields: fields() })
 
     return created
   }
@@ -527,8 +571,8 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       // Nothing to send when the line is gone since, like removed in another tab, or already at that quantity
       if (cartId && line && line.quantity !== quantity) {
         const cart = quantity === 0
-          ? (await medusa.store.cart.deleteLineItem(cartId, lineId, { fields: CART_FIELDS })).parent!
-          : (await medusa.store.cart.updateLineItem(cartId, lineId, { quantity }, { fields: CART_FIELDS })).cart
+          ? (await medusa.store.cart.deleteLineItem(cartId, lineId, { fields: fields() })).parent!
+          : (await medusa.store.cart.updateLineItem(cartId, lineId, { quantity }, { fields: fields() })).cart
 
         noteDropped(state.value.cart, cart)
         commit(cart)
@@ -544,7 +588,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       if (failure === 'missing' || failure === 'completed') {
         const cart = await fetchCart(cartId!).catch(() => undefined)
 
-        if (cart === null) forget()
+        if (cart === null) forgetGone(cartId!)
         else if (cart && !cart.items?.some(item => item.id === lineId)) commit(cart)
         else result = await fail(error, variantId)
       } else {
@@ -599,6 +643,20 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   /** Reads the cart again, after the changes already queued */
   const refresh = () => enqueue(() => loadRaw().catch(() => null))
 
+  /** Resolves once the changes already queued have answered, like before placing the order */
+  const settle = () => enqueue(async () => {})
+
+  /**
+   * Before a page opens in the browser. A checkout page needs the cart read with `CHECKOUT_CART_FIELDS`: a cart read on
+   * another page, like the one the shopper comes from, is read again first, so checkout starts from its email, its
+   * addresses and its shipping method
+   */
+  const enter = async (route: { meta: { checkout?: boolean } }) => {
+    onCheckout.value = !!route.meta.checkout
+
+    if (onCheckout.value && state.value.ready && state.value.cart && !state.value.checkout) await refresh()
+  }
+
   /** Moves the cart to a market, see `moveRaw`. The page's market is the one a cart is read in, so this is rarely needed */
   const move = (target: Market) => enqueue(async () => {
     const cart = await current().catch(() => null)
@@ -627,9 +685,9 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
    * await useCart().change((cart, fields) => medusa.store.cart.update(cart.id, { email }, { fields }).then(({ cart }) => cart))
    * ```
    *
-   * `fields` is `CART_FIELDS`, which the request must ask for. It rejects with Medusa's error. When the cart no longer
-   * exists or is already completed, it is forgotten and the call rejects with a `CartError` of `missing`, also when
-   * the visitor has no cart. A code the change made Medusa leave out is said in the discount field, see `codeMessage`
+   * `fields` is `CART_FIELDS`, or `CHECKOUT_CART_FIELDS` on a checkout page, which the request must ask for. It
+   * rejects with Medusa's error. When the cart no longer exists or is already completed, it is forgotten and the call
+   * rejects with a `CartError` of `missing`, also when the visitor has no cart. A code the change made Medusa leave out is said in the discount field, see `codeMessage`
    */
   const change = <T extends Cart>(request: (cart: Cart, fields: string) => Promise<T>): Promise<T> => enqueue(async () => {
     const cart = await current()
@@ -637,7 +695,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     if (!cart) throw new CartError('missing')
 
     try {
-      const changed = await request(cart, CART_FIELDS)
+      const changed = await request(cart, fields())
 
       noteDropped(cart, changed)
       commit(changed)
@@ -650,7 +708,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       const unexplained = failure === 'error' && (typeof status !== 'number' || status >= 500)
 
       if ((failure === 'missing' || failure === 'completed' || unexplained) && await fetchCart(cart.id).catch(() => cart) === null) {
-        forget()
+        forgetGone(cart.id)
 
         throw new CartError('missing', { cause: error })
       }
@@ -711,6 +769,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     const outcome = promotionOutcome(cart, taken.code)
 
     if (taken.already || outcome === 'automatic') return codeResult('already', taken.code)
+    if (outcome === 'inapplicable' && onCheckout.value && !cart.shipping_methods?.length) return codeResult('waiting', taken.code)
 
     return codeResult(outcome, taken.code)
   }
@@ -829,6 +888,8 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     cart: computed(() => state.value.cart),
     /** Whether the cart has been read, see `CartState` */
     ready: computed(() => state.value.ready),
+    /** The id of the visitor's cart when it was found completed, see `CartState` */
+    completed: computed(() => state.value.cart ? undefined : state.value.completed),
     /** The lines, newest first, with the changes still on their way */
     lines,
     /** How many items the lines hold, the count the header shows */
@@ -853,11 +914,17 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     dismissCodeMessage: () => {
       codeMessage.value = undefined
     },
+    /** Says something about codes in the discount field, like checkout's codes that waited for shipping, see `CartCodeMessage` */
+    sayCodes: (kind: CartCodeMessage['kind'], codes: string[]) => {
+      if (codes.length) setCodeMessage(kind, codes)
+    },
 
     add,
     setQuantity,
     remove,
     refresh,
+    settle,
+    enter,
     move,
     change,
     forget,
@@ -868,7 +935,9 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     /** The browser's first read, see `app/plugins/cart.ts` */
     load: () => enqueue(() => loadRaw().catch(() => null)),
     /** Whether a cart read on the server belongs to another market than the page's, which the browser then moves */
-    misplaced
+    misplaced,
+    /** The fields of every cart request on the current page, see `CHECKOUT_CART_FIELDS` */
+    fields
   }
 }
 
@@ -908,5 +977,10 @@ declare module '#app' {
   interface PageMeta {
     /** The cart page: the header's cart button doesn't open the drawer over it */
     cart?: boolean
+    /**
+     * A checkout page: the cart is read with `CHECKOUT_CART_FIELDS`, it is never cached, and it offers no agent tool,
+     * see `app/layouts/checkout.vue`
+     */
+    checkout?: boolean
   }
 }

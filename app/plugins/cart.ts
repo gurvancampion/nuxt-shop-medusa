@@ -1,6 +1,6 @@
 import type { Cart } from '#shared/cart'
 
-import { CART_COOKIE, CART_FIELDS, cartCookieOptions, cartFailure, isCartId } from '#shared/cart'
+import { CART_COOKIE, cartCookieOptions, cartFailure, isCartId } from '#shared/cart'
 
 // How long the server render waits for the cart, in seconds. Past that the page renders without it and the browser reads
 // it once hydrated, so a slow backend doesn't hold up the account or the search
@@ -50,7 +50,7 @@ export default defineNuxtPlugin({
 
       try {
         const found = await withTimeout(signal => nuxtApp.$medusa.client.fetch<{ cart: Cart }>(`/store/carts/${cartId}`, {
-          query: { fields: CART_FIELDS },
+          query: { fields: cart.fields() },
           signal
         }), SERVER_TIMEOUT).then(({ cart }) => cart, (error) => {
           if (cartFailure(error) === 'missing') return null
@@ -59,11 +59,12 @@ export default defineNuxtPlugin({
         })
 
         if (!found || found.completed_at) {
-          // A cart that no longer exists or is already completed: the next add creates another one
+          // A cart that no longer exists or is already completed: the next add creates another one. Checkout opens the
+          // order a completed cart became, see `CartState`
           cookie.value = null
-          state.value = { ready: true, cart: null }
+          state.value = found ? { ready: true, cart: null, completed: found.id } : { ready: true, cart: null }
         } else if (!cart.misplaced(found)) {
-          state.value = { ready: true, cart: found }
+          state.value = { ready: true, cart: found, checkout: !!nuxtApp.$router.currentRoute.value.meta.checkout }
         }
 
         // A cart in another market, like right after the visitor switched, would show the other currency: the browser
@@ -83,6 +84,9 @@ export default defineNuxtPlugin({
     watch(nuxtApp.$i18n.locale, () => {
       if (state.value.ready) cart.move(resolveMarket(nuxtApp.$i18n.locale.value, store.locales))
     })
+
+    // Checkout reads more of the cart than the other pages: entering it reads the cart again when needed
+    nuxtApp.$router.beforeResolve(to => cart.enter(to))
 
     // Another tab may have changed the cart, or finished checkout, meanwhile
     document.addEventListener('visibilitychange', () => {

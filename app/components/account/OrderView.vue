@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { HttpTypes } from '@medusajs/types'
 
+import { cartSummary } from '#shared/cart'
+
 /**
  * An order: its number, date and statuses, its items, addresses, shipping method and totals. It shows an order
  * requested with `ORDER_FIELDS`, and assumes no customer: the account's order page shows the customer's own orders,
@@ -26,25 +28,13 @@ const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: '
 
 const money = (value?: number | null) => typeof value === 'number' ? formatMoney(value, props.order.currency_code, locale.value) : undefined
 
-// Medusa's total is the items' and shipping's subtotals, plus tax, minus the discounts before tax, minus the credit
-// lines, which refunds and store credit fill (see `decorateCartTotals` in `@medusajs/utils`). Each row shows one of
-// these, rounded to the currency's minor unit so that the rows add up to the total shown
-const totals = computed(() => {
-  const order = props.order
-  const rows = [
-    { label: $t('account.orders.detail.subtotal'), amount: order.item_subtotal, always: true },
-    { label: $t('account.orders.detail.discount'), amount: -((order.discount_total ?? 0) - (order.discount_tax_total ?? 0)) },
-    { label: $t('account.orders.detail.shipping'), amount: order.shipping_subtotal, always: true },
-    { label: $t('account.orders.detail.tax'), amount: order.tax_total, always: true },
-    { label: $t('account.orders.detail.credit'), amount: -(order.credit_line_total ?? 0) }
-  ]
-  const amounts = roundToTotal(rows.map(row => row.amount ?? 0), order.total, currencyDigits(order.currency_code))
+// The same rows as the cart's, see `cartSummary`: an order's tax and shipping are known, so both always show
+const summary = computed(() => cartSummary(props.order, { taxed: true, shipped: true }))
 
-  return rows
-    .map((row, index) => ({ label: row.label, amount: amounts[index]!, always: row.always }))
-    .filter(row => row.always || row.amount !== 0)
-    .map(row => ({ label: row.label, value: row.amount < 0 ? `−${money(-row.amount)}` : money(row.amount) }))
-})
+// A line's and a shipping method's amount in the summary's terms: with tax when the prices include it, before the
+// promotions, which the summary takes off on their own rows
+const amount = (line: { original_total?: number | null, subtotal?: number | null }) =>
+  summary.value.inclusive ? line.original_total : line.subtotal
 
 const addresses = computed(() => [
   { label: $t('account.orders.detail.shippingAddress'), value: props.order.shipping_address },
@@ -56,7 +46,7 @@ const addresses = computed(() => [
 const shippingMethods = computed(() => (props.order.shipping_methods ?? []).map(method => ({
   id: method.id,
   name: method.name,
-  amount: money(method.subtotal ?? method.amount)
+  amount: money(amount(method) ?? method.amount)
 })))
 </script>
 
@@ -124,7 +114,7 @@ const shippingMethods = computed(() => (props.order.shipping_methods ?? []).map(
               </div>
 
               <span class="text-[15px] font-medium whitespace-nowrap text-highlighted">
-                {{ money(item.subtotal) }}
+                {{ money(amount(item)) }}
               </span>
             </li>
           </ul>
@@ -182,23 +172,7 @@ const shippingMethods = computed(() => (props.order.shipping_methods ?? []).map(
           {{ $t('account.orders.detail.summary') }}
         </h3>
 
-        <dl class="text-sm">
-          <div
-            v-for="row in totals"
-            :key="row.label"
-            class="flex justify-between gap-4 py-1.5"
-          >
-            <dt class="text-muted">
-              {{ row.label }}
-            </dt>
-            <dd>{{ row.value }}</dd>
-          </div>
-
-          <div class="mt-2.5 flex justify-between gap-4 border-t border-inverted/8 pt-3.5 text-base font-medium text-highlighted">
-            <dt>{{ $t('account.orders.detail.total') }}</dt>
-            <dd>{{ money(order.total) }}</dd>
-          </div>
-        </dl>
+        <CartSummaryRows :summary="summary" />
       </UCard>
     </div>
   </div>

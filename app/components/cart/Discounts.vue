@@ -4,10 +4,18 @@ import * as z from 'zod'
 import { cartPromotions, cartSummary, PROMOTION_CODE_MAX_LENGTH } from '#shared/cart'
 
 const props = withDefaults(defineProps<{
-  /** `md` for the drawer, `lg` for the cart page */
+  /** `md` for the drawer and checkout, `lg` for the cart page */
   size?: 'md' | 'lg'
+  /**
+   * Offer the `apply_discount` agent tool. Checkout pages offer no tool at all, so an agent can never act there, see
+   * `app/layouts/checkout.vue`
+   */
+  agentTool?: boolean
+  /** No code can be applied or removed, like while checkout places the order */
+  disabled?: boolean
 }>(), {
-  size: 'md'
+  size: 'md',
+  agentTool: true
 })
 
 const cart = useCart()
@@ -23,10 +31,10 @@ const codes = computed(() => cartPromotions(cart.cart.value).filter(promotion =>
 
 // The drawer and the cart page show the same message: a code Medusa refused, or one it accepted but that takes
 // nothing off the cart and so isn't on it, under the field as an error. A code already there, or codes a change made
-// Medusa leave out, as a note
+// Medusa leave out, or one checkout applies once there's a shipping method, as a note
 const message = computed(() => cart.codeMessage.value)
-const error = computed(() => message.value && ['invalid', 'inapplicable', 'error'].includes(message.value.kind) ? message.value.message : undefined)
-const note = computed(() => message.value && ['already', 'dropped'].includes(message.value.kind) ? message.value.message : undefined)
+const error = computed(() => message.value && ['invalid', 'inapplicable', 'unapplied', 'error'].includes(message.value.kind) ? message.value.message : undefined)
+const note = computed(() => message.value && ['already', 'waiting', 'dropped'].includes(message.value.kind) ? message.value.message : undefined)
 
 watch(discountCode, (value) => {
   if (value && (error.value || note.value)) cart.dismissCodeMessage()
@@ -35,14 +43,14 @@ watch(discountCode, (value) => {
 const apply = async () => {
   const code = discountCode.value.trim()
 
-  if (!code || applying.value) return
+  if (!code || applying.value || props.disabled) return
 
   applying.value = true
 
   try {
     const result = await cart.applyCode(code)
 
-    if (result.kind === 'applied' || result.kind === 'already') discountCode.value = ''
+    if (result.kind === 'applied' || result.kind === 'already' || result.kind === 'waiting') discountCode.value = ''
 
     return result
   } finally {
@@ -57,7 +65,7 @@ const form = useTemplateRef<HTMLFormElement>('form')
 // or to the field when no code follows, instead of falling to the page. The field takes it only after a keyboard
 // press, so a tap doesn't open a phone's keyboard. A removal that failed gives the focus back to the same button
 const remove = async (code: string, event: Event) => {
-  if (removing.value.includes(code)) return
+  if (removing.value.includes(code) || props.disabled) return
 
   const button = event.currentTarget as HTMLElement
   const focused = document.activeElement === button
@@ -84,8 +92,9 @@ const remove = async (code: string, event: Event) => {
   else if (keyboard) form.value?.querySelector('input')?.focus()
 }
 
-// Fills in the field and applies the code like the button does, so the shopper sees the same code and message
-useAgentTool(defineAgentTool({
+// Fills in the field and applies the code like the button does, so the shopper sees the same code and message. Whether
+// it's offered is fixed for the component's life, like its page
+if (props.agentTool) useAgentTool(defineAgentTool({
   name: 'apply_discount',
   description: 'Apply a discount code to the cart and get what it takes off. Use when the user has a promo or discount code to use on their order.',
   input: z.object({
@@ -156,6 +165,7 @@ const id = useId()
               :aria-label="$t('cart.discount.remove', { code })"
               :aria-describedby="`${id}-${code}`"
               :aria-disabled="removing.includes(code) || undefined"
+              :disabled="disabled"
               data-remove-code
               @click="remove(code, $event)"
             />
@@ -183,6 +193,7 @@ const id = useId()
         :placeholder="$t('cart.discount.placeholder')"
         :maxlength="PROMOTION_CODE_MAX_LENGTH"
         autocomplete="off"
+        :disabled="disabled"
         autocapitalize="characters"
         spellcheck="false"
         variant="outline"
@@ -197,6 +208,7 @@ const id = useId()
         variant="soft"
         :label="$t('cart.discount.apply')"
         :loading="applying"
+        :disabled="disabled"
         class="justify-center"
         :class="lg ? 'h-11 px-5' : 'h-10 px-4.5'"
       />

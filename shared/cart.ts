@@ -1,7 +1,7 @@
 import type { HttpTypes } from '@medusajs/types'
 import type { ProductPrice } from './utils/product'
 
-import { currencyDigits, roundToTotal } from './utils/money'
+import { currencyDigits, roundToTotal, toMinorUnits } from './utils/money'
 
 // The cart as Medusa's Store API returns it, and what the drawer, the cart page and the header read from it. Plain
 // functions on Medusa's own types, so a server route, like the discount link, can use them too
@@ -103,6 +103,38 @@ export const CART_FIELDS = [
   'shipping_methods.tax_lines.rate'
 ].join(',')
 
+const ADDRESS_FIELDS = ['first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'postal_code', 'province', 'country_code', 'phone']
+
+/**
+ * The fields of the cart on checkout pages: `CART_FIELDS`, and what checkout reads besides, see `app/utils/checkout.ts`.
+ * The email and the addresses are only read there, so they are only ever in the payload of a checkout page, which is
+ * never cached, and never in the payload of a page that could be:
+ * - The email and both addresses, which checkout's first step fills in
+ * - Each shipping method's option, name and amount, for the shipping step
+ * - The payment collection and its sessions: checkout starts a session once the address and the shipping are set, and
+ *   a new one when Medusa deleted it after a change to the total or the currency. A session's `data` is what its
+ *   provider's component needs in the browser, like a card payment's client secret, also after a reload
+ */
+export const CHECKOUT_CART_FIELDS = [
+  CART_FIELDS,
+  'email',
+  ...ADDRESS_FIELDS.map(field => `shipping_address.${field}`),
+  ...ADDRESS_FIELDS.map(field => `billing_address.${field}`),
+  'shipping_methods.shipping_option_id',
+  'shipping_methods.name',
+  'shipping_methods.amount',
+  'shipping_methods.is_tax_inclusive',
+  'payment_collection.id',
+  'payment_collection.amount',
+  'payment_collection.currency_code',
+  'payment_collection.payment_sessions.id',
+  'payment_collection.payment_sessions.provider_id',
+  'payment_collection.payment_sessions.status',
+  'payment_collection.payment_sessions.amount',
+  'payment_collection.payment_sessions.currency_code',
+  'payment_collection.payment_sessions.data'
+].join(',')
+
 /**
  * A cart read with `CART_FIELDS`. Medusa's `StoreCart` type has neither its `locale`, which the routes return and take
  * since v2.22, nor `credit_line_total`, which they return
@@ -192,24 +224,29 @@ export interface CartPromotion {
   automatic: boolean
 }
 
+/** What a cart and an order both have of their promotions: an order read with `promotions.code` has the same */
+interface PromotionsSource {
+  promotions?: Array<{ id: string, code?: string | null, is_automatic?: boolean | null }> | null
+}
+
 /**
  * The cart's promotions: the codes the shopper entered that Medusa kept, and the automatic promotions. Medusa only keeps
- * a promotion that takes something off the cart, see `promotionOutcome`
+ * a promotion that takes something off the cart, see `promotionOutcome`. An order's promotions read the same way
  */
-export const cartPromotions = (cart: Cart | null | undefined): CartPromotion[] => (cart?.promotions ?? [])
+export const cartPromotions = (cart: PromotionsSource | null | undefined): CartPromotion[] => (cart?.promotions ?? [])
   .flatMap(promotion => promotion.code ? [{ id: promotion.id, code: promotion.code, automatic: !!promotion.is_automatic }] : [])
 
 /** The promotion of a code on the cart, whatever its letter case: Medusa's codes are case sensitive, shoppers aren't */
 export const findPromotion = (cart: Cart | null | undefined, code: string) =>
   cartPromotions(cart).find(promotion => promotion.code.toLowerCase() === code.toLowerCase())
 
-/** One row of the cart summary, in the cart's currency, see `cartSummary` */
+/** One row of the summary, in the cart's or the order's currency, see `cartSummary` */
 export interface CartSummaryRow {
   kind: 'subtotal' | 'discount' | 'shipping' | 'tax' | 'credit'
   amount: number
   /**
    * On a discount row, its promotion's code. Missing on the one row that shows a discount Medusa's totals hold and no
-   * promotion of the cart explains, which shouldn't happen
+   * promotion explains, which shouldn't happen
    */
   code?: string
   /** On a discount row, whether its promotion is automatic, see `CartPromotion` */
@@ -224,10 +261,17 @@ export interface CartSummary {
    * the tax the promotions take off, whether the rows do or not. Missing without a promotion
    */
   undiscounted?: number
+  /**
+   * When the prices include tax, the tax the total includes, said under it rather than as a row. Missing when the prices
+   * don't include tax, and while the tax isn't known and is zero, see `SummaryOptions`
+   */
+  includedTax?: number
+  /** Whether the rows and the total include tax, see `cartSummary` */
+  inclusive: boolean
   currencyCode: string
 }
 
-/** Medusa's adjustment of a line or a shipping method, read with `CART_FIELDS` */
+/** Medusa's adjustment of a line or a shipping method, read with `CART_FIELDS` or `ORDER_FIELDS` */
 interface Adjustment {
   amount?: number | string | null
   code?: string | null
@@ -235,8 +279,33 @@ interface Adjustment {
   is_tax_inclusive?: boolean | null
 }
 
+interface TaxLine {
+  rate?: number | string | null
+}
+
+/**
+ * What the summary reads of a cart or an order: the same fields on both, see `CART_FIELDS` and `ORDER_FIELDS`. Medusa
+ * computes an order's totals the same way as its cart's, so an order reads like the cart it came from
+ */
+export interface SummarySource extends PromotionsSource {
+  currency_code: string
+  total?: number | null
+  item_subtotal?: number | null
+  item_total?: number | null
+  original_item_total?: number | null
+  shipping_subtotal?: number | null
+  shipping_total?: number | null
+  original_shipping_total?: number | null
+  discount_total?: number | null
+  discount_tax_total?: number | null
+  tax_total?: number | null
+  credit_line_total?: number | null
+  items?: Array<{ is_tax_inclusive?: boolean | null, adjustments?: unknown, tax_lines?: unknown }> | null
+  shipping_methods?: Array<{ adjustments?: unknown, tax_lines?: unknown }> | null
+}
+
 /** The tax rate of a line or a shipping method, as a fraction: Medusa adds up the rates of its tax lines, in percent */
-const taxRate = (lines?: Array<{ rate?: number | string | null }> | null) =>
+const taxRate = (lines?: TaxLine[] | null) =>
   (lines ?? []).reduce((sum, line) => sum + (Number(line.rate) || 0), 0) / 100
 
 /**
@@ -245,7 +314,7 @@ const taxRate = (lines?: Array<{ rate?: number | string | null }> | null) =>
  * (see `calculateAdjustmentTotal` in `@medusajs/utils`): an adjustment's amount includes tax when it says so, which
  * only a line's can, and the tax on the rest is added at the line's rate
  */
-const promotionAmounts = (cart: Cart, inclusive: boolean) => {
+const promotionAmounts = (source: SummarySource, inclusive: boolean) => {
   const amounts = new Map<string, number>()
 
   const add = (adjustments: Adjustment[] | null | undefined, rate: number, adjustmentIncludesTax: (adjustment: Adjustment) => boolean) => {
@@ -262,13 +331,13 @@ const promotionAmounts = (cart: Cart, inclusive: boolean) => {
     }
   }
 
-  for (const item of cart.items ?? []) {
-    add(item.adjustments as Adjustment[] | undefined, taxRate(item.tax_lines), adjustment => !!adjustment.is_tax_inclusive)
+  for (const item of source.items ?? []) {
+    add(item.adjustments as Adjustment[] | undefined, taxRate(item.tax_lines as TaxLine[] | undefined), adjustment => !!adjustment.is_tax_inclusive)
   }
 
   // A shipping method's adjustment never includes tax
-  for (const method of cart.shipping_methods ?? []) {
-    add(method.adjustments as Adjustment[] | undefined, taxRate(method.tax_lines), () => false)
+  for (const method of source.shipping_methods ?? []) {
+    add(method.adjustments as Adjustment[] | undefined, taxRate(method.tax_lines as TaxLine[] | undefined), () => false)
   }
 
   return amounts
@@ -278,9 +347,9 @@ const promotionAmounts = (cart: Cart, inclusive: boolean) => {
  * One discount row per promotion, automatic promotions first, which split Medusa's own discount total `discount` in
  * proportion to what each promotion's adjustments take off. Their sum is then exactly Medusa's, whatever its rounding
  */
-const discountRows = (cart: Cart, inclusive: boolean, discount: number): CartSummaryRow[] => {
-  const amounts = promotionAmounts(cart, inclusive)
-  const promotions = cartPromotions(cart).sort((a, b) => Number(b.automatic) - Number(a.automatic))
+const discountRows = (source: SummarySource, inclusive: boolean, discount: number): CartSummaryRow[] => {
+  const amounts = promotionAmounts(source, inclusive)
+  const promotions = cartPromotions(source).sort((a, b) => Number(b.automatic) - Number(a.automatic))
   const shares = promotions.flatMap((promotion) => {
     const amount = (amounts.get(promotion.id) ?? 0) + (amounts.get(promotion.code) ?? 0)
 
@@ -298,45 +367,62 @@ const discountRows = (cart: Cart, inclusive: boolean, discount: number): CartSum
   }))
 }
 
+/** What the summary knows besides the amounts, see `cartSummary` */
+export interface SummaryOptions {
+  /**
+   * The tax is known: the cart has the shipping address it is computed from, like in checkout once the address is in,
+   * or it is an order. The tax then shows even when it is zero. Before that, a zero tax is only not computed yet
+   */
+  taxed?: boolean
+  /** The shipping is known: the shipping row then shows even at zero, like for an order. A cart shows it once it has a method */
+  shipped?: boolean
+}
+
 /**
- * The rows of the summary, which add up to the cart's total. Medusa's total is the items' and the shipping's amounts,
- * with tax, less the promotions and the credit lines (see `decorateCartTotals` in `@medusajs/utils`):
- * - When the cart's prices include tax, like in most of Europe, the rows do too, like the product page: subtotal, then
- *   the promotions, then shipping. The tax is part of them, so it has no row
- * - Otherwise the rows are without tax, like the account's order page: subtotal, promotions, shipping, then the tax.
- *   The promotions add up to the order page's one discount row, `discount_total - discount_tax_total`
+ * The rows of the summary of a cart or an order, which add up to its total. The same rule for the cart, checkout, the
+ * confirmation and the account's orders, so a purchase reads the same from the cart to the order. Medusa's total is
+ * the items' and the shipping's amounts, with tax, less the promotions and the credit lines (see `decorateCartTotals`
+ * in `@medusajs/utils`). The prices are shown as the store entered them:
+ * - When every line's price includes tax, like in most of Europe, the rows do too, like the product page: subtotal,
+ *   then the promotions, then shipping. The tax has no row: `includedTax` says how much of the total is tax
+ * - Otherwise the rows are without tax: subtotal, promotions, shipping, then the tax on its own row
  *
- * The subtotal is before promotions, and each promotion has its own row, see `discountRows`. Shipping only shows once
- * the cart has a shipping method, tax and credit when they aren't zero. Each row is rounded to the currency's minor
- * unit so that the rows add up to the total shown
+ * The subtotal is before promotions, and each promotion has its own row, see `discountRows`. Shipping shows once
+ * there is a shipping method, tax once it is known or not zero, credit when it isn't zero. Each row is rounded to the
+ * currency's minor unit so that the rows add up to the total shown
  */
-export const cartSummary = (cart: Cart): CartSummary => {
-  const items = cart.items ?? []
+export const cartSummary = (source: SummarySource, options: SummaryOptions = {}): CartSummary => {
+  const items = source.items ?? []
   const inclusive = items.length > 0 && items.every(item => item.is_tax_inclusive)
-  const shipped = (cart.shipping_methods?.length ?? 0) > 0
+  const shipped = options.shipped || (source.shipping_methods?.length ?? 0) > 0
+  const tax = source.tax_total ?? 0
 
   const discount = inclusive
-    ? -((cart.original_item_total ?? 0) - (cart.item_total ?? 0) + (cart.original_shipping_total ?? 0) - (cart.shipping_total ?? 0))
-    : -((cart.discount_total ?? 0) - (cart.discount_tax_total ?? 0))
+    ? -((source.original_item_total ?? 0) - (source.item_total ?? 0) + (source.original_shipping_total ?? 0) - (source.shipping_total ?? 0))
+    : -((source.discount_total ?? 0) - (source.discount_tax_total ?? 0))
 
   const rows: Array<CartSummaryRow & { always?: boolean }> = [
-    { kind: 'subtotal', amount: (inclusive ? cart.original_item_total : cart.item_subtotal) ?? 0, always: true },
-    ...discount ? discountRows(cart, inclusive, discount) : [],
-    { kind: 'shipping', amount: (inclusive ? cart.original_shipping_total : cart.shipping_subtotal) ?? 0, always: shipped },
-    ...inclusive ? [] : [{ kind: 'tax' as const, amount: cart.tax_total ?? 0 }],
-    { kind: 'credit', amount: -(cart.credit_line_total ?? 0) }
+    { kind: 'subtotal', amount: (inclusive ? source.original_item_total : source.item_subtotal) ?? 0, always: true },
+    ...discount ? discountRows(source, inclusive, discount) : [],
+    { kind: 'shipping', amount: (inclusive ? source.original_shipping_total : source.shipping_subtotal) ?? 0, always: shipped },
+    ...inclusive ? [] : [{ kind: 'tax' as const, amount: tax, always: !!options.taxed }],
+    { kind: 'credit', amount: -(source.credit_line_total ?? 0) }
   ]
 
-  const amounts = roundToTotal(rows.map(row => row.amount), cart.total ?? 0, currencyDigits(cart.currency_code))
+  const digits = currencyDigits(source.currency_code)
+  const amounts = roundToTotal(rows.map(row => row.amount), source.total ?? 0, digits)
 
   return {
     rows: rows
       .map((row, index) => ({ ...row, amount: amounts[index]! }))
       .filter(row => row.always || row.amount !== 0)
       .map(({ always: _, ...row }) => row),
-    total: cart.total ?? 0,
-    ...(cart.discount_total ?? 0) > 0 && { undiscounted: (cart.total ?? 0) + cart.discount_total! },
-    currencyCode: cart.currency_code
+    // Rounded like the rows, and like `Intl` shows it
+    total: toMinorUnits(source.total ?? 0, digits) / 10 ** digits,
+    ...(source.discount_total ?? 0) > 0 && { undiscounted: (source.total ?? 0) + source.discount_total! },
+    ...inclusive && (tax || options.taxed) && { includedTax: roundToTotal([tax], tax, digits)[0] },
+    inclusive,
+    currencyCode: source.currency_code
   }
 }
 

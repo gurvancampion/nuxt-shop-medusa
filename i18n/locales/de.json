@@ -44,6 +44,8 @@
     "tax": "Steuern",
     "credit": "Guthaben",
     "taxes": "Steuern und Versand werden an der Kasse berechnet.",
+    "later": "Wird im nächsten Schritt berechnet",
+    "taxIncluded": "Inkl. {amount} Steuern",
     "view": "Warenkorb ansehen",
     "discount": {
       "label": "Rabattcode",
@@ -60,6 +62,8 @@
         "already": "{code} ist bereits auf Ihren Warenkorb angewendet.",
         "invalid": "{code} ist kein gültiger Rabattcode.",
         "inapplicable": "{code} kann für Ihren Warenkorb nicht verwendet werden. Der Code ist möglicherweise abgelaufen, oder Ihr Warenkorb erfüllt seine Bedingungen nicht.",
+        "waiting": "{code} wird angewendet, sobald Sie eine Versandoption wählen, wenn Ihre Bestellung seine Bedingungen erfüllt.",
+        "unapplied": "{code} wurde nicht angewendet: Ihre Bestellung erfüllt seine Bedingungen nicht. | {code} wurden nicht angewendet: Ihre Bestellung erfüllt ihre Bedingungen nicht.",
         "dropped": "{code} gilt nicht mehr für Ihren Warenkorb und wurde entfernt. | {code} gelten nicht mehr für Ihren Warenkorb und wurden entfernt.",
         "error": "Ihre Rabattcodes konnten nicht aktualisiert werden. Bitte versuchen Sie es erneut."
       },
@@ -86,7 +90,9 @@
     "notices": {
       "load": "Ihr Warenkorb konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
       "move": "Ihr Warenkorb konnte nicht in dieses Land übernommen werden. Seine Preise sind noch in der bisherigen Währung.",
-      "removed": "{items} wird in diesem Land nicht verkauft und wurde aus Ihrem Warenkorb entfernt. | {items} werden in diesem Land nicht verkauft und wurden aus Ihrem Warenkorb entfernt."
+      "removed": "{items} wird in diesem Land nicht verkauft und wurde aus Ihrem Warenkorb entfernt. | {items} werden in diesem Land nicht verkauft und wurden aus Ihrem Warenkorb entfernt.",
+      "address": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte geben Sie Ihre Lieferadresse erneut ein und wählen Sie eine Versandoption.",
+      "shipping": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte wählen Sie erneut eine Versandoption."
     },
     "announce": {
       "quantity": "{item}: Menge {quantity}",
@@ -168,12 +174,6 @@
         "title": "Bestellung {name}",
         "items": "Artikel",
         "summary": "Zusammenfassung",
-        "subtotal": "Zwischensumme",
-        "discount": "Rabatte",
-        "shipping": "Versand",
-        "tax": "Steuern",
-        "credit": "Erstattungen und Gutschriften",
-        "total": "Gesamt",
         "quantity": "Menge: {count}",
         "shippingAddress": "Lieferadresse",
         "billingAddress": "Rechnungsadresse",
@@ -514,8 +514,109 @@
       "noscript": "Zum Festlegen eines neuen Passworts wird JavaScript benötigt. Aktivieren Sie es und öffnen Sie den Link erneut."
     }
   },
-  "checkout": {},
-  "payment": {},
+  "checkout": {
+    "title": "Kasse",
+    "backToCart": "Zurück zum Warenkorb",
+    "policies": "Richtlinien des Shops",
+    "policy": {
+      "shipping-policy": "Versandrichtlinie",
+      "refund-policy": "Rückerstattungsrichtlinie",
+      "privacy-policy": "Datenschutzerklärung",
+      "terms-of-service": "Nutzungsbedingungen"
+    },
+    "noscript": "Die Kasse benötigt JavaScript. Aktivieren Sie es in Ihrem Browser, um Ihre Bestellung aufzugeben.",
+    "loading": "Ihr Warenkorb wird geladen…",
+    "unavailable": "Die Kasse ist nicht verfügbar: Der Shop ist nicht mit seinem Backend verbunden.",
+    "opening": "Ihre Bestellung wurde aufgegeben. Sie wird geöffnet…",
+    "unopened": "Aus diesem Warenkorb wurde bereits eine Bestellung, die gerade nicht geöffnet werden konnte.",
+    "retry": "Erneut versuchen",
+    "stepNumber": "Schritt {number}:",
+    "stepDone": "(erledigt)",
+    "change": "Ändern",
+    "changeLabel": "{step} ändern",
+    "steps": {
+      "information": "Kontakt und Adresse",
+      "shipping": "Versand",
+      "payment": "Zahlung"
+    },
+    "empty": {
+      "title": "Ihr Warenkorb ist leer",
+      "description": "Legen Sie Artikel in Ihren Warenkorb, um zur Kasse zu gehen.",
+      "placed": "Ihre Bestellung wurde aufgegeben, Ihr Warenkorb ist jetzt leer.",
+      "order": "Bestellung ansehen"
+    },
+    "information": {
+      "email": "E-Mail",
+      "shippingAddress": "Lieferadresse",
+      "billingAddress": "Rechnungsadresse",
+      "sameBilling": "Wie die Lieferadresse",
+      "continue": "Weiter zum Versand",
+      "error": "Ihre Angaben konnten nicht gespeichert werden. Bitte versuchen Sie es erneut."
+    },
+    "shipping": {
+      "loading": "Versandoptionen werden geladen…",
+      "error": "Die Versandoptionen konnten nicht geladen werden.",
+      "none": "Für diese Adresse gibt es keine Versandoption. Prüfen Sie die Adresse oder kontaktieren Sie uns.",
+      "legend": "Versandoption",
+      "setError": "Diese Versandoption konnte nicht gewählt werden. Bitte versuchen Sie es erneut.",
+      "unpriced": "Preis nicht verfügbar",
+      "free": "Kostenlos",
+      "unavailable": "Für die Artikel in Ihrem Warenkorb nicht verfügbar",
+      "calculated": "Preis für Ihre Adresse berechnet",
+      "continue": "Weiter zur Zahlung"
+    },
+    "payment": {
+      "loading": "Zahlungsarten werden geladen…",
+      "error": "Die Zahlungsarten konnten nicht geladen werden.",
+      "none": "Für Ihr Land ist keine Zahlungsart verfügbar. Bitte kontaktieren Sie uns.",
+      "legend": "Zahlungsart",
+      "sessionError": "Die Zahlung konnte nicht vorbereitet werden.",
+      "notReady": "Die Zahlungsart ist noch nicht bereit. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "free": "Ihre Bestellung ist kostenlos: Es ist keine Zahlung nötig.",
+      "place": "Bestellung aufgeben · {total}",
+      "placing": "Ihre Bestellung wird aufgegeben…",
+      "placed": "Bestellung aufgegeben. Die Bestätigung wird geöffnet…",
+      "test": "Testzahlung"
+    },
+    "errors": {
+      "title": "Ihre Bestellung wurde nicht aufgegeben",
+      "payment": "Die Zahlung wurde nicht autorisiert. Ihnen wurde nichts berechnet. Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.",
+      "declined": "Die Zahlung wurde abgelehnt. Ihnen wurde nichts berechnet. Versuchen Sie es mit einer anderen Zahlungsart.",
+      "session": "Die Zahlung musste neu vorbereitet werden. Prüfen Sie den Gesamtbetrag und geben Sie Ihre Bestellung erneut auf.",
+      "stock": "Einige Artikel sind in dieser Menge nicht mehr vorrätig. Bitte passen Sie Ihren Warenkorb an.",
+      "shipping": "Bitte wählen Sie eine Versandoption für Ihren Warenkorb.",
+      "address": "Bitte prüfen Sie Ihre Lieferadresse.",
+      "empty": "Ihr Warenkorb ist leer.",
+      "missing": "Ihr Warenkorb wurde nicht gefunden. Vielleicht wurde er bereits für eine Bestellung verwendet.",
+      "busy": "Ihre Bestellung wird noch bearbeitet. Warten Sie einen Moment und versuchen Sie es erneut.",
+      "unreachable": "Der Shop ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+      "links": {
+        "cart": "Warenkorb prüfen",
+        "shipping": "Versand wählen",
+        "information": "Adresse ändern",
+        "home": "Zurück zum Shop"
+      }
+    },
+    "summary": {
+      "title": "Bestellübersicht",
+      "quantity": "Menge: {count}"
+    },
+    "confirmation": {
+      "title": "Danke für Ihre Bestellung",
+      "description": "Wir haben Ihre Bestellung erhalten.",
+      "email": "Wir kontaktieren Sie dazu unter {email}.",
+      "keep": "Bewahren Sie die Adresse dieser Seite auf, um Ihre Bestellung wieder aufzurufen.",
+      "continue": "Weiter einkaufen",
+      "notFound": "Diese Bestellung existiert nicht."
+    }
+  },
+  "payment": {
+    "manual": {
+      "title": "Manuelle Zahlung",
+      "description": "Eine Testzahlung: Die Bestellung wird aufgegeben, es wird nichts berechnet. Der Shop zieht die Zahlung auf anderem Weg ein."
+    }
+  },
   "expressCheckout": {},
   "consent": {
     "title": "Cookies",
