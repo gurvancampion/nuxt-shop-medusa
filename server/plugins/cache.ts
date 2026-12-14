@@ -67,7 +67,8 @@ const isPrivatePath = (url: string) => /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?(?:account(
  * - a temporary redirect, 302, 303 or 307, like the 307 `nuxt-agent-discovery` sends a page asked for as markdown with
  *   `Accept: text/markdown` to. A CDN that doesn't key on `Vary` would otherwise send every visitor of the page there
  * - a 4xx a route sends without throwing, like the 404 of a page's markdown version that the module passes on
- * - a 2xx that says not to keep it: `no-store`, `no-cache` or `private`, like a page rendered without part of its data
+ * - a 2xx that says not to keep it: `no-store`, `no-cache` or `private`, in any case, like a page rendered without part
+ *   of its data
  * - a 5xx, which also gets `no-store`, like the errors above: the module sends a markdown version that failed with
  *   `no-cache`, which would still let a cache store it
  * A permanent redirect, 301 or 308, and a 304 keep it, like the CDN keeps the response they stand for. `beforeResponse`
@@ -102,7 +103,7 @@ const keepErrorsOutOfCaches = (response: ServerResponse) => {
 
     const cacheControl = String(this.getHeader('cache-control') ?? '')
     const kept = statusCode === 301 || statusCode === 304 || statusCode === 308
-      || (statusCode < 300 && !/\b(?:no-store|no-cache|private)\b/.test(cacheControl))
+      || (statusCode < 300 && !/\b(?:no-store|no-cache|private)\b/i.test(cacheControl))
 
     if (!kept) this.removeHeader('cdn-cache-control')
 
@@ -113,9 +114,15 @@ const keepErrorsOutOfCaches = (response: ServerResponse) => {
 // A page's markdown version, like `/fr-fr/index.md` or `/blogs.md`, is kept like the page. Most match the page's rule
 // already, like `/products/**`; the home page's and the blogs page's don't. A rule of their own in `routeRules` would
 // also ship to the browser, which gets every `cache` rule to know which pages have a payload, for every market.
-// Nitro reads a path's rules from an event, its `path` and `context` only
+// A markdown version whose own rule says `cache: false`, like the search results' `/raw/search.md` in every market, isn't
+// kept, whatever its page's rule: `/raw/search` would read the rule of `/raw/**`
 const isCachedPageMarkdown = (url: string) => {
   const path = url.split('?')[0]!
 
-  return path.endsWith('.md') && !!getRouteRules({ path: path.slice(0, -3).replace(/\/index$/, '') || '/', context: {} } as H3Event).cache
+  if (!path.endsWith('.md') || routeRulesOf(path).cache === false) return false
+
+  return !!routeRulesOf(path.slice(0, -3).replace(/\/index$/, '') || '/').cache
 }
+
+// Nitro reads a path's rules from an event, its `path` and `context` only
+const routeRulesOf = (path: string) => getRouteRules({ path, context: {} } as H3Event)
