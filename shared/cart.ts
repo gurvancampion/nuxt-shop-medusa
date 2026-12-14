@@ -1,7 +1,7 @@
 import type { HttpTypes } from '@medusajs/types'
 import type { ProductPrice } from './utils/product'
 
-import { currencyDigits, roundToTotal } from './utils/money'
+import { currencyDigits, roundToTotal, toMinorUnits } from './utils/money'
 
 // The cart as Medusa's Store API returns it, and what the drawer, the cart page and the header read from it. Plain
 // functions on Medusa's own types, so a server route, like the discount link, can use them too
@@ -415,7 +415,8 @@ export const cartSummary = (source: SummarySource, options: SummaryOptions = {})
       .map((row, index) => ({ ...row, amount: amounts[index]! }))
       .filter(row => row.always || row.amount !== 0)
       .map(({ always: _, ...row }) => row),
-    total: source.total ?? 0,
+    // Rounded like the rows, and like `Intl` shows it
+    total: toMinorUnits(source.total ?? 0, digits) / 10 ** digits,
     ...(source.discount_total ?? 0) > 0 && { undiscounted: (source.total ?? 0) + source.discount_total! },
     ...inclusive && (tax || options.taxed) && { includedTax: roundToTotal([tax], tax, digits)[0] },
     inclusive,

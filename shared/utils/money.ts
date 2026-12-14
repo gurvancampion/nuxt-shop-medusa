@@ -35,15 +35,30 @@ export const currencyDigits = (currencyCode: string) =>
   formatter(currencyCode, 'en', 'symbol').resolvedOptions().maximumFractionDigits ?? 2
 
 /**
- * Amounts rounded to `digits`, whose sum is `total` rounded the same way, for rows that must add up to a total shown
+ * An amount in its currency's minor unit, like `15355` for `153.545` dollars: rounded half away from zero, from its
+ * decimal value as Medusa sends it. `Intl.NumberFormat` shows the same, and Medusa rounds the same when it hands an
+ * amount to a payment provider, from its decimal value too. `Math.round(amount * 100)` doesn't: `153.545 * 100` is
+ * `15354.499999999998` in floating point, one cent less than the price shown. A payment provider's amount, like a card
+ * payment's, takes this, see `currencyDigits` for `digits`
+ */
+export const toMinorUnits = (amount: number, digits: number) => {
+  // The decimal point moved in the number's text, so the rounding sees `15354.5`, the value Medusa means
+  const [mantissa = '0', exponent = '0'] = String(Math.abs(amount)).split('e')
+  const units = Math.round(Number(`${mantissa}e${Number(exponent) + digits}`))
+
+  return amount < 0 && units ? -units : units
+}
+
+/**
+ * Amounts rounded to `digits`, see `toMinorUnits`, whose sum is `total` rounded the same way, for rows that must add up to a total shown
  * below them. Medusa computes tax and percentage discounts to many decimals, so rounding each row on its own can miss the
  * total by a cent: that cent goes to the rows that rounding moved the most, at most one per row
  */
 export const roundToTotal = (amounts: number[], total: number, digits: number) => {
   const scale = 10 ** digits
   const exact = amounts.map(amount => amount * scale)
-  const rounded = exact.map(value => Math.round(value))
-  let missing = Math.round(total * scale) - rounded.reduce((sum, value) => sum + value, 0)
+  const rounded = amounts.map(amount => toMinorUnits(amount, digits))
+  let missing = toMinorUnits(total, digits) - rounded.reduce((sum, value) => sum + value, 0)
 
   // The rows rounded furthest from the side the sum is missing, first
   const order = exact
