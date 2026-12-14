@@ -81,13 +81,21 @@ watch(providerId, () => {
   providerReady.value = false
 })
 
-// Starting the session: one at a time, and only once for the same total, currency and provider, so a session Medusa
-// keeps refusing doesn't start new ones forever. A failure says so, with a way to try again
+// Starting the session: one at a time, and only once for the same provider, total, currency and sessions, so a session
+// Medusa keeps refusing doesn't start new ones forever. A session that changes afterwards, like one its provider
+// canceled or marked `error`, starts a new one once. A failure says so, with a way to try again
 const starting = ref<Promise<void>>()
 const sessionError = ref(false)
 let lastStart = ''
 
-const sessionKey = () => [providerId.value, current.value.total, current.value.currency_code].join('|')
+const sessionKey = () => [
+  providerId.value,
+  current.value.total,
+  current.value.currency_code,
+  ...(current.value.payment_collection?.payment_sessions ?? [])
+    .filter(item => item.provider_id === providerId.value)
+    .map(item => `${item.id}:${item.status}`)
+].join('|')
 
 const ensureSession = async (force = false): Promise<void> => {
   if (free.value || !provider.value) return
@@ -107,6 +115,8 @@ const ensureSession = async (force = false): Promise<void> => {
       sessionError.value = true
     })
     .finally(() => {
+      // The cart as the start left it, with the session it started, unusable or not
+      lastStart = sessionKey()
       starting.value = undefined
     })
 
@@ -210,7 +220,6 @@ const followLink = (link: NonNullable<CompletionAction['link']>) => {
 
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Wallet buttons for the whole cart can go at the start of checkout, see `useCheckout()` for the cart operations -->
     <p
       v-if="free"
       class="text-[15px] text-toned"

@@ -225,6 +225,8 @@ const noscript = computed(() => {
       class="mx-auto grid max-w-290 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16"
     >
       <div>
+        <!-- Express wallet buttons, which pay for the whole cart with the wallet's contact, address and shipping, go here,
+        before the first step: the cart operations they need are `useCheckout()`'s -->
         <CheckoutStep
           id="information"
           :number="1"

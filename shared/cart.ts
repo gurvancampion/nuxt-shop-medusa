@@ -111,8 +111,9 @@ const ADDRESS_FIELDS = ['first_name', 'last_name', 'company', 'address_1', 'addr
  * never cached, and never in the payload of a page that could be:
  * - The email and both addresses, which checkout's first step fills in
  * - Each shipping method's option, name and amount, for the shipping step
- * - The payment collection and its sessions, without their `data`: checkout starts a session once the address and the
- *   shipping are set, and a new one when Medusa deleted it after a change to the total or the currency
+ * - The payment collection and its sessions: checkout starts a session once the address and the shipping are set, and
+ *   a new one when Medusa deleted it after a change to the total or the currency. A session's `data` is what its
+ *   provider's component needs in the browser, like a card payment's client secret, also after a reload
  */
 export const CHECKOUT_CART_FIELDS = [
   CART_FIELDS,
@@ -130,7 +131,8 @@ export const CHECKOUT_CART_FIELDS = [
   'payment_collection.payment_sessions.provider_id',
   'payment_collection.payment_sessions.status',
   'payment_collection.payment_sessions.amount',
-  'payment_collection.payment_sessions.currency_code'
+  'payment_collection.payment_sessions.currency_code',
+  'payment_collection.payment_sessions.data'
 ].join(',')
 
 /**
