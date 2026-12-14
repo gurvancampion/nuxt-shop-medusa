@@ -13,9 +13,9 @@ import { toMenuLinks } from '#shared/menu-kind'
 import { matchSearch } from '#shared/search'
 
 // The markdown version of each page for agents, `/<page>.md` or the page with `Accept: text/markdown`, which
-// `nuxt-agent-discovery` serves under `/raw`, and the pages `llms.txt` and `llms-full.txt` list. Each one shows the facts
-// of its page in the page's market: titles and store text in its language, prices in its currency with the cards' and
-// the product page's rules, stock, and the same products in the same order for the same query string. The sentences
+// `nuxt-agent-discovery` serves under `/raw`, and the pages `llms.txt` and `llms-full.txt` list. Each one shows the
+// facts of its page in the page's market: titles and store text in its language, prices in its currency with the cards'
+// and the product page's rules, stock, and the same products in the same order for the same query string. The sentences
 // around them are in English, like the original template's. Everything is read without the visitor's session: the
 // catalog client sends no customer token, and nothing reads the cart or a cookie
 
