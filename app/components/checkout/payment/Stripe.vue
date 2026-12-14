@@ -20,7 +20,8 @@ const props = defineProps<CheckoutPaymentProps>()
 
 const emit = defineEmits<CheckoutPaymentEmits>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const cartStore = useCart()
 const { language } = useLocalization()
 const localePath = useLocalePath()
 const settings = useStripeSettings()
@@ -44,6 +45,11 @@ let element: StripePaymentElement | undefined
 let mounted: string | undefined
 /** The client secrets whose payment Stripe confirmed: placing the order again only completes the cart */
 const confirmed = new Set<string>()
+/**
+ * The form was created again for a new session, like after the total changed in another tab or with a sign-in: what
+ * the shopper typed is gone, and the form says so until it's complete again
+ */
+const renewed = ref(false)
 
 const clientSecret = computed(() => {
   const value = props.session?.data?.client_secret
@@ -145,18 +151,36 @@ const mount = async () => {
     if (current === attempt) emit('ready', true)
   })
   element.on('change', (event) => {
-    if (current === attempt) emit('change', event.complete)
+    if (current !== attempt) return
+
+    if (event.complete) renewed.value = false
+    emit('change', event.complete)
   })
   // Stripe destroyed the element: it's forgotten, so "Try again", or the next session's client secret, creates a new
   // one, like after the intent was canceled while the element loaded because the total changed in another tab
-  element.on('loaderror', () => {
+  element.on('loaderror', async () => {
     if (current !== attempt) return
 
     element = undefined
     elements = undefined
     mounted = undefined
+
+    // Its intent canceled, like by Medusa after the total changed in another tab while the form loaded: not the
+    // connection's fault. The cart is read again, and its new session's form replaces this one by itself
+    const read = await stripe?.retrievePaymentIntent(secret).catch(() => undefined)
+
+    if (current !== attempt) return
+    if (read?.paymentIntent?.status === 'canceled') return await reload(secret)
+
     state.value = 'error'
   })
+
+  // A form for another session than the one last shown for this cart: what the shopper typed is gone, see `renewed`
+  const sessionId = props.session?.id
+  const shown = shownSessions.get(props.cart.id)
+
+  renewed.value = !!shown && !!sessionId && shown !== sessionId
+  if (sessionId) shownSessions.set(props.cart.id, sessionId)
 
   // Shown at once: until it's ready, Stripe's own placeholder shows in it
   state.value = 'ready'
@@ -168,11 +192,21 @@ onMounted(() => {
   watch(clientSecret, mount, { immediate: true })
 })
 
-/** After a load error: the element is created again */
-const retry = () => {
+/**
+ * Reads the cart again, then creates the element for its session: a new session, like after the total changed in
+ * another tab, comes with a new client secret, which `mount` follows by itself; the same one is mounted again
+ */
+const reload = async (secret = clientSecret.value) => {
   destroy()
-  mount()
+  state.value = 'loading'
+
+  await cartStore.refresh().catch(() => {})
+
+  if (clientSecret.value && clientSecret.value === secret) await mount()
 }
+
+/** After a load error: the cart and its session are read again first, see `reload` */
+const retry = () => reload()
 
 onBeforeUnmount(() => {
   attempt++
@@ -291,11 +325,23 @@ defineExpose<CheckoutPaymentExposed>({
 
     if (outcome.ok && confirmed.has(secret)) state.value = 'received'
     // Authentication failed or was abandoned: the intent wants a payment method again, which the element asks for
-    else if (!outcome.ok) retry()
+    else if (!outcome.ok) {
+      destroy()
+      mount()
+    }
 
     return outcome
   }
 })
+</script>
+
+<script lang="ts">
+/**
+ * The session whose form was last shown, loaded or not, per cart, for the page's life: a form for another one replaces
+ * it, see `renewed`. Kept outside the component, which the step can create again meanwhile, like while a sign-in hands
+ * the cart over to the customer
+ */
+const shownSessions = new Map<string, string>()
 </script>
 
 <template>
@@ -329,6 +375,15 @@ defineExpose<CheckoutPaymentExposed>({
       />
       {{ state === 'received' ? $t('payment.stripe.received') : $t('payment.stripe.action') }}
     </p>
+
+    <UAlert
+      v-if="state === 'ready' && renewed"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-refresh-cw"
+      :description="$t('checkout.payment.renewed', { total: formatMoney(Number(cart.total ?? 0), cart.currency_code, locale) })"
+      role="status"
+    />
 
     <div
       v-show="state === 'ready'"
