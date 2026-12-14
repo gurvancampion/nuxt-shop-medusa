@@ -134,6 +134,9 @@ export default defineNuxtConfig({
     // The search page renders the visitor's cart and session too, and its results stay fresh
     '/search': { headers: { 'cache-control': 'no-store' } },
     '/*/search': { headers: { 'cache-control': 'no-store' } },
+    // Checkout renders the visitor's cart, with their email and address, and the confirmation their order
+    '/checkout/**': { headers: { 'cache-control': 'no-store' } },
+    '/*/checkout/**': { headers: { 'cache-control': 'no-store' } },
     // A discount link changes the visitor's cart, see `server/routes/discount/[code].get.ts`
     '/discount/**': { headers: { 'cache-control': 'no-store' } }
   },
@@ -147,8 +150,9 @@ export default defineNuxtConfig({
     prefetchPreloadTags: true,
 
     // Agents in the browser can use the store through WebMCP tools, which the components that offer them register with
-    // `@tool` or `useAgentTool`, like choosing a product's options, filtering a collection or applying a discount code
-    webmcp: true,
+    // `@tool` or `useAgentTool`, like choosing a product's options, filtering a collection or applying a discount code.
+    // Nuxt's `navigate` tool is offered by `app/components/app/NavigateTool.ts` instead, on every page but checkout's
+    webmcp: { navigate: false },
 
     // Links prefetch their page's code on hover, focus or touch instead of once visible, where a collection's dozens
     // of cards competed with its largest image
@@ -326,7 +330,7 @@ export default defineNuxtConfig({
     // Google's ads crawler ignores the `*` group
     groups: [{
       userAgent: ['AdsBot-Google'],
-      disallow: ['/cart', '/account', '/search']
+      disallow: ['/cart', '/account', '/search', '/checkout']
     }]
   }
 })

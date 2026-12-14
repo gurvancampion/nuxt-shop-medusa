@@ -35,8 +35,9 @@ export const orderFulfillmentColors: Record<HttpTypes.StoreOrder['fulfillment_st
  * `GET /store/orders/:id`, which anyone with the id can read, and for the signed-in customer's own orders,
  * `GET /store/orders`. Both routes drop a field they don't allow instead of failing, so each one here is allowed by both.
  * The statuses are computed by Medusa, from the payments and fulfillments, which `*items.detail` makes exact for an
- * order shipped in parts. Neither route gives `discount_subtotal`: the discount before tax is `discount_total` minus
- * `discount_tax_total`
+ * order shipped in parts. The totals, the promotions, and the adjustments and tax lines of the items and the shipping
+ * methods are what `cartSummary` reads, so the order's summary follows the same rule as its cart's. Neither route gives
+ * `discount_subtotal`: the discount before tax is `discount_total` minus `discount_tax_total`
  */
 export const ORDER_FIELDS = [
   'id',
@@ -48,18 +49,29 @@ export const ORDER_FIELDS = [
   'currency_code',
   'total',
   'item_subtotal',
+  'item_total',
+  'original_item_total',
   'shipping_subtotal',
+  'shipping_total',
+  'original_shipping_total',
   'tax_total',
   'discount_total',
   'discount_tax_total',
   'credit_line_total',
   'payment_status',
   'fulfillment_status',
+  'promotions.id',
+  'promotions.code',
+  'promotions.is_automatic',
   '*items',
   '*items.detail',
+  '*items.adjustments',
+  '*items.tax_lines',
   '*shipping_address',
   '*billing_address',
-  '*shipping_methods'
+  '*shipping_methods',
+  '*shipping_methods.adjustments',
+  '*shipping_methods.tax_lines'
 ].join(',')
 
 /** The fields of an order in the order list, see `AccountOrder` */

@@ -2,6 +2,7 @@
 import { useLocale } from '@nuxt/ui/composables/useLocale'
 
 const { store: { shopName } } = useAppConfig()
+const route = useRoute()
 const { t, localeProperties } = useI18n()
 
 const { dir } = useLocale()
@@ -64,5 +65,8 @@ useJsonLd('site', () => [{
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+
+    <!-- Checkout pages offer no agent tool, see `app/layouts/checkout.vue` -->
+    <AppNavigateTool v-if="!route.meta.checkout" />
   </UApp>
 </template>

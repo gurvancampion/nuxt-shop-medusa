@@ -10,6 +10,7 @@ const props = defineProps<{
 const { store: { shopName } } = useAppConfig()
 const { t, localeProperties } = useI18n()
 const localePath = useLocalePath()
+const route = useRoute()
 
 const { dir } = useLocale()
 
@@ -82,5 +83,8 @@ useHead({
         </div>
       </UContainer>
     </NuxtLayout>
+
+    <!-- A checkout page's error page offers no agent tool either, see `app/layouts/checkout.vue` -->
+    <AppNavigateTool v-if="!route.meta.checkout" />
   </UApp>
 </template>

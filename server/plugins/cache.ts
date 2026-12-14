@@ -27,10 +27,11 @@ export default defineNitroPlugin((nitroApp) => {
     setResponseHeader(event, 'cdn-cache-control', 'public, max-age=3600, stale-while-revalidate=86400')
   })
 
-  // Account, cart and search pages send `no-store` from `routeRules`, their errors too. Nitro gives every 404, and an
-  // error whose `cache-control` came from a route rule, `no-cache` instead. Nuxt then renders the error page with a
-  // request of its own, `/__nuxt_error?url=<page>`, and copies that render's headers over the error response's: an
-  // account, cart or search page's error page says `no-store` there. Errors of every other route keep Nitro's headers
+  // Account, cart, search and checkout pages send `no-store` from `routeRules`, their errors too. Nitro gives every
+  // 404, and an error whose `cache-control` came from a route rule, `no-cache` instead. Nuxt then renders the error
+  // page with a request of its own, `/__nuxt_error?url=<page>`, and copies that render's headers over the error
+  // response's: an account, cart, search or checkout page's error page says `no-store` there. Errors of every other
+  // route keep Nitro's headers
   nitroApp.hooks.hook('render:response', (response, { event }) => {
     if (!event.path.startsWith('/__nuxt_error')) return
 
@@ -51,6 +52,6 @@ export default defineNitroPlugin((nitroApp) => {
   })
 })
 
-// `/account` and the pages under it, `/cart` and `/search`, in the default market or a market's prefix, like
-// `/fr-fr/account/orders` or `/fr-fr/search?q=robe`: the paths of the `no-store` rules in `routeRules`
-const isPrivatePath = (url: string) => /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?(?:account(?:[/?#]|$)|cart(?:[/?#]|$)|search(?:[?#]|$))/.test(url)
+// `/account` and `/checkout` and the pages under them, `/cart` and `/search`, in the default market or a market's prefix,
+// like `/fr-fr/account/orders` or `/fr-fr/search?q=robe`: the paths of the `no-store` rules in `routeRules`
+const isPrivatePath = (url: string) => /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?(?:account(?:[/?#]|$)|cart(?:[/?#]|$)|search(?:[?#]|$)|checkout(?:[/?#]|$))/.test(url)

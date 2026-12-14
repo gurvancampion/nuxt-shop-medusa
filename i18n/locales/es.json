@@ -44,6 +44,8 @@
     "tax": "Impuestos",
     "credit": "Crédito",
     "taxes": "Los impuestos y el envío se calculan al finalizar la compra.",
+    "later": "Se calcula en el siguiente paso",
+    "taxIncluded": "Incluye {amount} de impuestos",
     "view": "Ver carrito",
     "discount": {
       "label": "Código de descuento",
@@ -168,12 +170,6 @@
         "title": "Pedido {name}",
         "items": "Artículos",
         "summary": "Resumen",
-        "subtotal": "Subtotal",
-        "discount": "Descuentos",
-        "shipping": "Envío",
-        "tax": "Impuestos",
-        "credit": "Reembolsos y abonos",
-        "total": "Total",
         "quantity": "Cantidad: {count}",
         "shippingAddress": "Dirección de envío",
         "billingAddress": "Dirección de facturación",
@@ -514,8 +510,107 @@
       "noscript": "Para elegir una nueva contraseña se necesita JavaScript. Actívalo y vuelve a abrir el enlace."
     }
   },
-  "checkout": {},
-  "payment": {},
+  "checkout": {
+    "title": "Finalizar compra",
+    "backToCart": "Volver a la cesta",
+    "policies": "Políticas de la tienda",
+    "policy": {
+      "shipping-policy": "Política de envío",
+      "refund-policy": "Política de reembolso",
+      "privacy-policy": "Política de privacidad",
+      "terms-of-service": "Condiciones del servicio"
+    },
+    "noscript": "Para finalizar la compra se necesita JavaScript. Actívalo en tu navegador para hacer tu pedido.",
+    "loading": "Cargando tu cesta…",
+    "unavailable": "No se puede finalizar la compra: la tienda no está conectada a su backend.",
+    "retry": "Reintentar",
+    "stepNumber": "Paso {number}:",
+    "stepDone": "(completado)",
+    "change": "Cambiar",
+    "changeLabel": "Cambiar {step}",
+    "steps": {
+      "information": "Contacto y dirección",
+      "shipping": "Envío",
+      "payment": "Pago"
+    },
+    "empty": {
+      "title": "Tu cesta está vacía",
+      "description": "Añade artículos a tu cesta para finalizar la compra.",
+      "placed": "Tu pedido se ha realizado y tu cesta ahora está vacía.",
+      "order": "Ver tu pedido"
+    },
+    "information": {
+      "email": "Correo electrónico",
+      "shippingAddress": "Dirección de envío",
+      "billingAddress": "Dirección de facturación",
+      "sameBilling": "Igual que la dirección de envío",
+      "continue": "Continuar al envío",
+      "error": "No se han podido guardar tus datos. Inténtalo de nuevo."
+    },
+    "shipping": {
+      "loading": "Cargando las opciones de envío…",
+      "error": "No se han podido cargar las opciones de envío.",
+      "none": "No hay ninguna opción de envío para esta dirección. Revisa la dirección o contacta con nosotros.",
+      "legend": "Opción de envío",
+      "setError": "No se ha podido elegir esta opción de envío. Inténtalo de nuevo.",
+      "unpriced": "Precio no disponible",
+      "free": "Gratis",
+      "unavailable": "No disponible para los artículos de tu cesta",
+      "calculated": "Precio calculado para tu dirección",
+      "continue": "Continuar al pago"
+    },
+    "payment": {
+      "loading": "Cargando los métodos de pago…",
+      "error": "No se han podido cargar los métodos de pago.",
+      "none": "No hay ningún método de pago disponible para tu país. Contacta con nosotros.",
+      "legend": "Método de pago",
+      "sessionError": "No se ha podido preparar el pago.",
+      "notReady": "El método de pago aún no está listo. Espera un momento e inténtalo de nuevo.",
+      "free": "Tu pedido es gratuito: no hace falta ningún pago.",
+      "place": "Realizar pedido · {total}",
+      "placing": "Realizando tu pedido…",
+      "placed": "Pedido realizado. Abriendo la confirmación…",
+      "test": "Pago de prueba"
+    },
+    "errors": {
+      "title": "Tu pedido no se ha realizado",
+      "payment": "El pago no se ha autorizado. No se te ha cobrado nada. Inténtalo de nuevo o elige otro método de pago.",
+      "declined": "El pago se ha rechazado. No se te ha cobrado nada. Prueba con otro método de pago.",
+      "session": "Hubo que preparar el pago de nuevo. Revisa el total y vuelve a realizar tu pedido.",
+      "stock": "Algunos artículos ya no tienen existencias en esta cantidad. Actualiza tu cesta.",
+      "shipping": "Elige una opción de envío para tu cesta.",
+      "address": "Revisa tu dirección de envío.",
+      "empty": "Tu cesta está vacía.",
+      "missing": "No se ha encontrado tu cesta. Puede que ya se haya usado para un pedido.",
+      "busy": "Tu pedido aún se está procesando. Espera un momento e inténtalo de nuevo.",
+      "unreachable": "No se ha podido conectar con la tienda. Revisa tu conexión e inténtalo de nuevo.",
+      "unknown": "Algo ha salido mal. Inténtalo de nuevo.",
+      "links": {
+        "cart": "Revisar tu cesta",
+        "shipping": "Elegir el envío",
+        "information": "Cambiar la dirección",
+        "home": "Volver a la tienda"
+      }
+    },
+    "summary": {
+      "title": "Resumen del pedido",
+      "quantity": "Cantidad: {count}"
+    },
+    "confirmation": {
+      "title": "Gracias por tu pedido",
+      "description": "Hemos recibido tu pedido.",
+      "email": "Te contactaremos sobre él en {email}.",
+      "keep": "Guarda la dirección de esta página para volver a ver tu pedido.",
+      "continue": "Seguir comprando",
+      "notFound": "Este pedido no existe."
+    }
+  },
+  "payment": {
+    "manual": {
+      "title": "Pago manual",
+      "description": "Un pago de prueba: el pedido se realiza y no se cobra nada. La tienda cobra el pago de otra forma."
+    }
+  },
   "expressCheckout": {},
   "consent": {
     "title": "Cookies",

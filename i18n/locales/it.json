@@ -44,6 +44,8 @@
     "tax": "Tasse",
     "credit": "Credito",
     "taxes": "Tasse e spedizione vengono calcolate al momento del pagamento.",
+    "later": "Calcolato al passaggio successivo",
+    "taxIncluded": "Di cui {amount} di tasse",
     "view": "Visualizza carrello",
     "discount": {
       "label": "Codice sconto",
@@ -168,12 +170,6 @@
         "title": "Ordine {name}",
         "items": "Articoli",
         "summary": "Riepilogo",
-        "subtotal": "Subtotale",
-        "discount": "Sconti",
-        "shipping": "Spedizione",
-        "tax": "Imposte",
-        "credit": "Rimborsi e accrediti",
-        "total": "Totale",
         "quantity": "Quantità: {count}",
         "shippingAddress": "Indirizzo di spedizione",
         "billingAddress": "Indirizzo di fatturazione",
@@ -514,8 +510,107 @@
       "noscript": "Per scegliere una nuova password serve JavaScript. Attivalo e apri di nuovo il link."
     }
   },
-  "checkout": {},
-  "payment": {},
+  "checkout": {
+    "title": "Pagamento",
+    "backToCart": "Torna al carrello",
+    "policies": "Condizioni del negozio",
+    "policy": {
+      "shipping-policy": "Politica di spedizione",
+      "refund-policy": "Politica di rimborso",
+      "privacy-policy": "Informativa sulla privacy",
+      "terms-of-service": "Termini di servizio"
+    },
+    "noscript": "Il pagamento richiede JavaScript. Attivalo nel browser per effettuare l'ordine.",
+    "loading": "Caricamento del carrello…",
+    "unavailable": "Il pagamento non è disponibile: il negozio non è collegato al suo backend.",
+    "retry": "Riprova",
+    "stepNumber": "Passaggio {number}:",
+    "stepDone": "(completato)",
+    "change": "Modifica",
+    "changeLabel": "Modifica {step}",
+    "steps": {
+      "information": "Contatto e indirizzo",
+      "shipping": "Spedizione",
+      "payment": "Pagamento"
+    },
+    "empty": {
+      "title": "Il carrello è vuoto",
+      "description": "Aggiungi articoli al carrello per procedere al pagamento.",
+      "placed": "Il tuo ordine è stato effettuato e il carrello ora è vuoto.",
+      "order": "Visualizza l'ordine"
+    },
+    "information": {
+      "email": "Email",
+      "shippingAddress": "Indirizzo di spedizione",
+      "billingAddress": "Indirizzo di fatturazione",
+      "sameBilling": "Uguale all'indirizzo di spedizione",
+      "continue": "Continua alla spedizione",
+      "error": "Non è stato possibile salvare i tuoi dati. Riprova."
+    },
+    "shipping": {
+      "loading": "Caricamento delle opzioni di spedizione…",
+      "error": "Non è stato possibile caricare le opzioni di spedizione.",
+      "none": "Non ci sono opzioni di spedizione per questo indirizzo. Controlla l'indirizzo o contattaci.",
+      "legend": "Opzione di spedizione",
+      "setError": "Non è stato possibile scegliere questa opzione di spedizione. Riprova.",
+      "unpriced": "Prezzo non disponibile",
+      "free": "Gratuita",
+      "unavailable": "Non disponibile per gli articoli nel carrello",
+      "calculated": "Prezzo calcolato per il tuo indirizzo",
+      "continue": "Continua al pagamento"
+    },
+    "payment": {
+      "loading": "Caricamento dei metodi di pagamento…",
+      "error": "Non è stato possibile caricare i metodi di pagamento.",
+      "none": "Nessun metodo di pagamento è disponibile per il tuo paese. Contattaci.",
+      "legend": "Metodo di pagamento",
+      "sessionError": "Non è stato possibile preparare il pagamento.",
+      "notReady": "Il metodo di pagamento non è ancora pronto. Attendi un momento e riprova.",
+      "free": "Il tuo ordine è gratuito: non serve alcun pagamento.",
+      "place": "Effettua l'ordine · {total}",
+      "placing": "Invio dell'ordine in corso…",
+      "placed": "Ordine effettuato. Apertura della conferma…",
+      "test": "Pagamento di prova"
+    },
+    "errors": {
+      "title": "Il tuo ordine non è stato effettuato",
+      "payment": "Il pagamento non è stato autorizzato. Non ti è stato addebitato nulla. Riprova o scegli un altro metodo di pagamento.",
+      "declined": "Il pagamento è stato rifiutato. Non ti è stato addebitato nulla. Prova un altro metodo di pagamento.",
+      "session": "Il pagamento è stato preparato di nuovo. Controlla il totale ed effettua di nuovo l'ordine.",
+      "stock": "Alcuni articoli non sono più disponibili in questa quantità. Aggiorna il carrello.",
+      "shipping": "Scegli un'opzione di spedizione per il carrello.",
+      "address": "Controlla l'indirizzo di spedizione.",
+      "empty": "Il carrello è vuoto.",
+      "missing": "Il carrello non è stato trovato. Potrebbe essere già stato usato per un ordine.",
+      "busy": "Il tuo ordine è ancora in elaborazione. Attendi un momento e riprova.",
+      "unreachable": "Impossibile raggiungere il negozio. Controlla la connessione e riprova.",
+      "unknown": "Si è verificato un errore. Riprova.",
+      "links": {
+        "cart": "Rivedi il carrello",
+        "shipping": "Scegli la spedizione",
+        "information": "Modifica l'indirizzo",
+        "home": "Torna al negozio"
+      }
+    },
+    "summary": {
+      "title": "Riepilogo dell'ordine",
+      "quantity": "Quantità: {count}"
+    },
+    "confirmation": {
+      "title": "Grazie per il tuo ordine",
+      "description": "Abbiamo ricevuto il tuo ordine.",
+      "email": "Ti contatteremo in merito all'indirizzo {email}.",
+      "keep": "Conserva l'indirizzo di questa pagina per rivedere il tuo ordine.",
+      "continue": "Continua gli acquisti",
+      "notFound": "Questo ordine non esiste."
+    }
+  },
+  "payment": {
+    "manual": {
+      "title": "Pagamento manuale",
+      "description": "Un pagamento di prova: l'ordine viene effettuato e non viene addebitato nulla. Il negozio riscuote il pagamento in altro modo."
+    }
+  },
   "expressCheckout": {},
   "consent": {
     "title": "Cookie",

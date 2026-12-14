@@ -44,6 +44,8 @@
     "tax": "Tax",
     "credit": "Credit",
     "taxes": "Taxes and shipping are calculated at checkout.",
+    "later": "Calculated at the next step",
+    "taxIncluded": "Including {amount} in taxes",
     "view": "View cart",
     "discount": {
       "label": "Discount code",
@@ -168,12 +170,6 @@
         "title": "Order {name}",
         "items": "Items",
         "summary": "Summary",
-        "subtotal": "Subtotal",
-        "discount": "Discounts",
-        "shipping": "Shipping",
-        "tax": "Tax",
-        "credit": "Refunds and credits",
-        "total": "Total",
         "quantity": "Quantity: {count}",
         "shippingAddress": "Shipping address",
         "billingAddress": "Billing address",
@@ -514,8 +510,107 @@
       "noscript": "Setting a new password needs JavaScript. Turn it on and open the link again."
     }
   },
-  "checkout": {},
-  "payment": {},
+  "checkout": {
+    "title": "Checkout",
+    "backToCart": "Back to cart",
+    "policies": "Store policies",
+    "policy": {
+      "shipping-policy": "Shipping policy",
+      "refund-policy": "Refund policy",
+      "privacy-policy": "Privacy policy",
+      "terms-of-service": "Terms of service"
+    },
+    "noscript": "Checkout needs JavaScript. Turn it on in your browser to place your order.",
+    "loading": "Loading your cart…",
+    "unavailable": "Checkout isn't available: the store isn't connected to its backend.",
+    "retry": "Try again",
+    "stepNumber": "Step {number}:",
+    "stepDone": "(done)",
+    "change": "Change",
+    "changeLabel": "Change {step}",
+    "steps": {
+      "information": "Contact and address",
+      "shipping": "Shipping",
+      "payment": "Payment"
+    },
+    "empty": {
+      "title": "Your cart is empty",
+      "description": "Add items to your cart to check out.",
+      "placed": "Your order has been placed and your cart is now empty.",
+      "order": "View your order"
+    },
+    "information": {
+      "email": "Email",
+      "shippingAddress": "Shipping address",
+      "billingAddress": "Billing address",
+      "sameBilling": "Same as the shipping address",
+      "continue": "Continue to shipping",
+      "error": "Your details couldn't be saved. Please try again."
+    },
+    "shipping": {
+      "loading": "Loading shipping options…",
+      "error": "Shipping options couldn't be loaded.",
+      "none": "There is no shipping option for this address. Check the address, or contact us.",
+      "legend": "Shipping option",
+      "setError": "This shipping option couldn't be selected. Please try again.",
+      "unpriced": "Price unavailable",
+      "free": "Free",
+      "unavailable": "Not available for the items in your cart",
+      "calculated": "Price calculated for your address",
+      "continue": "Continue to payment"
+    },
+    "payment": {
+      "loading": "Loading payment methods…",
+      "error": "Payment methods couldn't be loaded.",
+      "none": "No payment method is available for your country. Please contact us.",
+      "legend": "Payment method",
+      "sessionError": "The payment couldn't be prepared.",
+      "notReady": "The payment method isn't ready yet. Please wait a moment and try again.",
+      "free": "Your order is free: no payment is needed.",
+      "place": "Place order · {total}",
+      "placing": "Placing your order…",
+      "placed": "Order placed. Opening the confirmation…",
+      "test": "Test payment"
+    },
+    "errors": {
+      "title": "Your order wasn't placed",
+      "payment": "The payment wasn't authorized. You haven't been charged. Please try again or choose another payment method.",
+      "declined": "The payment was declined. You haven't been charged. Please try another payment method.",
+      "session": "The payment had to be prepared again. Please check the total and place your order again.",
+      "stock": "Some items are no longer in stock in this quantity. Please update your cart.",
+      "shipping": "Please choose a shipping option for your cart.",
+      "address": "Please check your shipping address.",
+      "empty": "Your cart is empty.",
+      "missing": "Your cart couldn't be found. It may have been used for an order already.",
+      "busy": "Your order is still being processed. Please wait a moment and try again.",
+      "unreachable": "The store couldn't be reached. Check your connection and try again.",
+      "unknown": "Something went wrong. Please try again.",
+      "links": {
+        "cart": "Review your cart",
+        "shipping": "Choose shipping",
+        "information": "Change the address",
+        "home": "Back to the store"
+      }
+    },
+    "summary": {
+      "title": "Order summary",
+      "quantity": "Quantity: {count}"
+    },
+    "confirmation": {
+      "title": "Thank you for your order",
+      "description": "We've received your order.",
+      "email": "We'll contact you at {email} about it.",
+      "keep": "Keep the address of this page to see your order again.",
+      "continue": "Continue shopping",
+      "notFound": "This order doesn't exist."
+    }
+  },
+  "payment": {
+    "manual": {
+      "title": "Manual payment",
+      "description": "A test payment: the order is placed and nothing is charged. The store collects the payment some other way."
+    }
+  },
   "expressCheckout": {},
   "consent": {
     "title": "Cookies",
