@@ -3,7 +3,26 @@ import type { Cart, CartFailure, CartLine } from '#shared/cart'
 import type { Market } from '#shared/types/market'
 import type { HttpTypes } from '@medusajs/types'
 
-import { CART_COOKIE, CART_FIELDS, cartCookieOptions, cartFailure, cartLine, cartLines, isCartId } from '#shared/cart'
+import {
+  addPromotionCode,
+  CART_COOKIE,
+  CART_FIELDS,
+  CART_NOTE_KEY,
+  cartCookieOptions,
+  cartFailure,
+  cartLine,
+  cartLines,
+  cartNote,
+  cartPromotions,
+  cleanCode,
+  cleanNote,
+  DISCOUNT_CODE_COOKIE,
+  discountCookieOptions,
+  findPromotion,
+  isCartId,
+  isUnknownCode,
+  promotionOutcome
+} from '#shared/cart'
 
 /** The cart as Medusa last answered, kept in the page's payload so the browser starts from what the server rendered */
 export interface CartState {
@@ -61,6 +80,29 @@ export interface CartAlert {
   title: string
   description?: string
 }
+
+/**
+ * What the discount code field says about a code, see `useCart().codeMessage`:
+ * - `applied`: Medusa kept it, it takes something off the cart
+ * - `already`: the cart already has it, as a code or as an automatic promotion
+ * - `invalid`: no promotion has it
+ * - `inapplicable`: Medusa accepted it but it takes nothing off the cart, so it isn't on the cart, see
+ *   `promotionOutcome`
+ * - `dropped`: codes the cart had, that Medusa left out after a change since they no longer take anything off, like
+ *   a minimum no longer met or a currency the new market doesn't use. `code` lists them
+ * - `error`: the request failed, like with the backend down
+ */
+export interface CartCodeMessage {
+  kind: 'applied' | 'already' | 'invalid' | 'inapplicable' | 'dropped' | 'error'
+  code: string
+  /** How many codes `code` lists */
+  count: number
+  /** Counts up, so the same message twice is read twice */
+  id: number
+}
+
+/** How applying a code ended, see `useCart().applyCode` */
+export type CartCodeResult = Omit<CartCodeMessage, 'id' | 'count'> & { message: string }
 
 /** A sentence for screen readers once a change has settled, see `useCart().announcement` */
 export interface CartAnnouncement {
@@ -136,35 +178,22 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   const announcement = ref<CartAnnouncement>()
   /** The requests queued or running */
   const pending = ref(0)
+  /** What the discount code field says, the same in the drawer and on the cart page */
+  const codeMessage = ref<CartCodeMessage>()
+  /** Codes the shopper is removing: Medusa leaving them out is no news */
+  const removing = new Set<string>()
 
   // The cookie, read again before each use: another tab may have created a cart, or finished checkout, since
   const readCookie = (): string | null => {
-    if (import.meta.server) return null
+    const cartId = readBrowserCookie(CART_COOKIE)
 
-    const prefix = `${CART_COOKIE}=`
-    const value = document.cookie.split('; ').find(cookie => cookie.startsWith(prefix))?.slice(prefix.length)
-
-    try {
-      const cartId = value && decodeURIComponent(value)
-
-      return isCartId(cartId) ? cartId : null
-    } catch {
-      return null
-    }
+    return isCartId(cartId) ? cartId : null
   }
 
   const writeCookie = (cartId: string | null) => {
     if (import.meta.server) return
 
-    const options = cartCookieOptions(cartId, location.protocol === 'https:')
-
-    document.cookie = [
-      `${CART_COOKIE}=${cartId ? encodeURIComponent(cartId) : ''}`,
-      `Path=${options.path}`,
-      'SameSite=Lax',
-      `Max-Age=${options.maxAge}`,
-      ...(options.secure ? ['Secure'] : [])
-    ].join('; ')
+    writeBrowserCookie(CART_COOKIE, cartId, cartCookieOptions(cartId, location.protocol === 'https:'))
   }
 
   // One request at a time, in order. A task never rejects the queue: its own caller gets its failure
@@ -188,6 +217,26 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     changes.value = update
       ? changes.value.map(change => change.id === id ? { ...change, ...update } as CartChange : change)
       : changes.value.filter(change => change.id !== id)
+  }
+
+  const setCodeMessage = (kind: CartCodeMessage['kind'], codes: string[]): void => {
+    codeMessage.value = { kind, code: codes.join(', '), count: codes.length, id: (codeMessage.value?.id ?? 0) + 1 }
+  }
+
+  /**
+   * Says which codes of the cart `before` Medusa left out of `after`. Medusa applies the cart's promotions again on
+   * every change, like a quantity, the market or checkout's shipping, and leaves out a code that no longer takes
+   * anything off, without a word. It doesn't come back by itself, the shopper enters it again
+   */
+  const noteDropped = (before: Cart | null | undefined, after: Cart): void => {
+    if (!before || before.id !== after.id) return
+
+    const kept = new Set(cartPromotions(after).map(promotion => promotion.code))
+    const dropped = cartPromotions(before)
+      .filter(promotion => !promotion.automatic && !kept.has(promotion.code) && !removing.has(promotion.code))
+      .map(promotion => promotion.code)
+
+    if (dropped.length) setCodeMessage('dropped', dropped)
   }
 
   /** Keeps the cart Medusa answered with, and the cookie for another 30 days */
@@ -326,7 +375,10 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
     if (misplaced(cart)) {
       try {
-        cart = await moveRaw(cart, market())
+        const moved = await moveRaw(cart, market())
+
+        noteDropped(cart, moved)
+        cart = moved
       } catch {
         setNotice('move', t('cart.notices.move'))
       }
@@ -436,7 +488,11 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       try {
         if (!hasBackend(nuxtApp)) throw new Error('No backend')
 
-        commit(await addRaw(variantId, quantity))
+        const before = state.value.cart
+        const added = await addRaw(variantId, quantity)
+
+        noteDropped(before, added)
+        commit(added)
         updateChanges(id)
         errors.delete(variantId)
         result = { ok: true }
@@ -446,6 +502,11 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       }
 
       announce(variantId, label(preview), result)
+
+      return result
+    }).then((result) => {
+      // A discount link's code waits for the cart to hold something
+      if (result.ok) void applyPendingCode()
 
       return result
     })
@@ -468,6 +529,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
           ? (await medusa.store.cart.deleteLineItem(cartId, lineId, { fields: CART_FIELDS })).parent!
           : (await medusa.store.cart.updateLineItem(cartId, lineId, { quantity }, { fields: CART_FIELDS })).cart
 
+        noteDropped(state.value.cart, cart)
         commit(cart)
       }
 
@@ -545,6 +607,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     try {
       const moved = await moveRaw(cart, target)
 
+      noteDropped(cart, moved)
       commit(moved)
 
       return moved
@@ -565,7 +628,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
    *
    * `fields` is `CART_FIELDS`, which the request must ask for. It rejects with Medusa's error. When the cart no longer
    * exists or is already completed, it is forgotten and the call rejects with a `CartError` of `missing`, also when
-   * the visitor has no cart
+   * the visitor has no cart. A code the change made Medusa leave out is said in the discount field, see `codeMessage`
    */
   const change = <T extends Cart>(request: (cart: Cart, fields: string) => Promise<T>): Promise<T> => enqueue(async () => {
     const cart = await current()
@@ -575,13 +638,17 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     try {
       const changed = await request(cart, CART_FIELDS)
 
+      noteDropped(cart, changed)
       commit(changed)
 
       return changed
     } catch (error) {
       const failure = cartFailure(error)
+      // Some routes, like the promotions', answer a cart that no longer exists with a 500
+      const status = (error as { status?: unknown } | undefined)?.status
+      const unexplained = failure === 'error' && (typeof status !== 'number' || status >= 500)
 
-      if ((failure === 'missing' || failure === 'completed') && await fetchCart(cart.id).catch(() => cart) === null) {
+      if ((failure === 'missing' || failure === 'completed' || unexplained) && await fetchCart(cart.id).catch(() => cart) === null) {
         forget()
 
         throw new CartError('missing', { cause: error })
@@ -590,6 +657,110 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       throw error
     }
   })
+
+  /** The message of a code's outcome, in the page's language */
+  const describeCode = (kind: CartCodeMessage['kind'], code: string, count = 1): string => t(`cart.discount.messages.${kind}`, { code }, count)
+
+  const codeResult = (kind: CartCodeMessage['kind'], code: string): CartCodeResult => {
+    setCodeMessage(kind, [code])
+
+    return { kind, code, message: describeCode(kind, code) }
+  }
+
+  /**
+   * Applies a discount code, as the shopper typed it. Medusa keeps a code only when it takes something off the cart,
+   * so a code it accepts but leaves out is `inapplicable`, and is never on the cart. Either way, the outcome is in
+   * `codeMessage` too
+   */
+  const applyCode = async (input: string): Promise<CartCodeResult> => {
+    const typed = cleanCode(input)
+
+    if (!typed) return codeResult('invalid', input.trim())
+
+    const present = findPromotion(state.value.cart, typed)
+
+    if (present) return codeResult('already', present.code)
+
+    // The code Medusa took, in its own letter case, and whether the cart already had it
+    const taken = { code: typed, already: false }
+    let cart: Cart
+
+    try {
+      cart = await change(async (current, fields) => {
+        // Another tab may have applied it since
+        const again = findPromotion(current, typed)
+
+        if (again) {
+          Object.assign(taken, { code: again.code, already: true })
+
+          return current
+        }
+
+        const added = await addPromotionCode(typed, code => medusa.store.cart.addPromotions(current.id, { promo_codes: [code] }, { fields }).then(({ cart }) => cart as Cart))
+
+        taken.code = added.code
+
+        return added.cart
+      })
+    } catch (error) {
+      return codeResult(isUnknownCode(error) ? 'invalid' : 'error', typed)
+    }
+
+    const outcome = promotionOutcome(cart, taken.code)
+
+    if (taken.already || outcome === 'automatic') return codeResult('already', taken.code)
+
+    return codeResult(outcome, taken.code)
+  }
+
+  /** Removes a code from the cart. An automatic promotion can't be removed: Medusa applies it again at once */
+  const removeCode = async (code: string): Promise<CartResult> => {
+    removing.add(code)
+
+    try {
+      await change((cart, fields) => medusa.store.cart.removePromotions(cart.id, { promo_codes: [code] }, { fields }).then(({ cart }) => cart as Cart))
+
+      if (codeMessage.value?.code === code) codeMessage.value = undefined
+
+      return { ok: true }
+    } catch (error) {
+      setCodeMessage('error', [code])
+
+      return { ok: false, failure: cartFailure(error), message: t('cart.error') }
+    } finally {
+      removing.delete(code)
+    }
+  }
+
+  /**
+   * Saves the shopper's note under `note` in the cart's metadata, which Medusa copies to the order. Medusa merges
+   * metadata, so other keys stay, and an empty string removes the key. Resolves with the note as saved, see `cleanNote`
+   */
+  const saveNote = async (input: string): Promise<{ ok: true, note: string } | { ok: false, message: string }> => {
+    const note = cleanNote(input)
+
+    try {
+      const cart = await change((cart, fields) => medusa.store.cart.update(cart.id, { metadata: { [CART_NOTE_KEY]: note } }, { fields }).then(({ cart }) => cart as Cart))
+
+      return { ok: true, note: cartNote(cart) }
+    } catch {
+      return { ok: false, message: t('cart.note.error') }
+    }
+  }
+
+  /**
+   * Applies the code a discount link left for an empty cart, once the cart holds something, then forgets it whatever
+   * became of it: the field says so, like for a code the shopper typed
+   */
+  const applyPendingCode = async (): Promise<void> => {
+    const code = cleanCode(readBrowserCookie(DISCOUNT_CODE_COOKIE))
+
+    if (!code) return
+
+    writeBrowserCookie(DISCOUNT_CODE_COOKIE, null, discountCookieOptions(0, location.protocol === 'https:'))
+
+    await applyCode(code)
+  }
 
   const lines = computed<CartLineState[]>(() => {
     const confirmed = cartLines(state.value.cart)
@@ -674,6 +845,12 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     lineError: (variantId: string) => errors.get(variantId),
     /** The last change that settled, for a live region, see `announce` */
     announcement: computed(() => announcement.value),
+    /** What the discount code field says about the last code applied, or the codes Medusa left out */
+    codeMessage: computed((): (CartCodeMessage & { message: string }) | undefined => codeMessage.value && { ...codeMessage.value, message: describeCode(codeMessage.value.kind, codeMessage.value.code, codeMessage.value.count) }),
+    /** Closes the discount field's message */
+    dismissCodeMessage: () => {
+      codeMessage.value = undefined
+    },
 
     add,
     setQuantity,
@@ -682,12 +859,42 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     move,
     change,
     forget,
+    applyCode,
+    removeCode,
+    saveNote,
 
     /** The browser's first read, see `app/plugins/cart.ts` */
     load: () => enqueue(() => loadRaw().catch(() => null)),
     /** Whether a cart read on the server belongs to another market than the page's, which the browser then moves */
     misplaced
   }
+}
+
+/** A cookie's value in the browser, or `null` on the server and for a value that can't be decoded */
+export const readBrowserCookie = (name: string): string | null => {
+  if (import.meta.server) return null
+
+  const prefix = `${name}=`
+  const value = document.cookie.split('; ').find(cookie => cookie.startsWith(prefix))?.slice(prefix.length)
+
+  try {
+    return value ? decodeURIComponent(value) : null
+  } catch {
+    return null
+  }
+}
+
+/** Writes a cookie in the browser, or removes it when `value` is `null` and `maxAge` 0 */
+export const writeBrowserCookie = (name: string, value: string | null, options: { path: string, maxAge: number, secure: boolean }) => {
+  if (import.meta.server) return
+
+  document.cookie = [
+    `${name}=${value ? encodeURIComponent(value) : ''}`,
+    `Path=${options.path}`,
+    'SameSite=Lax',
+    `Max-Age=${options.maxAge}`,
+    ...(options.secure ? ['Secure'] : [])
+  ].join('; ')
 }
 
 export type CartStore = ReturnType<typeof createCartStore>

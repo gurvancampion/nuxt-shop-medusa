@@ -51,15 +51,31 @@
       "apply": "Anwenden",
       "remove": "Rabattcode {code} entfernen",
       "applied": "Angewendet",
-      "notApplicable": "Nicht auf Ihren Warenkorb anwendbar",
       "title": "Rabatt",
       "amount": "Rabatt ({code})",
-      "before": "Vor Rabatt"
+      "before": "Vor Rabatt",
+      "automatic": "Automatischer Rabatt ({code})",
+      "messages": {
+        "applied": "{code} angewendet.",
+        "already": "{code} ist bereits auf Ihren Warenkorb angewendet.",
+        "invalid": "{code} ist kein gültiger Rabattcode.",
+        "inapplicable": "{code} kann für Ihren Warenkorb nicht verwendet werden. Der Code ist möglicherweise abgelaufen, oder Ihr Warenkorb erfüllt seine Bedingungen nicht.",
+        "dropped": "{code} gilt nicht mehr für Ihren Warenkorb und wurde entfernt. | {code} gelten nicht mehr für Ihren Warenkorb und wurden entfernt.",
+        "error": "Ihre Rabattcodes konnten nicht aktualisiert werden. Bitte versuchen Sie es erneut."
+      },
+      "link": {
+        "applied": "Rabattcode {code} wurde auf Ihren Warenkorb angewendet.",
+        "pending": "Rabattcode {code} wird angewendet, sobald Sie einen Artikel in Ihren Warenkorb legen.",
+        "error": "Rabattcode {code} konnte nicht angewendet werden. Bitte geben Sie ihn in Ihrem Warenkorb ein."
+      }
     },
     "note": {
       "label": "Bestellnotiz",
       "placeholder": "Fügen Sie Ihrer Bestellung eine Notiz hinzu",
-      "save": "Notiz speichern"
+      "save": "Notiz speichern",
+      "error": "Ihre Notiz konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+      "saved": "Notiz gespeichert",
+      "removed": "Notiz entfernt"
     },
     "errors": {
       "stock": "Für diese Menge ist nicht genug auf Lager.",

@@ -51,15 +51,31 @@
       "apply": "Applica",
       "remove": "Rimuovi il codice sconto {code}",
       "applied": "Applicato",
-      "notApplicable": "Non applicabile al tuo carrello",
       "title": "Sconto",
       "amount": "Sconto ({code})",
-      "before": "Prima dello sconto"
+      "before": "Prima dello sconto",
+      "automatic": "Sconto automatico ({code})",
+      "messages": {
+        "applied": "{code} applicato.",
+        "already": "{code} è già applicato al tuo carrello.",
+        "invalid": "{code} non è un codice sconto valido.",
+        "inapplicable": "{code} non può essere usato con il tuo carrello. Potrebbe essere scaduto, oppure il carrello non soddisfa le sue condizioni.",
+        "dropped": "{code} non si applica più al tuo carrello ed è stato rimosso. | {code} non si applicano più al tuo carrello e sono stati rimossi.",
+        "error": "Impossibile aggiornare i codici sconto. Riprova."
+      },
+      "link": {
+        "applied": "Codice sconto {code} applicato al tuo carrello.",
+        "pending": "Il codice sconto {code} verrà applicato quando aggiungerai un articolo al carrello.",
+        "error": "Impossibile applicare il codice sconto {code}. Inseriscilo nel carrello."
+      }
     },
     "note": {
       "label": "Nota per l'ordine",
       "placeholder": "Aggiungi una nota al tuo ordine",
-      "save": "Salva nota"
+      "save": "Salva nota",
+      "error": "Impossibile salvare la nota. Riprova.",
+      "saved": "Nota salvata",
+      "removed": "Nota rimossa"
     },
     "errors": {
       "stock": "Non c'è abbastanza disponibilità per questa quantità.",

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { VNode } from 'vue'
 
+import type { CartSummaryRow } from '#shared/cart'
+
 import { cartSummary } from '#shared/cart'
 
 const props = withDefaults(defineProps<{
@@ -24,7 +26,6 @@ const summary = computed(() => cart.cart.value ? cartSummary(cart.cart.value) : 
 
 const format = (amount: number) => summary.value ? formatMoney(amount, summary.value.currencyCode, locale.value) : ''
 
-// A promotion's row reads as an amount taken off
 const labels = computed(() => ({
   subtotal: $t('cart.subtotal'),
   discount: $t('cart.discount.title'),
@@ -33,9 +34,19 @@ const labels = computed(() => ({
   credit: $t('cart.credit')
 }))
 
+// One row per promotion, named by its code: a code the shopper entered, or an automatic discount, which they can't
+// remove. A promotion's row reads as an amount taken off
+const label = (row: CartSummaryRow) => {
+  if (row.kind !== 'discount' || !row.code) return labels.value[row.kind]
+
+  return row.automatic ? $t('cart.discount.automatic', { code: row.code }) : $t('cart.discount.amount', { code: row.code })
+}
+
 const rows = computed(() => (summary.value?.rows ?? []).map(row => ({
+  key: `${row.kind}:${row.code ?? ''}`,
   kind: row.kind,
-  label: labels.value[row.kind],
+  automatic: !!row.automatic,
+  label: label(row),
   value: row.amount < 0 ? `−${format(-row.amount)}` : format(row.amount)
 })))
 
@@ -51,7 +62,7 @@ const lg = computed(() => props.size === 'lg')
     >
       <div
         v-for="row in rows"
-        :key="row.kind"
+        :key="row.key"
         class="flex justify-between gap-4"
         :class="[lg ? 'text-[15px]' : 'text-sm', { 'text-success': row.kind === 'discount' }]"
       >
@@ -60,7 +71,7 @@ const lg = computed(() => props.size === 'lg')
           class="flex items-center gap-1.5 min-w-0"
         >
           <UIcon
-            name="i-lucide-tag"
+            :name="row.automatic ? 'i-lucide-badge-percent' : 'i-lucide-tag'"
             class="size-3.5 shrink-0"
           />
 
@@ -88,8 +99,17 @@ const lg = computed(() => props.size === 'lg')
       >
         <dt>{{ $t('cart.total') }}</dt>
 
-        <dd class="tabular-nums">
-          {{ summary ? format(summary.total) : '' }}
+        <dd class="flex items-baseline gap-2 tabular-nums">
+          <s
+            v-if="summary?.undiscounted"
+            class="text-muted font-normal"
+            :class="lg ? 'text-[15px]' : 'text-sm'"
+          >
+            <span class="sr-only">{{ $t('cart.discount.before') }}</span>
+            {{ format(summary.undiscounted) }}
+          </s>
+
+          <span>{{ summary ? format(summary.total) : '' }}</span>
         </dd>
       </div>
     </dl>

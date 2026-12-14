@@ -50,6 +50,9 @@ export const cartCookieOptions = (cartId: string | null, secure: boolean): CartC
  * - `compare_at_unit_price` is the price before a sale price list, set when the line is added or its quantity changes
  * - A line's `subtotal` is before its promotions and without tax, its `total` after them with tax, see `cartLine`
  * - The cart's totals are those `cartSummary` adds up
+ * - Its promotions and the adjustments they made on the lines and the shipping, with their tax rates, are what the
+ *   summary's row for each promotion is computed from, see `cartSummary`
+ * - Its `metadata` holds the note, see `CART_NOTE_KEY`
  */
 export const CART_FIELDS = [
   'id',
@@ -57,6 +60,7 @@ export const CART_FIELDS = [
   'currency_code',
   'locale',
   'completed_at',
+  'metadata',
   'total',
   'item_subtotal',
   'item_total',
@@ -68,6 +72,9 @@ export const CART_FIELDS = [
   'discount_tax_total',
   'tax_total',
   'credit_line_total',
+  'promotions.id',
+  'promotions.code',
+  'promotions.is_automatic',
   'items.id',
   'items.created_at',
   'items.variant_id',
@@ -84,7 +91,16 @@ export const CART_FIELDS = [
   'items.original_total',
   'items.discount_total',
   'items.discount_tax_total',
-  'shipping_methods.id'
+  'items.adjustments.amount',
+  'items.adjustments.code',
+  'items.adjustments.promotion_id',
+  'items.adjustments.is_tax_inclusive',
+  'items.tax_lines.rate',
+  'shipping_methods.id',
+  'shipping_methods.adjustments.amount',
+  'shipping_methods.adjustments.code',
+  'shipping_methods.adjustments.promotion_id',
+  'shipping_methods.tax_lines.rate'
 ].join(',')
 
 /**
@@ -165,16 +181,121 @@ export const cartLines = (cart: Cart | null | undefined): CartLine[] => [...cart
 export const cartQuantity = (cart: Cart | null | undefined) =>
   (cart?.items ?? []).reduce((sum, item) => sum + item.quantity, 0)
 
+/** A promotion on the cart, see `cartPromotions` */
+export interface CartPromotion {
+  id: string
+  code: string
+  /**
+   * Applied by Medusa to every cart that meets its conditions, without a code to enter. The shopper can't remove it:
+   * Medusa applies it again on the next change
+   */
+  automatic: boolean
+}
+
+/**
+ * The cart's promotions: the codes the shopper entered that Medusa kept, and the automatic promotions. Medusa only keeps
+ * a promotion that takes something off the cart, see `promotionOutcome`
+ */
+export const cartPromotions = (cart: Cart | null | undefined): CartPromotion[] => (cart?.promotions ?? [])
+  .flatMap(promotion => promotion.code ? [{ id: promotion.id, code: promotion.code, automatic: !!promotion.is_automatic }] : [])
+
+/** The promotion of a code on the cart, whatever its letter case: Medusa's codes are case sensitive, shoppers aren't */
+export const findPromotion = (cart: Cart | null | undefined, code: string) =>
+  cartPromotions(cart).find(promotion => promotion.code.toLowerCase() === code.toLowerCase())
+
 /** One row of the cart summary, in the cart's currency, see `cartSummary` */
 export interface CartSummaryRow {
   kind: 'subtotal' | 'discount' | 'shipping' | 'tax' | 'credit'
   amount: number
+  /**
+   * On a discount row, its promotion's code. Missing on the one row that shows a discount Medusa's totals hold and no
+   * promotion of the cart explains, which shouldn't happen
+   */
+  code?: string
+  /** On a discount row, whether its promotion is automatic, see `CartPromotion` */
+  automatic?: boolean
 }
 
 export interface CartSummary {
   rows: CartSummaryRow[]
   total: number
+  /**
+   * The total without the promotions, crossed out next to it: the total plus Medusa's `discount_total`, which includes
+   * the tax the promotions take off, whether the rows do or not. Missing without a promotion
+   */
+  undiscounted?: number
   currencyCode: string
+}
+
+/** Medusa's adjustment of a line or a shipping method, read with `CART_FIELDS` */
+interface Adjustment {
+  amount?: number | string | null
+  code?: string | null
+  promotion_id?: string | null
+  is_tax_inclusive?: boolean | null
+}
+
+/** The tax rate of a line or a shipping method, as a fraction: Medusa adds up the rates of its tax lines, in percent */
+const taxRate = (lines?: Array<{ rate?: number | string | null }> | null) =>
+  (lines ?? []).reduce((sum, line) => sum + (Number(line.rate) || 0), 0) / 100
+
+/**
+ * What each promotion takes off, in the summary's terms: with tax when `inclusive`, without it otherwise. Medusa keeps
+ * one adjustment per promotion on each line and shipping method it lowers, and computes the line's totals from them
+ * (see `calculateAdjustmentTotal` in `@medusajs/utils`): an adjustment's amount includes tax when it says so, which
+ * only a line's can, and the tax on the rest is added at the line's rate
+ */
+const promotionAmounts = (cart: Cart, inclusive: boolean) => {
+  const amounts = new Map<string, number>()
+
+  const add = (adjustments: Adjustment[] | null | undefined, rate: number, adjustmentIncludesTax: (adjustment: Adjustment) => boolean) => {
+    for (const adjustment of adjustments ?? []) {
+      const key = adjustment.promotion_id ?? adjustment.code
+      const amount = Number(adjustment.amount) || 0
+
+      if (!key || !amount) continue
+
+      const withTax = adjustmentIncludesTax(adjustment)
+      const value = inclusive ? (withTax ? amount : amount * (1 + rate)) : (withTax ? amount / (1 + rate) : amount)
+
+      amounts.set(key, (amounts.get(key) ?? 0) + value)
+    }
+  }
+
+  for (const item of cart.items ?? []) {
+    add(item.adjustments as Adjustment[] | undefined, taxRate(item.tax_lines), adjustment => !!adjustment.is_tax_inclusive)
+  }
+
+  // A shipping method's adjustment never includes tax
+  for (const method of cart.shipping_methods ?? []) {
+    add(method.adjustments as Adjustment[] | undefined, taxRate(method.tax_lines), () => false)
+  }
+
+  return amounts
+}
+
+/**
+ * One discount row per promotion, automatic promotions first, which split Medusa's own discount total `discount` in
+ * proportion to what each promotion's adjustments take off. Their sum is then exactly Medusa's, whatever its rounding
+ */
+const discountRows = (cart: Cart, inclusive: boolean, discount: number): CartSummaryRow[] => {
+  const amounts = promotionAmounts(cart, inclusive)
+  const promotions = cartPromotions(cart).sort((a, b) => Number(b.automatic) - Number(a.automatic))
+  const shares = promotions.flatMap((promotion) => {
+    const amount = (amounts.get(promotion.id) ?? 0) + (amounts.get(promotion.code) ?? 0)
+
+    return amount ? [{ promotion, amount }] : []
+  })
+  const sum = shares.reduce((total, share) => total + share.amount, 0)
+
+  if (!sum) return [{ kind: 'discount', amount: discount }]
+
+  return shares.map(({ promotion, amount }) => ({
+    kind: 'discount',
+    amount: discount * amount / sum,
+    code: promotion.code,
+    automatic: promotion.automatic
+  }))
 }
 
 /**
@@ -182,41 +303,175 @@ export interface CartSummary {
  * with tax, less the promotions and the credit lines (see `decorateCartTotals` in `@medusajs/utils`):
  * - When the cart's prices include tax, like in most of Europe, the rows do too, like the product page: subtotal, then
  *   the promotions, then shipping. The tax is part of them, so it has no row
- * - Otherwise the rows are without tax, like the account's order page: subtotal, promotions, shipping, then the tax
+ * - Otherwise the rows are without tax, like the account's order page: subtotal, promotions, shipping, then the tax.
+ *   The promotions add up to the order page's one discount row, `discount_total - discount_tax_total`
  *
- * The subtotal is before promotions. Shipping only shows once the cart has a shipping method, tax and credit when they
- * aren't zero. Each row is rounded to the currency's minor unit so that the rows add up to the total shown
+ * The subtotal is before promotions, and each promotion has its own row, see `discountRows`. Shipping only shows once
+ * the cart has a shipping method, tax and credit when they aren't zero. Each row is rounded to the currency's minor
+ * unit so that the rows add up to the total shown
  */
 export const cartSummary = (cart: Cart): CartSummary => {
   const items = cart.items ?? []
   const inclusive = items.length > 0 && items.every(item => item.is_tax_inclusive)
   const shipped = (cart.shipping_methods?.length ?? 0) > 0
 
-  const rows: Array<CartSummaryRow & { always?: boolean }> = inclusive
-    ? [
-        { kind: 'subtotal', amount: cart.original_item_total ?? 0, always: true },
-        { kind: 'discount', amount: -((cart.original_item_total ?? 0) - (cart.item_total ?? 0) + (cart.original_shipping_total ?? 0) - (cart.shipping_total ?? 0)) },
-        { kind: 'shipping', amount: cart.original_shipping_total ?? 0, always: shipped }
-      ]
-    : [
-        { kind: 'subtotal', amount: cart.item_subtotal ?? 0, always: true },
-        { kind: 'discount', amount: -((cart.discount_total ?? 0) - (cart.discount_tax_total ?? 0)) },
-        { kind: 'shipping', amount: cart.shipping_subtotal ?? 0, always: shipped },
-        { kind: 'tax', amount: cart.tax_total ?? 0 }
-      ]
+  const discount = inclusive
+    ? -((cart.original_item_total ?? 0) - (cart.item_total ?? 0) + (cart.original_shipping_total ?? 0) - (cart.shipping_total ?? 0))
+    : -((cart.discount_total ?? 0) - (cart.discount_tax_total ?? 0))
 
-  rows.push({ kind: 'credit', amount: -(cart.credit_line_total ?? 0) })
+  const rows: Array<CartSummaryRow & { always?: boolean }> = [
+    { kind: 'subtotal', amount: (inclusive ? cart.original_item_total : cart.item_subtotal) ?? 0, always: true },
+    ...discount ? discountRows(cart, inclusive, discount) : [],
+    { kind: 'shipping', amount: (inclusive ? cart.original_shipping_total : cart.shipping_subtotal) ?? 0, always: shipped },
+    ...inclusive ? [] : [{ kind: 'tax' as const, amount: cart.tax_total ?? 0 }],
+    { kind: 'credit', amount: -(cart.credit_line_total ?? 0) }
+  ]
 
   const amounts = roundToTotal(rows.map(row => row.amount), cart.total ?? 0, currencyDigits(cart.currency_code))
 
   return {
     rows: rows
-      .map((row, index) => ({ kind: row.kind, amount: amounts[index]!, always: row.always }))
+      .map((row, index) => ({ ...row, amount: amounts[index]! }))
       .filter(row => row.always || row.amount !== 0)
-      .map(({ kind, amount }) => ({ kind, amount })),
+      .map(({ always: _, ...row }) => row),
     total: cart.total ?? 0,
+    ...(cart.discount_total ?? 0) > 0 && { undiscounted: (cart.total ?? 0) + cart.discount_total! },
     currencyCode: cart.currency_code
   }
+}
+
+/** The key of the cart's metadata that holds the shopper's note. Medusa copies the cart's metadata to the order */
+export const CART_NOTE_KEY = 'note'
+
+/** The longest note, in characters: room for delivery instructions or a gift message */
+export const CART_NOTE_MAX_LENGTH = 500
+
+/** The cart's note, or an empty string */
+export const cartNote = (cart: Cart | null | undefined) => {
+  const note = cart?.metadata?.[CART_NOTE_KEY]
+
+  return typeof note === 'string' ? note : ''
+}
+
+/**
+ * A note as it's saved: plain text, with Windows line ends made `\n`, without the control characters a text field
+ * can't show and PostgreSQL refuses in JSON (`\u0000` fails the whole request), nor the bidirectional overrides that
+ * would show the text in another order in the admin than it was written in, trimmed and cut to `CART_NOTE_MAX_LENGTH`
+ * characters. It's always shown as text, never as HTML
+ */
+export const cleanNote = (value: string) => [...value
+  .replace(/\r\n?/g, '\n')
+  // eslint-disable-next-line no-control-regex
+  .replace(/[\u0000-\u0008\u000B-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '')
+  .trim()]
+  .slice(0, CART_NOTE_MAX_LENGTH)
+  .join('')
+  .trim()
+
+/**
+ * The cookie of a discount link's code that waits for the cart to hold something: Medusa only keeps a code that takes
+ * something off the cart, so a link opened with an empty cart, or none, leaves its code here. The browser applies it
+ * after the next add, then removes the cookie, see `server/routes/discount/[code].get.ts`
+ */
+export const DISCOUNT_CODE_COOKIE = 'discount_code'
+
+/** How long a discount link's code waits for an add, in seconds */
+export const DISCOUNT_CODE_MAX_AGE = 60 * 60 * 24 * 7
+
+/**
+ * The cookie that tells the page a discount link opened what became of its code, like `applied:WELCOME10`, see
+ * `DiscountLinkOutcome`. Only this site's server sets it, it holds no message, only an outcome the page words itself and
+ * the code shown as text, and it's read once after the page has loaded, then removed. A query parameter would be cached
+ * with the page, and anyone could write one into a link
+ */
+export const DISCOUNT_NOTICE_COOKIE = 'discount_notice'
+
+/** How long the page has to read a discount link's outcome, in seconds */
+export const DISCOUNT_NOTICE_MAX_AGE = 60
+
+/**
+ * What a discount link did with its code:
+ * - `applied`: it's on the cart and takes something off
+ * - `pending`: the cart is empty, it applies after the next add, see `DISCOUNT_CODE_COOKIE`
+ * - `invalid`: no promotion has it
+ * - `inapplicable`: Medusa accepted it but it takes nothing off the cart, see `promotionOutcome`
+ * - `error`: the backend couldn't be reached or isn't configured
+ */
+export type DiscountLinkOutcome = 'applied' | 'pending' | 'invalid' | 'inapplicable' | 'error'
+
+const DISCOUNT_LINK_OUTCOMES: DiscountLinkOutcome[] = ['applied', 'pending', 'invalid', 'inapplicable', 'error']
+
+/** A discount link's outcome as the notice cookie holds it, see `DISCOUNT_NOTICE_COOKIE` */
+export const formatDiscountNotice = (outcome: DiscountLinkOutcome, code: string) => `${outcome}:${code}`
+
+/** The outcome and the code of the notice cookie, or `undefined` for a value that isn't one */
+export const parseDiscountNotice = (value: string | null | undefined) => {
+  const separator = value?.indexOf(':') ?? -1
+  const outcome = value?.slice(0, separator) as DiscountLinkOutcome
+  const code = cleanCode(value?.slice(separator + 1))
+
+  return separator > 0 && code && DISCOUNT_LINK_OUTCOMES.includes(outcome) ? { outcome, code } : undefined
+}
+
+/** The attributes of the two discount link cookies: first-party on the whole site, like the cart's */
+export const discountCookieOptions = (maxAge: number, secure: boolean) => ({
+  path: '/',
+  sameSite: 'lax' as const,
+  secure,
+  maxAge
+})
+
+/** The longest code a shopper can enter, in characters, which is also what a discount link accepts */
+export const PROMOTION_CODE_MAX_LENGTH = 100
+
+/** A code as the shopper typed it, without spaces around it, or `undefined` when there's none or it can't be one */
+export const cleanCode = (value: unknown) => {
+  const code = typeof value === 'string' ? value.trim() : ''
+
+  // eslint-disable-next-line no-control-regex
+  return code && code.length <= PROMOTION_CODE_MAX_LENGTH && !/[\u0000-\u001F\u007F]/.test(code) ? code : undefined
+}
+
+/**
+ * Whether Medusa refused a code because no promotion has it: 400 `invalid_data`, "The promotion code … is invalid",
+ * from the promotion routes, and from cart creation with `promo_codes`. A code that exists, but is expired, inactive,
+ * used up or doesn't apply, is accepted and changes nothing, see `promotionOutcome`
+ */
+export const isUnknownCode = (error: unknown) => {
+  const { status, message } = (error ?? {}) as { status?: unknown, message?: unknown }
+
+  return status === 400 && typeof message === 'string' && /promotion code .* is invalid/i.test(message)
+}
+
+/**
+ * Adds a code with `send`, which answers with the cart. Medusa's codes are case sensitive and shoppers type them
+ * any way, so a code Medusa doesn't know is tried again in capitals, the usual way to write them. Resolves with the
+ * cart and the code Medusa took, or rejects with Medusa's last error
+ */
+export const addPromotionCode = async <T extends Cart>(code: string, send: (code: string) => Promise<T>) => {
+  const upper = code.toUpperCase()
+
+  try {
+    return { cart: await send(code), code }
+  } catch (error) {
+    if (upper === code || !isUnknownCode(error)) throw error
+
+    return { cart: await send(upper), code: upper }
+  }
+}
+
+/**
+ * What adding a code did, from the cart Medusa answered with. Medusa answers 200 to any code a promotion has, and only
+ * links the promotion to the cart when it takes something off it: a code that is expired, inactive, used up, in
+ * another currency, for items the cart doesn't hold or with a condition the cart doesn't meet, is left out without a
+ * word. Its absence from the cart's promotions is the only sign, so `inapplicable` covers all of them
+ */
+export const promotionOutcome = (cart: Cart, code: string): 'applied' | 'automatic' | 'inapplicable' => {
+  const promotion = cartPromotions(cart).find(promotion => promotion.code === code)
+
+  if (!promotion) return 'inapplicable'
+
+  return promotion.automatic ? 'automatic' : 'applied'
 }
 
 /**

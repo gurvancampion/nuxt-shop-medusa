@@ -130,7 +130,9 @@ export default defineNuxtConfig({
     '/*/account/**': { headers: { 'cache-control': 'no-store' } },
     // The cart page renders the visitor's cart
     '/cart': { headers: { 'cache-control': 'no-store' } },
-    '/*/cart': { headers: { 'cache-control': 'no-store' } }
+    '/*/cart': { headers: { 'cache-control': 'no-store' } },
+    // A discount link changes the visitor's cart, see `server/routes/discount/[code].get.ts`
+    '/discount/**': { headers: { 'cache-control': 'no-store' } }
   },
 
   experimental: {

@@ -34,7 +34,14 @@ usePageSeo({
         :ui="{ body: 'flex flex-col gap-7 p-7 sm:p-7' }"
         class="lg:sticky lg:top-[calc(var(--ui-header-height)+--spacing(6))]"
       >
-        <CartSummary size="lg" />
+        <CartDiscounts size="lg" />
+
+        <CartNote />
+
+        <CartSummary
+          size="lg"
+          class="pt-6 border-t border-default"
+        />
       </UCard>
     </div>
   </UContainer>
