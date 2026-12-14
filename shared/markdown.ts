@@ -46,12 +46,17 @@ const toText = (nodes: Node[]): string => nodes
   .join('')
 
 /**
+ * The nodes of untrusted markdown, with only the elements of plain markdown and the headings two levels down, see
+ * `renderUntrustedMarkdown`. The markdown pages for agents write them back as markdown, see `server/utils/markdown.ts`
+ */
+export const parseUntrustedMarkdown = async (markdown: string) => (await parse(markdown)).nodes.map(adjust)
+
+/**
  * Untrusted markdown as HTML to render with `v-html`, and as plain text. Plain text is valid markdown, so a description
  * without formatting comes back as its paragraphs
  */
 export const renderUntrustedMarkdown = async (markdown: string) => {
-  const document = await parse(markdown)
-  const nodes = document.nodes.map(adjust)
+  const nodes = await parseUntrustedMarkdown(markdown)
 
   return {
     html: await render({ nodes }, { format: 'text/html' }),

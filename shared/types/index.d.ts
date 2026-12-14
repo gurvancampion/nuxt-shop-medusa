@@ -44,6 +44,19 @@ declare module 'h3' {
     catalog?: CatalogClient
     /** The customer's token, kept in the token cookie, see `server/utils/customer-token.ts` */
     customerToken?: CustomerTokenStorage
+    /** Runs the request's catalog requests a few at a time, see `server/utils/medusa.ts` */
+    catalogQueue?: <T>(task: () => Promise<T>) => Promise<T>
+    /** What the markdown pages a request renders share, see `server/utils/agent-source.ts` */
+    agentPages?: {
+      /** Each value read once per request, like a market's catalog */
+      memo: Map<string, Promise<unknown>>
+      /** Whether a page was rendered with less than its page shows */
+      degraded: boolean
+      /** Whether the pages are rendered for the server's cache, rather than for this response, see `llms-full.txt` */
+      rendering: boolean
+      /** Aborts the request's backend reads when the whole response is given up */
+      signal?: AbortSignal
+    }
   }
 }
 
