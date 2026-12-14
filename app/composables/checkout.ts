@@ -78,14 +78,28 @@ export const useCheckout = () => {
    */
   const enabledPaymentProviders = (regionId: string) => listPaymentProviderIds(medusa, regionId)
 
-  /** Starts a payment session with a provider, see `startPaymentSession`. The cart then holds it */
-  const startSession = (providerId: string, data?: Record<string, unknown>) =>
-    cart.change((current, fields) => startPaymentSession(medusa, current, providerId, fields, data))
+  /**
+   * Starts a payment session with a provider, see `startPaymentSession`. The cart then holds it. Not for a signed-in
+   * customer's cart whose customer is someone else, see `useCart().mayOrder`
+   */
+  const startSession = async (providerId: string, data?: Record<string, unknown>) => {
+    const cartId = cart.cart.value?.id
 
-  /** Completes a cart, the visitor's unless another is named, see `completeCart` */
-  const complete = (cartId = cart.cart.value?.id) => cartId
-    ? completeCart(medusa, cartId)
-    : Promise.resolve<CompletionOutcome>({ type: 'failure', failure: 'missing', message: '' })
+    if (cartId && !await cart.mayOrder(cartId)) throw new Error('The cart is not the signed-in customer\'s')
+
+    return cart.change((current, fields) => startPaymentSession(medusa, current, providerId, fields, data))
+  }
+
+  /**
+   * Completes a cart, the visitor's unless another is named, see `completeCart`. A signed-in customer can't place the
+   * order of a cart whose customer is someone else, see `useCart().mayOrder`
+   */
+  const complete = async (cartId = cart.cart.value?.id): Promise<CompletionOutcome> => {
+    if (!cartId) return { type: 'failure', failure: 'missing', message: '' }
+    if (!await cart.mayOrder(cartId)) return { type: 'failure', failure: 'owner', message: '' }
+
+    return completeCart(medusa, cartId)
+  }
 
   /**
    * After the order: the visitor's cart is forgotten when it's the one completed, so the header, the drawer and the
