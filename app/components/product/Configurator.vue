@@ -194,17 +194,19 @@ useAgentTool(defineAgentTool({
 })
 
 // Adds like the button does, so the drawer opens on the new line, unless the assistant's panel already shows what the
-// agent did. On the product page it opens once the cart has answered: the drawer is a modal, which would hide the
-// activity's stop button from the keyboard and screen readers while the call runs
+// agent did. On the product page it opens once the cart has answered: the drawer is a modal, which would cover the
+// activity's stop button while the call runs. A call the visitor stopped before the cart was asked adds nothing, and
+// once stopped the drawer stays closed. The request already sent can't be taken back, so the item may be in the cart,
+// which the header's count shows: the description tells the agent to read the cart
 useAgentTool(defineAgentTool({
   name: 'add_to_cart',
-  description: 'Add the product on screen to the cart, with the options selected on the page. Use when the user wants to buy it, after choosing its options with select_options.',
+  description: 'Add the product on screen to the cart, with the options selected on the page. Use when the user wants to buy it, after choosing its options with select_options. If the user stops it, the item may already be in the cart: read it with get_cart.',
   input: z.object({
     quantity: z.number().int().min(1).max(10).optional().describe('How many to add, 1 by default.')
   })
 }), {
   enabled: () => addable.value && !covered.value,
-  async execute({ quantity: count = 1 }) {
+  async execute({ quantity: count = 1 }, { signal }) {
     if (count > maxQuantity.value) throw new Error(`The quantity must be a whole number from 1 to ${maxQuantity.value}.`)
 
     quantity.value = count
@@ -212,9 +214,12 @@ useAgentTool(defineAgentTool({
     await nextTick()
 
     const added = summary.value
+
+    if (signal.aborted) throw new Error('Stopped before anything was added.')
+
     const result = await add({ quiet: assistant.open.value || !props.compact })
 
-    if (result && !assistant.open.value && !props.compact) drawer.value = true
+    if (result && !signal.aborted && !assistant.open.value && !props.compact) drawer.value = true
 
     if (!result) throw new Error(`${describe().reason ?? 'This choice'} can't be added to the cart.`)
     if (!result.ok) throw new Error(result.message)

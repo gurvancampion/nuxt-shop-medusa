@@ -11,6 +11,10 @@ import type { StoreToolsContext } from '~/utils/store-tools'
 //
 // It's on every page, so the entry chunk only holds the definitions, with JSON schemas rather than zod ones. What a call
 // runs, `app/utils/store-tools.ts`, loads on the first call
+// `update_cart` calls reach `store-tools.ts` in the order they came, even while the first one loads it: each waits for
+// the one before to have it, then takes its turn there, see `inCartTurn`
+let cartCalls: Promise<unknown> = Promise.resolve()
+
 export default defineComponent({
   name: 'AppStoreTools',
   setup() {
@@ -39,7 +43,7 @@ export default defineComponent({
     const pagination = {
       type: 'object',
       properties: {
-        limit: { type: 'integer', minimum: 1, maximum: 20, description: 'How many products to return, 6 by default.' },
+        limit: { type: 'integer', minimum: 1, maximum: 20, description: 'How many products to return, 6 by default. For browse_store without a collection, how many of each list, 20 by default.' },
         cursor: { type: 'string', description: 'The cursor of the previous result, for the next products.' }
       }
     }
@@ -93,6 +97,8 @@ export default defineComponent({
     useAgentTool(defineAgentTool<StoreToolInput<'showVariant'>>({
       name: 'show_variant',
       description: 'Open a product\'s page on one of its variants, so the user sees its images, price and stock, and the page\'s own tools like add_to_cart. Use when the user wants to see a product.',
+      // It returns the product's title and option values, which the store wrote
+      annotations: { untrustedContentHint: true },
       inputSchema: {
         type: 'object',
         properties: {
@@ -104,7 +110,7 @@ export default defineComponent({
 
     useAgentTool(defineAgentTool<StoreToolInput<'browseStore'>>({
       name: 'browse_store',
-      description: 'Browse the store. Without a collection: its departments, collections, product types, pages and policies. With one: its products, as its page lists them, in the currency on screen. Use when the user wants to see what the store sells.',
+      description: 'Browse the store. Without a collection: its departments, collections, product types, pages and policies, 20 of each at a time. With one: its products, as its page lists them, in the currency on screen. Use when the user wants to see what the store sells.',
       annotations: reads,
       inputSchema: {
         type: 'object',
@@ -121,7 +127,7 @@ export default defineComponent({
     useAgentTool(defineAgentTool<StoreToolInput<'getPage'>>({
       name: 'get_page',
       description: 'Read a policy or a page of the store as markdown, in the language on screen: shipping, refund, privacy, terms, or a page like about or contact. Use for questions about delivery, returns, privacy, terms or the store itself.',
-      annotations: { readOnlyHint: true },
+      annotations: reads,
       inputSchema: {
         type: 'object',
         properties: {
@@ -140,7 +146,7 @@ export default defineComponent({
 
     useAgentTool(defineAgentTool<StoreToolInput<'updateCart'>>({
       name: 'update_cart',
-      description: 'Change the user\'s cart: each item sets how many of a variant or a line the cart holds, which adds it, changes its quantity, or removes it with 0. Lines not listed stay. Returns the cart, and a message for each item that failed, like one out of stock.',
+      description: 'Change the user\'s cart: each item sets how many of a variant or a line the cart holds, which adds it, changes its quantity, or removes it with 0. Lines not listed stay. Returns the cart, and a message for each item that failed, like one out of stock. If the user stops it, the items already sent may be in the cart: read it with get_cart.',
       annotations: { untrustedContentHint: true },
       inputSchema: {
         type: 'object',
@@ -165,7 +171,16 @@ export default defineComponent({
         },
         required: ['line_items']
       }
-    }), { execute: async (input, { signal }) => (await tools()).updateCart(context, input, signal) })
+    }), {
+      execute: (input, { signal }) => {
+        const turn = cartCalls.then(tools)
+        const result = turn.then(module => module.updateCart(context, input, signal))
+
+        cartCalls = turn.catch(() => {})
+
+        return result
+      }
+    })
 
     useAgentTool(defineAgentTool<StoreToolInput<'proceedToCheckout'>>({
       name: 'proceed_to_checkout',

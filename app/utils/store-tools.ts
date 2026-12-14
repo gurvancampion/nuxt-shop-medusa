@@ -50,6 +50,14 @@ interface ToolPagination {
 
 const PAGE_SIZE = 6
 const MAX_PAGE_SIZE = 20
+/** How many of each list `browse_store` gives without a collection, a page at a time */
+const SECTION_PAGE_SIZE = 20
+/** The most options a product's result lists, and values of each in `get_product` and in a list of products */
+const MAX_OPTIONS = 6
+const MAX_OPTION_VALUES = 30
+const MAX_LISTED_VALUES = 10
+/** The most names an error message lists, like the values of an option */
+const MAX_LISTED_NAMES = 30
 /** The most variants `get_product` lists, past which it says how many there are */
 const MAX_VARIANTS = 30
 /** The most lines `get_cart` lists */
@@ -105,13 +113,17 @@ const plainDescription = (markdown: string | undefined) => storeText(markdown
   ?.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
   .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
-  .replace(/[*_~`]+/g, ''), 600)
+  // Emphasis markers, but not an underscore inside a word, like `snake_case`
+  .replace(/[*~`]+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, ''), 600)
 
 /** What an agent passed, quoted in a message about it: one line, cut, never markup the message could be read as */
 const echo = (value: unknown) => JSON.stringify(String(value).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').slice(0, 60))
 
 /** An id an agent passed, or `undefined` when it isn't a short string */
 const readId = (value: unknown) => typeof value === 'string' && value.trim() && value.trim().length <= MAX_ID_LENGTH ? value.trim() : undefined
+
+/** Names an error message lists, at most `MAX_LISTED_NAMES`, saying how many it leaves out */
+const nameList = (names: (string | undefined)[]) => `${JSON.stringify(names.slice(0, MAX_LISTED_NAMES))}${names.length > MAX_LISTED_NAMES ? ` and ${names.length - MAX_LISTED_NAMES} more` : ''}`
 
 /** Folded for a comparison that ignores case and accents, like `Écru` and `ecru` */
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}+/gu, '').trim().toLowerCase()
@@ -129,8 +141,8 @@ const priceFields = (context: StoreToolsContext, price: ProductPrice | undefined
 const productPath = (context: StoreToolsContext, handle: string) => context.localePath(`/products/${encodeURIComponent(handle)}`)
 
 /** The page size and the page of a tool's `pagination`, its cursor being the next page's number */
-const readPagination = (pagination: ToolPagination | undefined) => {
-  const limit = pagination?.limit ?? PAGE_SIZE
+const readPagination = (pagination: ToolPagination | undefined, pageSize = PAGE_SIZE) => {
+  const limit = pagination?.limit ?? pageSize
   const cursor = pagination?.cursor
 
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_PAGE_SIZE) throw new ToolError(`pagination.limit must be a whole number from 1 to ${MAX_PAGE_SIZE}.`)
@@ -150,6 +162,7 @@ const listedProduct = (context: StoreToolsContext, product: HttpTypes.StoreProdu
   // In the admin's order, like the product page, sizes in size order: `*options.values` brings their rank
   const options = (product.options ?? []).filter(option => (option.values?.length ?? 0) > 1)
     .map(option => ({ ...option, values: [...option.values ?? []].sort((a, b) => ((a as { rank?: number }).rank ?? Infinity) - ((b as { rank?: number }).rank ?? Infinity)) }))
+  const cut = options.length > MAX_OPTIONS || options.some(option => option.values.length > MAX_LISTED_VALUES)
 
   // No handle: the URL holds it, and `get_product` takes either
   return {
@@ -159,8 +172,9 @@ const listedProduct = (context: StoreToolsContext, product: HttpTypes.StoreProdu
     ...priceFields(context, card.price, card.priceRange),
     availability: availabilityText[card.availability],
     ...options.length > 0 && {
-      options: Object.fromEntries(options.map(option => [storeText(option.title, 60), (option.values ?? []).map(value => storeText(value.value, 60))]))
+      options: Object.fromEntries(options.slice(0, MAX_OPTIONS).map(option => [storeText(option.title, 60), option.values.slice(0, MAX_LISTED_VALUES).map(value => storeText(value.value, 60))]))
     },
+    ...cut && { options_note: 'It has more options or values than listed: get_product lists them.' },
     // A product with one variant can go in the cart as it is
     ...card.variantId && { variant_id: card.variantId }
   }
@@ -275,7 +289,7 @@ const resolveProduct = async (context: StoreToolsContext, value: unknown, signal
 const choosableOptions = (product: ProductDetail) => product.options.filter(option => option.values.length > 1)
 
 /** The variant's value of each option, by name, like `{ Size: 'M' }` */
-const variantOptions = (product: ProductDetail, variant: ProductVariant) => Object.fromEntries(choosableOptions(product).map(option => [
+const variantOptions = (product: ProductDetail, variant: ProductVariant) => Object.fromEntries(choosableOptions(product).slice(0, MAX_OPTIONS).map(option => [
   storeText(option.title, 60),
   storeText(option.values.find(value => value.id === variant.options[option.id])?.value, 60)
 ]))
@@ -317,11 +331,11 @@ const readSelection = (product: ProductDetail, selected: unknown) => {
 
     const option = product.options.find(option => fold(option.title) === fold(name))
 
-    if (!option) throw new ToolError(`The product has no option ${echo(name)}. Its options are ${JSON.stringify(product.options.map(option => storeText(option.title, 60)))}.`)
+    if (!option) throw new ToolError(`The product has no option ${echo(name)}. Its options are ${nameList(product.options.map(option => storeText(option.title, 60)))}.`)
 
     const value = option.values.find(value => fold(value.value) === fold(label))
 
-    if (!value) throw new ToolError(`${JSON.stringify(storeText(option.title, 60))} has no value ${echo(label)}. Its values are ${JSON.stringify(option.values.map(value => storeText(value.value, 60)))}.`)
+    if (!value) throw new ToolError(`${JSON.stringify(storeText(option.title, 60))} has no value ${echo(label)}. Its values are ${nameList(option.values.map(value => storeText(value.value, 60)))}.`)
 
     choice.set(option.id, value.id)
   }
@@ -380,9 +394,10 @@ export const getProduct = (context: StoreToolsContext, input: { id?: string, sel
     ...priceFields(context, cheapest, new Set(priced.map(price => price.amount)).size > 1),
     // Like the product page: a value exists when a variant has it with the other options chosen, and is available when
     // one of those can be bought. Each says so only when it doesn't, to keep the result short
-    options: choosableOptions(product).map(option => ({
+    options: choosableOptions(product).slice(0, MAX_OPTIONS).map(option => ({
       name: storeText(option.title, 60),
-      values: option.values.map((value) => {
+      ...option.values.length > MAX_OPTION_VALUES && { values_total: option.values.length },
+      values: option.values.slice(0, MAX_OPTION_VALUES).map((value) => {
         const candidates = product.variants.filter(variant => variant.options[option.id] === value.id && matches(variant, choice, option.id))
 
         return {
@@ -404,7 +419,11 @@ export const getProduct = (context: StoreToolsContext, input: { id?: string, sel
         stock: stockText(variant)
       }
     }),
+    ...choosableOptions(product).length > MAX_OPTIONS && { options_total: choosableOptions(product).length },
     ...variants.length > MAX_VARIANTS && { variants_total: variants.length },
+    ...(variants.length > MAX_VARIANTS || choosableOptions(product).some(option => option.values.length > MAX_OPTION_VALUES)) && {
+      note: 'Not every value or variant is listed: pass the options the user wants in selected to list the variants that have them.'
+    },
     ...!variants.length && { message: 'No variant has these options.' }
   }
 })
@@ -487,14 +506,24 @@ export const browseStore = (context: StoreToolsContext, input: { collection?: st
   const t = context.t
 
   if (input?.collection === undefined || input.collection === '') {
-    if (input?.type || input?.sort || input?.pagination) throw new ToolError('Pass a collection to list its products: a handle from browse_store without arguments, or "all".')
+    if (input?.type || input?.sort) throw new ToolError('Pass a collection to list its products: a handle from browse_store without arguments, or "all".')
 
-    return {
-      all_products: { title: t('collection.allProducts.title'), handle: 'all', url: context.localePath('/collections/all') },
+    // Each list a page at a time, `SECTION_PAGE_SIZE` by default, like a store with many collections
+    const { limit, page } = readPagination(input?.pagination, SECTION_PAGE_SIZE)
+    const lists = {
       departments: departments.map(entry),
       collections: sortByMenu(catalog.collections, menu).map(entry),
       types: types.map(entry),
       pages: await listPages(context, signal).catch(() => [])
+    }
+    const cut = Object.entries(lists).filter(([, list]) => list.length > page * limit)
+
+    return {
+      ...page === 1 && { all_products: { title: t('collection.allProducts.title'), handle: 'all', url: context.localePath('/collections/all') } },
+      ...Object.fromEntries(Object.entries(lists).map(([name, list]) => [name, list.slice((page - 1) * limit, page * limit)])),
+      ...cut.length > 0 && {
+        pagination: { has_next_page: true, cursor: String(page + 1), totals: Object.fromEntries(cut.map(([name, list]) => [name, list.length])) }
+      }
     }
   }
 
@@ -509,7 +538,7 @@ export const browseStore = (context: StoreToolsContext, input: { collection?: st
   if (handle === 'all') {
     const type = typeHandle ? types.find(type => type.handle === typeHandle) : undefined
 
-    if (typeHandle && !type) throw new ToolError(`No product type has the handle ${echo(typeHandle)}. The types are ${JSON.stringify(types.map(type => type.handle))}.`)
+    if (typeHandle && !type) throw new ToolError(`No product type has the handle ${echo(typeHandle)}. The types are ${nameList(types.map(type => type.handle))}.`)
 
     return {
       collection: type ? entry(type) : { title: t('collection.allProducts.title'), handle: 'all', url: context.localePath('/collections/all') },
@@ -521,7 +550,7 @@ export const browseStore = (context: StoreToolsContext, input: { collection?: st
 
   if (!listing) {
     throw new ToolError(typeHandle && findCatalogEntry(catalog, handle)
-      ? `${echo(handle)} has no product type ${echo(typeHandle)}. The types are ${JSON.stringify(types.map(type => type.handle))}.`
+      ? `${echo(handle)} has no product type ${echo(typeHandle)}. The types are ${nameList(types.map(type => type.handle))}.`
       : `No collection has the handle ${echo(handle)}. Call browse_store without arguments for the list.`)
   }
 
@@ -541,6 +570,34 @@ export const browseStore = (context: StoreToolsContext, input: { collection?: st
   }
 })
 
+/**
+ * The language of the file a content page shows in the market on screen: its own, or the default market's when the file
+ * isn't translated. From the lists the storefront already reads, cached like every content route
+ */
+const contentLanguage = async (context: StoreToolsContext, path: string, signal?: AbortSignal) => {
+  const query = { language: context.market.value.language }
+  const [, kind, blog, handle] = path.split('/')
+
+  if (kind === 'blogs') {
+    const { articles } = await request(signal, signal => $fetch(`/api/content/blogs/${blog}`, { query, signal }))
+
+    return articles.find(article => article.handle === handle)?.language
+  }
+
+  const entries = await request(signal, signal => $fetch('/api/content/search', { query, signal }))
+
+  return entries.find(entry => entry.path === path)?.language
+}
+
+/** A language's name in English, like `French` for `fr` */
+const languageName = (language: string) => {
+  try {
+    return new Intl.DisplayNames('en', { type: 'language' }).of(language) ?? language
+  } catch {
+    return language
+  }
+}
+
 /** `get_page`: a policy, a page or an article as markdown, its markdown version for agents, in the market on screen */
 export const getPage = (context: StoreToolsContext, input: { path: string }, signal?: AbortSignal) => run(context, async () => {
   const raw = typeof input?.path === 'string' ? input.path.trim() : ''
@@ -558,19 +615,28 @@ export const getPage = (context: StoreToolsContext, input: { path: string }, sig
   }
 
   const url = context.localePath(path)
-  const markdown = await request(signal, signal => $fetch<string>(`${url}.md`, { responseType: 'text', signal })).catch(async (error: unknown) => {
-    if ((error as { status?: number }).status !== 404) throw error
+  const [markdown, language] = await Promise.all([
+    request(signal, signal => $fetch<string>(`${url}.md`, { responseType: 'text', signal })).catch(async (error: unknown) => {
+      if ((error as { status?: number }).status !== 404) throw error
 
-    const pages = await listPages(context, signal).catch(() => [])
+      const pages = await listPages(context, signal).catch(() => [])
 
-    throw new ToolError(`The store has no page at ${path}.${pages.length ? ` Its pages are ${JSON.stringify(pages.map(page => page.path))}.` : ''}`)
-  })
+      throw new ToolError(`The store has no page at ${path}.${pages.length ? ` Its pages are ${nameList(pages.map(page => page.path))}.` : ''}`)
+    }),
+    contentLanguage(context, path, signal).catch(() => undefined)
+  ])
 
   // Without its front matter, whose title the page's heading repeats
   const body = markdown.replace(/^---\n[\s\S]*?\n---\n+/, '')
+  const shown = context.market.value.language
 
   return {
     url,
+    // A file not translated yet is the default language's, like on the page
+    ...language && language !== shown && {
+      language,
+      note: `This page isn't translated into ${languageName(shown)}: its text is in ${languageName(language)}.`
+    },
     markdown: body.length > MAX_PAGE_LENGTH ? `${body.slice(0, MAX_PAGE_LENGTH)}\n\n[The rest is on the page.]` : body
   }
 }, { backend: false })
@@ -623,17 +689,33 @@ const readCart = async (context: StoreToolsContext) => {
   const cart = context.cart.cart.value
   const failed = context.t('cart.notices.load')
   const alert = context.cart.alert.value
+  // Like the page, which keeps showing the cart it had with the notice that it could not be read again
+  const stale = !!alert && [alert.title, alert.description].some(text => text?.includes(failed))
 
-  if (!cart && alert && [alert.title, alert.description].some(text => text?.includes(failed))) throw new ToolError('The cart could not be read. Try again.')
+  if (stale && !cart) throw new ToolError('The cart could not be read. Try again.')
+
+  return { cart, stale }
+}
+
+/** The cart, read again before a change: one Medusa didn't answer for can't be changed */
+const readFreshCart = async (context: StoreToolsContext) => {
+  const { cart, stale } = await readCart(context)
+
+  if (stale) throw new ToolError('The cart could not be read. Try again.')
 
   return cart
 }
 
 /** `get_cart`: the visitor's cart */
 export const getCart = (context: StoreToolsContext, _input: Record<string, never>, _signal?: AbortSignal) => run(context, async () => {
-  const cart = await readCart(context)
+  const { cart, stale } = await readCart(context)
 
-  return cart ? describeCart(context, cart) : EMPTY_CART
+  if (!cart) return EMPTY_CART
+
+  return {
+    ...describeCart(context, cart),
+    ...stale && { warning: 'The store could not be reached: this is the cart as the page last read it, which may be out of date. Read it again before relying on it.' }
+  }
 })
 
 /** Why a change failed, in the codes of the Universal Commerce Protocol's cart messages where one fits */
@@ -652,6 +734,27 @@ interface CartMessage {
   path: string
 }
 
+/** The end of the last `update_cart` call's turn, see `inCartTurn` */
+let cartTurn: Promise<void> = Promise.resolve()
+
+/**
+ * Runs `update_cart` calls one after the other, each reading the cart the previous one left, so calls made at once for
+ * the same variant set its quantity in turn rather than each adding it. A call's turn ends when it answers or when the
+ * visitor stops it: it then sends nothing more, and what it already sent is in `useCart()`'s own queue, which the next
+ * call's reading of the cart waits for. A call stopped while it waits for its turn never runs
+ */
+const inCartTurn = <T>(signal: AbortSignal | undefined, work: () => Promise<T>): Promise<T> => {
+  const previous = cartTurn
+  const result = previous.then(() => signal?.aborted ? Promise.reject(new ToolError('Stopped.')) : work())
+
+  cartTurn = previous.then(() => new Promise<void>((resolve) => {
+    result.then(() => resolve(), () => resolve())
+    signal?.addEventListener('abort', () => resolve(), { once: true })
+  }))
+
+  return result
+}
+
 /**
  * `update_cart`: sets how many of each variant or line the cart holds, one item after the other, through `useCart()`.
  * A variant the cart doesn't hold is added, with the line shown at once like a click on "Add to cart" does. Once the
@@ -659,7 +762,7 @@ interface CartMessage {
  * and shows on the page like any other, on its line or in the cart's alert. An unknown id, or a quantity past
  * `MAX_LINE_QUANTITY`, never reaches the cart
  */
-export const updateCart = (context: StoreToolsContext, input: { line_items: { item: { id: string }, quantity: number }[] }, signal?: AbortSignal) => run(context, async () => {
+export const updateCart = (context: StoreToolsContext, input: { line_items: { item: { id: string }, quantity: number }[] }, signal?: AbortSignal) => inCartTurn(signal, () => run(context, async () => {
   const items = input?.line_items
 
   if (!Array.isArray(items) || !items.length || items.length > 10) throw new ToolError('line_items must list 1 to 10 items, like [{"item":{"id":"variant_…"},"quantity":1}].')
@@ -668,7 +771,7 @@ export const updateCart = (context: StoreToolsContext, input: { line_items: { it
   const messages: CartMessage[] = []
   let changed = 0
 
-  await readCart(context)
+  await readFreshCart(context)
 
   for (const [index, entry] of (items as unknown[]).entries()) {
     // A call the visitor stopped changes nothing more
@@ -755,7 +858,7 @@ export const updateCart = (context: StoreToolsContext, input: { line_items: { it
   }
 
   return outcome
-})
+}))
 
 /**
  * `proceed_to_checkout`: opens the checkout page and does nothing else. The page offers no tool, so the visitor fills
@@ -764,7 +867,7 @@ export const updateCart = (context: StoreToolsContext, input: { line_items: { it
 export const proceedToCheckout = (context: StoreToolsContext, _input: Record<string, never>, signal?: AbortSignal) => run(context, async () => {
   await context.cart.settle()
 
-  const cart = await readCart(context)
+  const cart = await readFreshCart(context)
 
   if (!cart?.items?.length) throw new ToolError('The cart is empty. Add products with update_cart, or add_to_cart on a product page, first.')
   if (signal?.aborted) throw new ToolError('Stopped.')
