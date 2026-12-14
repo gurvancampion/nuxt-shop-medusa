@@ -35,6 +35,20 @@ const localePath = useLocalePath()
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
+// The item an agent named. Filters and their values are case-sensitive, like options `Material` and `material`, so the
+// exact name wins, and another case only names an item when no other item has that name in any case
+const named = <T extends { label: string }>(items: T[], name: string) => {
+  const exact = items.find(item => item.label === name)
+
+  if (exact) return exact
+
+  const matches = items.filter(item => same(item.label, name))
+
+  if (matches.length > 1) throw new Error(`"${name}" could be ${matches.map(item => `"${item.label}"`).join(' or ')}: use the exact name.`)
+
+  return matches[0]
+}
+
 const choices = computed(() => groups.value.filter(group => group.kind === 'values'))
 const priceFilter = computed(() => groups.value.find(group => group.kind === 'price'))
 
@@ -106,7 +120,7 @@ useAgentTool(defineAgentTool<{ filters?: Record<string, string[]>, minPrice?: nu
       }
 
       for (const [name, values] of Object.entries(filters)) {
-        const group = choices.value.find(group => same(group.label, name))
+        const group = named(choices.value, name)
 
         if (!group) {
           throw new Error(choices.value.length
@@ -115,7 +129,7 @@ useAgentTool(defineAgentTool<{ filters?: Record<string, string[]>, minPrice?: nu
         }
 
         for (const value of values) {
-          const match = group.values.find(candidate => same(candidate.label, value))
+          const match = named(group.values, value)
 
           if (!match) throw new Error(`"${value}" isn't a value of ${group.label}: ${group.values.map(candidate => candidate.label).join(', ')}.`)
 
