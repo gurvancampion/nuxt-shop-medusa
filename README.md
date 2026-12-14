@@ -130,11 +130,11 @@ It acts through the page's tools, which come from three places:
 
 | Source | Tools |
 | --- | --- |
-| Shopify, loaded by Hydrogen | `search_catalog`, `get_product`, `show_variant`, `browse_store`, `get_cart`, `create_cart`, `update_cart`, `cancel_cart`, `proceed_to_checkout`, `ask_business`, `get_ucp_profile`, `manage_orders` |
+| The store, over Medusa's Store API | `search_catalog`, `get_product`, `show_variant`, `browse_store`, `get_page`, `get_cart`, `update_cart`, `proceed_to_checkout` |
 | The app, with `useAgentTool` or `@tool` | `list_discounts`, `set_market`, `filter_products`, `select_options`, `add_to_cart`, `apply_discount`, `save_note`, `new_address`, `edit_address`, `save_address`, `edit_profile`, `save_profile` |
 | Nuxt | `navigate`, `list_targets` |
 
-Shopify's tools and `list_discounts` are on every page, the app's other tools only on the pages whose components register them.
+The store's tools, `list_discounts`, `set_market` and `navigate` are on every page but checkout's, the app's other tools only on the pages whose components register them. Checkout pages offer no tool: `proceed_to_checkout` opens checkout, where the shopper pays themselves.
 
 The assistant is off until you set `AI_GATEWAY_API_KEY`, the key of the [Vercel AI Gateway](https://vercel.com/ai-gateway) its model runs through, which works from any host. Without it, the page shows no button and `/api/assistant` answers 404. The key stays on the server: the browser only learns whether the assistant is on. `NUXT_ASSISTANT_MODEL` picks the model, `anthropic/claude-haiku-5.5` by default.
 

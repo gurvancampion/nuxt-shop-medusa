@@ -194,7 +194,8 @@ useAgentTool(defineAgentTool({
 })
 
 // Adds like the button does, so the drawer opens on the new line, unless the assistant's panel already shows what the
-// agent did
+// agent did. On the product page it opens once the cart has answered: the drawer is a modal, which would hide the
+// activity's stop button from the keyboard and screen readers while the call runs
 useAgentTool(defineAgentTool({
   name: 'add_to_cart',
   description: 'Add the product on screen to the cart, with the options selected on the page. Use when the user wants to buy it, after choosing its options with select_options.',
@@ -211,7 +212,9 @@ useAgentTool(defineAgentTool({
     await nextTick()
 
     const added = summary.value
-    const result = await add({ quiet: assistant.open.value })
+    const result = await add({ quiet: assistant.open.value || !props.compact })
+
+    if (result && !assistant.open.value && !props.compact) drawer.value = true
 
     if (!result) throw new Error(`${describe().reason ?? 'This choice'} can't be added to the cart.`)
     if (!result.ok) throw new Error(result.message)

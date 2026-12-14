@@ -72,6 +72,9 @@ useJsonLd('site', () => [{
     </NuxtLayout>
 
     <!-- Checkout pages offer no agent tool, see `app/layouts/checkout.vue` -->
-    <AppNavigateTool v-if="!onCheckout" />
+    <template v-if="!onCheckout">
+      <AppNavigateTool />
+      <AppStoreTools />
+    </template>
   </UApp>
 </template>

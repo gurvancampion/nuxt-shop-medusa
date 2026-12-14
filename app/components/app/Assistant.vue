@@ -174,14 +174,10 @@ const TOOL_ICONS: Record<string, string> = {
   get_product: 'i-lucide-shirt',
   show_variant: 'i-lucide-shirt',
   browse_store: 'i-lucide-layout-grid',
+  get_page: 'i-lucide-book-open',
   get_cart: 'i-lucide-shopping-bag',
-  create_cart: 'i-lucide-shopping-bag',
   update_cart: 'i-lucide-shopping-bag',
-  cancel_cart: 'i-lucide-trash-2',
   proceed_to_checkout: 'i-lucide-credit-card',
-  ask_business: 'i-lucide-store',
-  get_ucp_profile: 'i-lucide-store',
-  manage_orders: 'i-lucide-package',
   list_targets: 'i-lucide-file-text'
 }
 
