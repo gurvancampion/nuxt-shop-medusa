@@ -12,11 +12,12 @@ export const skipPageCache = () => {
 }
 
 /**
- * A listing page's products in the page's market: the page in the URL, with its sort, and the pages loaded below or
- * above it, see `useLoadMore`. The URL's query is part of the data's key, so each sort and page is loaded once and a
- * navigation that fails can't leave the products of the previous URL in place. A backend that fails or doesn't answer
- * in time gives the error page. A page past the last one is a 404, on the server and in the browser.
- * Built without a backend, every listing is empty
+ * A listing page's products in the page's market: the page in the URL, with its sort and filters, and the pages loaded
+ * below or above it, see `useLoadMore`, with the counts of its filter values. The URL's query is part of the data's
+ * key, so each sort, filter and page is loaded once and a navigation that fails can't leave the products of the previous
+ * URL in place. A backend that fails or doesn't answer in time gives the error page. A page past the last one is a 404,
+ * on the server and in the browser.
+ * Built without a backend, every listing is empty, and its filters show only the applied values, without counts
  */
 export const useListing = async (options: {
   /** What is listed, like `men/tops` or `all`, which keys its data in the market */
@@ -27,6 +28,11 @@ export const useListing = async (options: {
   sorts: readonly ListingSort[]
   /** Whether the URL's `q` is a search term, on the search page */
   search?: boolean
+  /**
+   * The types the type filter offers, in the order of the tabs: the catalog's types, see `catalogSections`. None on a
+   * page that lists one type already
+   */
+  types?: MaybeRefOrGetter<CatalogEntry[] | undefined>
 }) => {
   // Every composable is called before the first `await`, which loses the component's context
   const market = useMarket()
@@ -49,6 +55,7 @@ export const useListing = async (options: {
   const asyncData = useAsyncData(() => `listing-${scope.value}?${search.value}`, async (nuxtApp) => {
     const dataSearch = search.value
     const { sort, page, term } = parseListingParams(dataSearch, options.sorts)
+    const filters = parseListingFilters(dataSearch)
 
     try {
       if (!hasBackend(nuxtApp)) {
@@ -59,6 +66,8 @@ export const useListing = async (options: {
 
       const listing = await withTimeout(signal => loadListing(nuxtApp.$catalog, market.value, {
         scope: toValue(options.scope),
+        filters,
+        facets: store.filters.facets,
         term: options.search ? term : undefined,
         sort,
         page,
@@ -88,9 +97,18 @@ export const useListing = async (options: {
     pageCount: () => data.value?.listing.pageCount
   })
 
-  await asyncData
+  // The labels of the filters, loaded beside the listing: the catalog is already there, the page loaded it first
+  const { data: catalog } = useCatalog()
+  const tags = useProductTags()
+
+  await Promise.all([asyncData, tags])
 
   if (error.value) throw toFatalError(error.value)
+
+  // Without the tags' labels, the tag filter is missing: shown, not cached
+  if (tags.error.value) skipPageCache()
+
+  const labels = computed(() => filterLabels(catalog.value, tags.data.value))
 
   return {
     /** The URL query the products on screen were loaded with */
@@ -103,6 +121,13 @@ export const useListing = async (options: {
     loadingPage,
     /** How many products the whole listing has */
     count: computed(() => data.value?.listing.count),
+    /** What the filter panel shows besides the URL, see `useFilterGroups` */
+    filters: computed<ListingFilterData>(() => ({
+      facets: data.value?.listing.facets,
+      types: (toValue(options.types) ?? []).map(type => ({ id: type.id, title: type.title })),
+      labels: labels.value,
+      currencyCode: market.value.currencyCode
+    })),
     pending: computed(() => status.value === 'pending')
   }
 }

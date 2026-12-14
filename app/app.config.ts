@@ -19,6 +19,23 @@ export default defineAppConfig({
       featured: 'featured'
     },
 
+    filters: {
+      // How many values each filter can list, the `limit` of its value facet on the search index, which returns 10
+      // without one. Each covers every value of its field in a listing, or the rarest ones are left out:
+      // `categories` every category of the products (departments and nested categories too, the type filter keeps the
+      // types), `tags` every tag, `options` the values of every option together in one language, like Size and Color,
+      // `onSale` true and false
+      facets: {
+        categories: 100,
+        tags: 100,
+        options: 100,
+        onSale: 2
+      },
+      // Option values listed in this order in a filter, whatever their case, before the others, which follow in natural
+      // order (`9` before `10`). The search index keeps no order of its own
+      valueOrder: ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL']
+    },
+
     // The colour of each colour option value, by its name in every language the store sells in, whatever its case. A
     // colour option shows swatches when every one of its values is here, its values as text otherwise. Any CSS
     // background works, like a gradient for a pattern

@@ -7,6 +7,16 @@ export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
     if (event.method !== 'GET' && event.method !== 'HEAD') return
 
+    // Nuxt renders a page's error page with a request of its own, `/__nuxt_error?url=<page>`, which carries the page's
+    // headers. A cached page's error page has no cookie, so it's rendered like the page, its HTML the same for every
+    // visitor, and the browser reads the cookies once it has hydrated. Without this, the cookie consent banner showed
+    // in its HTML for a visitor who already chose, which the browser then hid: a hydration mismatch. An error page with
+    // no cookie for another reason, like a first visit, renders the same either way
+    if (event.path.startsWith('/__nuxt_error') && !event.node.req.headers.cookie) {
+      event.context.cached = true
+      return
+    }
+
     if (!getRouteRules(event).cache) return
 
     // Nothing rendered here may depend on the visitor: the cart, the customer session and the market cookie are read

@@ -294,12 +294,20 @@
     "apply": "Aplicar",
     "active": "Filtro",
     "remove": "Quitar filtro: {filter}",
+    "onSale": "En oferta",
+    "groups": {
+      "type": "Tipo de producto",
+      "tag": "Etiquetas",
+      "price": "Precio",
+      "sale": "Ofertas"
+    },
     "price": {
       "minimum": "Precio mínimo en {currency}",
       "maximum": "Precio máximo en {currency}",
       "range": "{min} – {max}",
       "from": "Desde {min}",
-      "upTo": "Hasta {max}"
+      "upTo": "Hasta {max}",
+      "bounds": "Precios de {min} a {max}"
     }
   },
   "home": {
@@ -361,8 +369,6 @@
   "sort": {
     "label": "Ordenar por",
     "sortedBy": "Ordenado por: {sort}",
-    "description": "Elige el orden de los productos.",
-    "close": "Cerrar la ordenación",
     "featured": "Destacados",
     "relevance": "Relevancia",
     "titleAscending": "Alfabéticamente, A–Z",

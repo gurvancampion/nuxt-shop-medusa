@@ -4,6 +4,7 @@ const props = defineProps<{
   dataSearch: string
   sortOptions: SortOption[]
   term?: string
+  filters?: ListingFilterData
   /** The id of the panel the button controls */
   controls: string
   count?: number
@@ -16,10 +17,10 @@ const emit = defineEmits<{
 
 const route = useRoute()
 
-const { sortLabel } = useBrowseState(props)
+const { chips, sortLabel } = useBrowseState(props)
 
 // Without JavaScript a link to the panel replaces the button and opens it through `:target`.
-// It keeps the query so the hash change doesn't reload the page without its sort.
+// It keeps the query so the hash change doesn't reload the page without its filters.
 const triggers = computed(() => [
   { key: 'button', class: 'noscript:hidden', onClick: () => emit('open') },
   { key: 'link', class: 'hidden noscript:inline-flex', to: { path: route.path, query: route.query, hash: `#${props.controls}` } }
@@ -36,6 +37,14 @@ const triggers = computed(() => [
       >
         {{ $t('collection.results', { count }, count) }}
       </p>
+
+      <CollectionChip
+        v-for="chip in chips"
+        :key="chip.key"
+        :chip="chip"
+        trailing-icon="i-lucide-x"
+        :ui="{ trailingIcon: 'text-muted' }"
+      />
     </div>
 
     <div class="flex items-center gap-4">
@@ -57,9 +66,21 @@ const triggers = computed(() => [
         class="rounded-full px-4 gap-2"
         :class="trigger.class"
         :ui="{ leadingIcon: 'size-4' }"
-        :label="$t('sort.label')"
+        :label="$t('filters.label')"
         @click="trigger.onClick?.()"
-      />
+      >
+        <template
+          v-if="chips.length"
+          #trailing
+        >
+          <UBadge
+            :label="chips.length"
+            color="neutral"
+            size="sm"
+            class="h-5 min-w-5 justify-center rounded-full text-[11px]"
+          />
+        </template>
+      </UButton>
     </div>
   </div>
 </template>

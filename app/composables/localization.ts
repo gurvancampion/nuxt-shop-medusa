@@ -2,6 +2,10 @@ import type { Locale } from '#i18n'
 import type { Market } from '#shared/types/market'
 
 import { markets } from '#markets'
+import { parseURL, stringifyParsedURL } from 'ufo'
+
+// The listings and the search page, in any market, whose query holds filters
+const LISTING_PATH = /^(?:\/[a-z]{2,3}-[a-z]{2})?\/(?:collections|search)(?:\/|$)/
 
 type Split<S extends string, D extends string>
   = string extends S ? string[]
@@ -78,6 +82,8 @@ export const useLocaleSelect = async () => {
   const switchLocalePath = useSwitchLocalePath()
   const { locales } = useI18n()
   const market = useMarketCookie()
+  const current = useMarket()
+  const { store } = useAppConfig()
 
   const toFlag = (isoCode: string) => String.fromCodePoint(...[...isoCode.toUpperCase()]
     .map(char => 0x1F1A5 + char.charCodeAt(0)))
@@ -114,11 +120,20 @@ export const useLocaleSelect = async () => {
       locale: item.code as Locale
     })))
 
-  // The page reloads in the new market, so everything on it, like the cart and cached data, starts from that market
+  // The page reloads in the new market, so everything on it, like the cart and cached data, starts from that market.
+  // A listing keeps the filters that mean the same there, see `marketSwitchSearch`, other pages their whole query
   const select = async (locale: Locale) => {
     market.value = locale
 
-    await navigateTo(switchLocalePath(locale), { external: true })
+    const url = parseURL(switchLocalePath(locale))
+
+    if (LISTING_PATH.test(url.pathname)) {
+      const search = marketSwitchSearch(url.search.replace(/^\?/, ''), current.value, resolveMarket(locale, store.locales))
+
+      url.search = search ? `?${search}` : ''
+    }
+
+    await navigateTo(stringifyParsedURL(url), { external: true })
   }
 
   return {
