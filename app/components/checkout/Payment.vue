@@ -40,7 +40,8 @@ const { t, locale } = useI18n()
 
 const current = computed(() => cart.cart.value!)
 const free = computed(() => isFreeCart(current.value))
-const regionId = computed(() => current.value.region_id ?? '')
+// Read with the cart gone too: the step outlives it for a moment, like after "Start a new cart", see `startNewCart`
+const regionId = computed(() => cart.cart.value?.region_id ?? '')
 
 // The ids only in the payload: the providers hold their components
 const { data: enabledIds, status: providersStatus, refresh: refreshProviders } = useAsyncData(
@@ -247,7 +248,8 @@ const placed = (cartId: string, orderId?: string) => {
  */
 const failPaid = async (failure: CompletionFailure) => {
   if (paidSession.value) {
-    const retry = ['payment', 'pending', 'busy', 'unreachable', 'unknown'].includes(completionAction(failure).message)
+    // `owner` here is a cart Medusa couldn't tell is theirs: one that's someone else's is gone, see `paidElsewhere`
+    const retry = ['payment', 'pending', 'busy', 'unreachable', 'unknown', 'owner'].includes(completionAction(failure).message)
 
     return await fail(t(retry ? 'checkout.errors.paid' : 'checkout.errors.paidContact'), { paid: true, link: retry ? undefined : 'contact' })
   }
@@ -260,6 +262,14 @@ const failPaid = async (failure: CompletionFailure) => {
   paidAlert.value?.$el.focus()
 }
 
+/**
+ * A paid cart that isn't the visitor's anymore, like one a signed-in customer's browser set aside once it found the
+ * cart belongs to another account, see `useCart`: this step can't show it, and the return route shows the paid state
+ * for any cart this browser recorded, see `pages/checkout/return.vue`. The order is still being placed meanwhile, so
+ * the page doesn't swap the step for an empty cart first
+ */
+const paidElsewhere = (cartId: string) => nuxtApp.runWithContext(() => navigateTo(localePath({ path: '/checkout/return', query: { cart_id: cartId } }), { replace: true }))
+
 /** A paid cart: completed again, with the session that took the payment, never paid again */
 const completePaid = async (cartId: string) => {
   if (!paidSession.value) return await failPaid('session')
@@ -271,6 +281,7 @@ const completePaid = async (cartId: string) => {
   await cart.refresh()
 
   if (cart.completed.value === cartId) return placed(cartId)
+  if (cart.cart.value?.id !== cartId) return await paidElsewhere(cartId)
 
   return await failPaid(outcome.failure)
 }
@@ -295,7 +306,9 @@ const place = async () => {
     await cart.refresh()
 
     if (cart.completed.value === cartId) return placed(cartId)
-    if (cart.cart.value?.id !== cartId) return await fail(t('checkout.errors.missing'), { link: 'home' })
+    if (cart.cart.value?.id !== cartId) {
+      return paidCarts.get(cartId) ? await paidElsewhere(cartId) : await fail(t('checkout.errors.missing'), { link: 'home' })
+    }
     if (paidCart.value) return await completePaid(cartId)
     if (shownTotal(current.value) !== shown) return await fail(t('checkout.errors.changed', { total: money(current.value.total ?? 0) }))
 
@@ -317,6 +330,10 @@ const place = async () => {
       }
 
       if (!providerReady.value || !providerComponent.value) return await fail(t('checkout.payment.notReady'), { kind: 'ready' })
+
+      // A signed-in customer pays only for their own cart, before any money moves: the session may have started while
+      // the cart was theirs, see `useCart().mayOrder`
+      if (!await cart.mayOrder(cartId)) return await fail(t('checkout.errors.owner'))
 
       const authorization = await providerComponent.value.authorize()
 
@@ -364,6 +381,7 @@ const place = async () => {
     await cart.refresh()
 
     if (cart.completed.value === cartId) return placed(cartId)
+    if ((paid || paidCarts.get(cartId)) && cart.cart.value?.id !== cartId) return await paidElsewhere(cartId)
     if (paid || paidCart.value) return await failPaid(outcome.failure)
 
     const action = completionAction(outcome.failure)
@@ -384,10 +402,11 @@ const followLink = (link: ErrorLink) => {
 
 /**
  * Leaves the paid cart to the store, and lets the shopper go on with a new one: the paid one stays recorded. The cart
- * is forgotten once the home page shows, since checkout reads it until it's gone
+ * is dropped once the home page shows, like a sign-out drops it: no answer still on its way brings it back, see
+ * `useCart().abandon`. This step is still there at that moment, and reads the cart gone, see `regionId`
  */
 const startNewCart = async () => {
-  nuxtApp.hooks.hookOnce('page:finish', () => cart.forget())
+  nuxtApp.hooks.hookOnce('page:finish', () => cart.abandon())
   await navigateTo(localePath('/'))
 }
 </script>
