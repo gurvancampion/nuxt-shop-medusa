@@ -46,6 +46,9 @@ const label = (row: Pick<CartSummaryRow, 'kind' | 'code' | 'automatic'>) => {
   return { words: before.slice(0, space), code: `${before.slice(space)}${row.code}${after}` }
 }
 
+// The order of the rows, see `cartSummary`
+const ROW_ORDER: CartSummaryRow['kind'][] = ['subtotal', 'discount', 'shipping', 'tax', 'credit']
+
 const rows = computed(() => {
   const shown = props.summary.rows.map(row => ({
     key: `${row.kind}:${row.code ?? ''}`,
@@ -56,11 +59,12 @@ const rows = computed(() => {
     later: false
   }))
 
-  // A row that isn't known yet goes where its amount would be: shipping after the discounts, tax after shipping
+  // A row that isn't known yet goes where its amount would be, before the first row that comes after it: shipping after
+  // the discounts and before the tax, whether the tax is known yet or not
   for (const kind of props.later) {
     if (shown.some(row => row.kind === kind) || (kind === 'tax' && props.summary.inclusive)) continue
 
-    const index = shown.findIndex(row => row.kind === 'credit')
+    const index = shown.findIndex(row => ROW_ORDER.indexOf(row.kind) > ROW_ORDER.indexOf(kind))
 
     shown.splice(index < 0 ? shown.length : index, 0, {
       key: `${kind}:`,
