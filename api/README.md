@@ -77,6 +77,7 @@ The key is linked to the demo's sales channel. The file is written before the st
 | Collections | `featured`, `new-arrivals`, `essentials`, each with banner images |
 | Products | 15 products with options (Size, Shoe size, Waist, Color), variants, variant images and tags. `XL / Grey` of the Everyday Hoodie is sold out, and the Canvas Backpack is sold out in every variant |
 | Sale prices | The `Seasonal Sale` price list lowers the price of four products |
+| Promotions | The code `WELCOME10`, 10% off the items of any cart, and the automatic promotion `ACCESSORIES15`, 15% off the items of the `accessories` category, which Medusa applies to every cart that holds one. Both are percentages, so they work in every currency. The demo customer's order holds no accessory, so it has neither |
 | Translations | French (`fr-FR`) text for products, variants, options, option values, categories, collections, tags and shipping options. Regions stay in English: the Store API does not translate them |
 | Admin user | See above |
 | Demo customer | Robin Fairweather, see above, to sign in on the storefront. One saved address in Portland, Oregon, the default for shipping and billing, and one past order in USD: two Classic Tees and an Everyday Hoodie at its sale price, Standard Shipping, paid with the manual provider, then captured, fulfilled and shipped, so the storefront shows it as paid and shipped. The identity and address are made up |
@@ -140,9 +141,9 @@ The link opens the storefront's reset screen, with the token in the URL fragment
 
 The seed is the set of scripts in `src/migration-scripts`. `medusa db:migrate` runs every script there that has not run yet, once, in name order, after the database migrations, and records it in the `script_migrations` table. That is why a second start seeds nothing.
 
-To add demo data, add a new script with a later name, like `seed-060-promotions.ts`. Do not edit a script that has already run: it will not run again on an existing database.
+To add demo data, add a new script with a later name, like `seed-070-gift-cards.ts`. Do not edit a script that has already run: it will not run again on an existing database.
 
-A database seeded before a script existed runs it on its next start. The demo customer's script (`seed-100-demo-customer.ts`) leaves an existing account with its email as it is, with a warning, so it never touches data a shopper made by hand. It creates its order through Medusa's own workflows, as a checkout would: a cart, a shipping method, a payment session with the manual provider and the cart's completion, then the payment's capture, a fulfillment and its shipment.
+A database seeded before a script existed runs it on its next start. The promotions' script (`seed-060-promotions.ts`) creates only the codes that don't exist yet and leaves an existing one as it is, with a warning. The demo customer's script (`seed-100-demo-customer.ts`) leaves an existing account with its email as it is, with a warning, so it never touches data a shopper made by hand. It creates its order through Medusa's own workflows, as a checkout would: a cart, a shipping method, a payment session with the manual provider and the cart's completion, then the payment's capture, a fulfillment and its shipment.
 
 A script that fails is run again on the next start, but the seed scripts only create data. The ones that create it in several steps check first whether an earlier attempt left some, and stop with a message asking for `docker compose down -v` instead of duplicating it. The catalog itself is described in `src/lib/demo-catalog.ts`.
 

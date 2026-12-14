@@ -51,15 +51,31 @@
       "apply": "Apply",
       "remove": "Remove discount code {code}",
       "applied": "Applied",
-      "notApplicable": "Not applicable to your cart",
       "title": "Discount",
       "amount": "Discount ({code})",
-      "before": "Before discount"
+      "before": "Before discount",
+      "automatic": "Automatic discount ({code})",
+      "messages": {
+        "applied": "{code} applied.",
+        "already": "{code} is already applied to your cart.",
+        "invalid": "{code} isn't a valid discount code.",
+        "inapplicable": "{code} can't be used with your cart. It may have expired, or your cart doesn't meet its conditions.",
+        "dropped": "{code} no longer applies to your cart and was removed. | {code} no longer apply to your cart and were removed.",
+        "error": "Your discount codes couldn't be updated. Please try again."
+      },
+      "link": {
+        "applied": "Discount code {code} applied to your cart.",
+        "pending": "Discount code {code} will be applied when you add an item to your cart.",
+        "error": "Discount code {code} couldn't be applied. Please enter it in your cart."
+      }
     },
     "note": {
       "label": "Order note",
       "placeholder": "Add a note to your order",
-      "save": "Save note"
+      "save": "Save note",
+      "error": "Your note couldn't be saved. Please try again.",
+      "saved": "Note saved",
+      "removed": "Note removed"
     },
     "errors": {
       "stock": "There isn't enough stock for this quantity.",

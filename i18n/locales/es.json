@@ -51,15 +51,31 @@
       "apply": "Aplicar",
       "remove": "Eliminar el código de descuento {code}",
       "applied": "Aplicado",
-      "notApplicable": "No aplicable a tu carrito",
       "title": "Descuento",
       "amount": "Descuento ({code})",
-      "before": "Antes del descuento"
+      "before": "Antes del descuento",
+      "automatic": "Descuento automático ({code})",
+      "messages": {
+        "applied": "{code} aplicado.",
+        "already": "{code} ya está aplicado a tu carrito.",
+        "invalid": "{code} no es un código de descuento válido.",
+        "inapplicable": "{code} no se puede usar con tu carrito. Puede que haya caducado, o que tu carrito no cumpla sus condiciones.",
+        "dropped": "{code} ya no se aplica a tu carrito y se ha eliminado. | {code} ya no se aplican a tu carrito y se han eliminado.",
+        "error": "No se pudieron actualizar tus códigos de descuento. Inténtalo de nuevo."
+      },
+      "link": {
+        "applied": "Código de descuento {code} aplicado a tu carrito.",
+        "pending": "El código de descuento {code} se aplicará cuando añadas un artículo a tu carrito.",
+        "error": "No se pudo aplicar el código de descuento {code}. Introdúcelo en tu carrito."
+      }
     },
     "note": {
       "label": "Nota del pedido",
       "placeholder": "Añade una nota a tu pedido",
-      "save": "Guardar nota"
+      "save": "Guardar nota",
+      "error": "No se pudo guardar tu nota. Inténtalo de nuevo.",
+      "saved": "Nota guardada",
+      "removed": "Nota eliminada"
     },
     "errors": {
       "stock": "No hay suficiente stock para esta cantidad.",

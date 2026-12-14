@@ -102,7 +102,9 @@ onScopeDispose(useRouter().afterEach(() => {
       v-if="hasLines"
       #footer
     >
-      <LazyCartSummary>
+      <LazyCartDiscounts />
+
+      <LazyCartSummary class="mt-5">
         <UButton
           :to="localePath('/cart')"
           color="neutral"

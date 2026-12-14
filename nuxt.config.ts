@@ -133,7 +133,9 @@ export default defineNuxtConfig({
     '/*/cart': { headers: { 'cache-control': 'no-store' } },
     // The search page renders the visitor's cart and session too, and its results stay fresh
     '/search': { headers: { 'cache-control': 'no-store' } },
-    '/*/search': { headers: { 'cache-control': 'no-store' } }
+    '/*/search': { headers: { 'cache-control': 'no-store' } },
+    // A discount link changes the visitor's cart, see `server/routes/discount/[code].get.ts`
+    '/discount/**': { headers: { 'cache-control': 'no-store' } }
   },
 
   experimental: {

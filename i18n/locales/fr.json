@@ -51,15 +51,31 @@
       "apply": "Appliquer",
       "remove": "Supprimer le code de réduction {code}",
       "applied": "Appliqué",
-      "notApplicable": "Non applicable à votre panier",
       "title": "Réduction",
       "amount": "Réduction ({code})",
-      "before": "Avant réduction"
+      "before": "Avant réduction",
+      "automatic": "Réduction automatique ({code})",
+      "messages": {
+        "applied": "{code} appliqué.",
+        "already": "{code} est déjà appliqué à votre panier.",
+        "invalid": "{code} n'est pas un code de réduction valide.",
+        "inapplicable": "{code} ne peut pas être utilisé avec votre panier. Il a peut-être expiré, ou votre panier ne remplit pas ses conditions.",
+        "dropped": "{code} ne s'applique plus à votre panier et a été retiré. | {code} ne s'appliquent plus à votre panier et ont été retirés.",
+        "error": "Vos codes de réduction n'ont pas pu être mis à jour. Veuillez réessayer."
+      },
+      "link": {
+        "applied": "Code de réduction {code} appliqué à votre panier.",
+        "pending": "Le code de réduction {code} sera appliqué lorsque vous ajouterez un article à votre panier.",
+        "error": "Le code de réduction {code} n'a pas pu être appliqué. Saisissez-le dans votre panier."
+      }
     },
     "note": {
       "label": "Note de commande",
       "placeholder": "Ajoutez une note à votre commande",
-      "save": "Enregistrer la note"
+      "save": "Enregistrer la note",
+      "error": "Votre note n'a pas pu être enregistrée. Veuillez réessayer.",
+      "saved": "Note enregistrée",
+      "removed": "Note supprimée"
     },
     "errors": {
       "stock": "Le stock est insuffisant pour cette quantité.",
