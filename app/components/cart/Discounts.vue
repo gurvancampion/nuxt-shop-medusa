@@ -33,7 +33,7 @@ const codes = computed(() => cartPromotions(cart.cart.value).filter(promotion =>
 // nothing off the cart and so isn't on it, under the field as an error. A code already there, or codes a change made
 // Medusa leave out, or one checkout applies once there's a shipping method, as a note
 const message = computed(() => cart.codeMessage.value)
-const error = computed(() => message.value && ['invalid', 'inapplicable', 'error'].includes(message.value.kind) ? message.value.message : undefined)
+const error = computed(() => message.value && ['invalid', 'inapplicable', 'unapplied', 'error'].includes(message.value.kind) ? message.value.message : undefined)
 const note = computed(() => message.value && ['already', 'waiting', 'dropped'].includes(message.value.kind) ? message.value.message : undefined)
 
 watch(discountCode, (value) => {

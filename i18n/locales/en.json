@@ -63,6 +63,7 @@
         "invalid": "{code} isn't a valid discount code.",
         "inapplicable": "{code} can't be used with your cart. It may have expired, or your cart doesn't meet its conditions.",
         "waiting": "{code} will apply once you choose a shipping option, if your order meets its conditions.",
+        "unapplied": "{code} wasn't applied: your order doesn't meet its conditions. | {code} weren't applied: your order doesn't meet their conditions.",
         "dropped": "{code} no longer applies to your cart and was removed. | {code} no longer apply to your cart and were removed.",
         "error": "Your discount codes couldn't be updated. Please try again."
       },

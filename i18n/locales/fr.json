@@ -63,6 +63,7 @@
         "invalid": "{code} n'est pas un code de réduction valide.",
         "inapplicable": "{code} ne peut pas être utilisé avec votre panier. Il a peut-être expiré, ou votre panier ne remplit pas ses conditions.",
         "waiting": "{code} s'appliquera une fois le mode de livraison choisi, si votre commande remplit ses conditions.",
+        "unapplied": "{code} n'a pas été appliqué : votre commande ne remplit pas ses conditions. | {code} n'ont pas été appliqués : votre commande ne remplit pas leurs conditions.",
         "dropped": "{code} ne s'applique plus à votre panier et a été retiré. | {code} ne s'appliquent plus à votre panier et ont été retirés.",
         "error": "Vos codes de réduction n'ont pas pu être mis à jour. Veuillez réessayer."
       },

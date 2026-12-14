@@ -41,14 +41,24 @@ export const useCheckout = () => {
   // they took nothing off then. They're applied again once there is a shipping method, see `keepShippingCodes`
   const waiting = useState<string[]>('checkout:waiting-codes', () => [])
 
-  /** Sets the cart's shipping method, then applies the codes that waited for one, see `keepShippingCodes` */
+  /**
+   * Sets the cart's shipping method, then applies the codes that waited for one, see `keepShippingCodes`. The discount
+   * field then says the codes that still take nothing off weren't applied, whatever the others did: the shopper was told
+   * they would be. A request that failed says so instead
+   */
   const setShippingMethod = async (optionId: string, data?: Record<string, unknown>) => {
     const updated = await cart.change((current, fields) => addShippingMethod(medusa, current.id, optionId, fields, data))
     const codes = waiting.value
+    const results: CartCodeResult[] = []
 
     waiting.value = []
 
-    for (const code of codes) await cart.applyCode(code)
+    for (const code of codes) results.push(await cart.applyCode(code))
+
+    const failed = results.filter(result => result.kind === 'error')
+
+    if (failed.length) cart.sayCodes('error', failed.map(result => result.code))
+    else cart.sayCodes('unapplied', results.filter(result => result.kind === 'inapplicable' || result.kind === 'waiting').map(result => result.code))
 
     return updated
   }

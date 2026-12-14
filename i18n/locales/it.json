@@ -63,6 +63,7 @@
         "invalid": "{code} non è un codice sconto valido.",
         "inapplicable": "{code} non può essere usato con il tuo carrello. Potrebbe essere scaduto, oppure il carrello non soddisfa le sue condizioni.",
         "waiting": "{code} verrà applicato quando scegli un metodo di spedizione, se l'ordine soddisfa le sue condizioni.",
+        "unapplied": "{code} non è stato applicato: l'ordine non soddisfa le sue condizioni. | {code} non sono stati applicati: l'ordine non soddisfa le loro condizioni.",
         "dropped": "{code} non si applica più al tuo carrello ed è stato rimosso. | {code} non si applicano più al tuo carrello e sono stati rimossi.",
         "error": "Impossibile aggiornare i codici sconto. Riprova."
       },

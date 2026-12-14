@@ -101,12 +101,14 @@ export interface CartAlert {
  * - `waiting`: on checkout, a code Medusa accepted but that takes nothing off while the cart has no shipping method,
  *   like a free shipping code typed before choosing one. Checkout applies it again once there is one, see
  *   `useCheckout().keepShippingCodes`
+ * - `unapplied`: on checkout, codes `waiting` said would apply once a shipping option was chosen, that still take
+ *   nothing off once it is. `code` lists them
  * - `dropped`: codes the cart had, that Medusa left out after a change since they no longer take anything off, like
  *   a minimum no longer met or a currency the new market doesn't use. `code` lists them
  * - `error`: the request failed, like with the backend down
  */
 export interface CartCodeMessage {
-  kind: 'applied' | 'already' | 'invalid' | 'inapplicable' | 'waiting' | 'dropped' | 'error'
+  kind: 'applied' | 'already' | 'invalid' | 'inapplicable' | 'waiting' | 'unapplied' | 'dropped' | 'error'
   code: string
   /** How many codes `code` lists */
   count: number
@@ -911,6 +913,10 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     /** Closes the discount field's message */
     dismissCodeMessage: () => {
       codeMessage.value = undefined
+    },
+    /** Says something about codes in the discount field, like checkout's codes that waited for shipping, see `CartCodeMessage` */
+    sayCodes: (kind: CartCodeMessage['kind'], codes: string[]) => {
+      if (codes.length) setCodeMessage(kind, codes)
     },
 
     add,

@@ -63,6 +63,7 @@
         "invalid": "{code} ist kein gültiger Rabattcode.",
         "inapplicable": "{code} kann für Ihren Warenkorb nicht verwendet werden. Der Code ist möglicherweise abgelaufen, oder Ihr Warenkorb erfüllt seine Bedingungen nicht.",
         "waiting": "{code} wird angewendet, sobald Sie eine Versandoption wählen, wenn Ihre Bestellung seine Bedingungen erfüllt.",
+        "unapplied": "{code} wurde nicht angewendet: Ihre Bestellung erfüllt seine Bedingungen nicht. | {code} wurden nicht angewendet: Ihre Bestellung erfüllt ihre Bedingungen nicht.",
         "dropped": "{code} gilt nicht mehr für Ihren Warenkorb und wurde entfernt. | {code} gelten nicht mehr für Ihren Warenkorb und wurden entfernt.",
         "error": "Ihre Rabattcodes konnten nicht aktualisiert werden. Bitte versuchen Sie es erneut."
       },
