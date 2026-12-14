@@ -20,11 +20,13 @@ useHead({
 
   title: shopName,
 
-  link: () => localeHead.value.link,
+  // Checkout's pages are `noindex` and their URLs the visitor's own, like the order's id: no canonical, no `hreflang`
+  // links and no `og:url`
+  link: () => onCheckout.value ? [] : localeHead.value.link,
 
   // `og:locale:alternate` lists locales served from the same URL, each market has its own URL and `hreflang` link
   // instead. Skipping it drops 44 tags from every page
-  meta: () => localeHead.value.meta?.filter(meta => meta.property !== 'og:locale:alternate')
+  meta: () => onCheckout.value ? [] : localeHead.value.meta?.filter(meta => meta.property !== 'og:locale:alternate')
 })
 
 // The same preview as the other templates, hosted with theirs on ui.nuxt.com. Pages with their own image replace it

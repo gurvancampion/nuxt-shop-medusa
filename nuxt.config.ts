@@ -134,9 +134,10 @@ export default defineNuxtConfig({
     // The search page renders the visitor's cart and session too, and its results stay fresh
     '/search': { headers: { 'cache-control': 'no-store' } },
     '/*/search': { headers: { 'cache-control': 'no-store' } },
-    // Checkout renders the visitor's cart, with their email and address, and the confirmation their order
-    '/checkout/**': { headers: { 'cache-control': 'no-store' } },
-    '/*/checkout/**': { headers: { 'cache-control': 'no-store' } },
+    // Checkout renders the visitor's cart, with their email and address, and the confirmation their order. Its URLs,
+    // like the order's id, aren't sent on to the next site, such as a policy's link or a payment provider
+    '/checkout/**': { headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
+    '/*/checkout/**': { headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } },
     // A discount link changes the visitor's cart, see `server/routes/discount/[code].get.ts`
     '/discount/**': { headers: { 'cache-control': 'no-store' } }
   },
