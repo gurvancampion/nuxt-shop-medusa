@@ -92,7 +92,8 @@
       "move": "Votre panier n'a pas pu être transféré vers ce pays. Ses prix restent dans la devise précédente.",
       "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier.",
       "address": "Votre panier est maintenant livré dans ce pays : saisissez de nouveau votre adresse de livraison et choisissez un mode de livraison.",
-      "shipping": "Votre panier est maintenant livré dans ce pays : choisissez de nouveau un mode de livraison."
+      "shipping": "Votre panier est maintenant livré dans ce pays : choisissez de nouveau un mode de livraison.",
+      "other": "Le panier de ce navigateur appartenait à un autre compte, il a donc été mis de côté. Votre panier est vide."
     },
     "announce": {
       "quantity": "{item} : quantité {quantity}",
@@ -600,6 +601,7 @@
       "address": "Veuillez vérifier votre adresse de livraison.",
       "empty": "Votre panier est vide.",
       "missing": "Votre panier est introuvable. Il a peut-être déjà servi à une commande.",
+      "owner": "Ce panier n'a pas pu être confirmé comme le vôtre. Veuillez réessayer dans un instant.",
       "busy": "Votre commande est encore en cours de traitement. Patientez un instant et réessayez.",
       "unreachable": "La boutique est injoignable. Vérifiez votre connexion et réessayez.",
       "unknown": "Une erreur est survenue. Veuillez réessayer.",

@@ -92,7 +92,8 @@
       "move": "Ihr Warenkorb konnte nicht in dieses Land übernommen werden. Seine Preise sind noch in der bisherigen Währung.",
       "removed": "{items} wird in diesem Land nicht verkauft und wurde aus Ihrem Warenkorb entfernt. | {items} werden in diesem Land nicht verkauft und wurden aus Ihrem Warenkorb entfernt.",
       "address": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte geben Sie Ihre Lieferadresse erneut ein und wählen Sie eine Versandoption.",
-      "shipping": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte wählen Sie erneut eine Versandoption."
+      "shipping": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte wählen Sie erneut eine Versandoption.",
+      "other": "Der Warenkorb in diesem Browser gehörte zu einem anderen Konto und wurde deshalb beiseitegelegt. Ihr Warenkorb ist leer."
     },
     "announce": {
       "quantity": "{item}: Menge {quantity}",
@@ -600,6 +601,7 @@
       "address": "Bitte prüfen Sie Ihre Lieferadresse.",
       "empty": "Ihr Warenkorb ist leer.",
       "missing": "Ihr Warenkorb wurde nicht gefunden. Vielleicht wurde er bereits für eine Bestellung verwendet.",
+      "owner": "Dieser Warenkorb konnte nicht als Ihrer bestätigt werden. Bitte versuchen Sie es gleich noch einmal.",
       "busy": "Ihre Bestellung wird noch bearbeitet. Warten Sie einen Moment und versuchen Sie es erneut.",
       "unreachable": "Der Shop ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",

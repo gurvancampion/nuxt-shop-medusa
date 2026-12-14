@@ -58,7 +58,14 @@ export default defineNuxtPlugin({
           throw error
         })
 
-        if (!found || found.completed_at) {
+        // The signed-in customer, from the token: a cart whose customer is someone else isn't rendered for them, see
+        // `CartState.held`. The browser settles whose it is
+        const token = await nuxtApp.$medusa.client.getToken()
+        const customer = isCustomerToken(token) ? readCustomerToken(token)?.customerId : undefined
+
+        if (found && !found.completed_at && customer && found.customer?.id && found.customer.id !== customer) {
+          state.value = { ready: true, cart: null, held: found.id }
+        } else if (!found || found.completed_at) {
           // A cart that no longer exists or is already completed: the next add creates another one. Checkout opens the
           // order a completed cart became, see `CartState`
           cookie.value = null
@@ -91,12 +98,12 @@ export default defineNuxtPlugin({
     // than the server rendered. A cart already theirs sends nothing. See `useCart().claim`
     const session = useCustomerSessionState()
     let hydrated = false
-    const claimable = () => hydrated && session.value.ready && session.value.signedIn && !!state.value.cart
+    const claimable = () => hydrated && session.value.ready && session.value.signedIn && !!(state.value.cart || state.value.held)
 
     nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
       hydrated = true
 
-      watch(() => [session.value.ready && session.value.signedIn, state.value.cart] as const, () => {
+      watch(() => [session.value.ready && session.value.signedIn, state.value.cart, state.value.held] as const, () => {
         if (claimable()) cart.claim()
       }, { immediate: true })
     })

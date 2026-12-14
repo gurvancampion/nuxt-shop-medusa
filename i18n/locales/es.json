@@ -92,7 +92,8 @@
       "move": "No se pudo trasladar tu carrito a este país. Sus precios siguen en la moneda anterior.",
       "removed": "{items} no se vende en este país y se ha eliminado de tu carrito. | {items} no se venden en este país y se han eliminado de tu carrito.",
       "address": "Tu carrito ahora se envía a este país: vuelve a introducir tu dirección de envío y elige una opción de envío.",
-      "shipping": "Tu carrito ahora se envía a este país: vuelve a elegir una opción de envío."
+      "shipping": "Tu carrito ahora se envía a este país: vuelve a elegir una opción de envío.",
+      "other": "El carrito de este navegador pertenecía a otra cuenta, así que se ha apartado. Tu carrito está vacío."
     },
     "announce": {
       "quantity": "{item}: cantidad {quantity}",
@@ -600,6 +601,7 @@
       "address": "Revisa tu dirección de envío.",
       "empty": "Tu carrito está vacío.",
       "missing": "No se ha encontrado tu carrito. Puede que ya se haya usado para un pedido.",
+      "owner": "No se pudo confirmar que este carrito es tuyo. Inténtalo de nuevo en un momento.",
       "busy": "Tu pedido aún se está procesando. Espera un momento e inténtalo de nuevo.",
       "unreachable": "No se ha podido conectar con la tienda. Revisa tu conexión e inténtalo de nuevo.",
       "unknown": "Algo ha salido mal. Inténtalo de nuevo.",
