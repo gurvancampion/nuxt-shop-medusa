@@ -9,7 +9,7 @@ import { CART_COOKIE, isCartId } from '#shared/cart'
 // The URL is anyone's to write, so the cart id is only used to complete that cart and open its order, which Medusa
 // allows anyone with the id, and Stripe's parameters aren't used at all: Medusa reads the payment's status from Stripe
 // itself when it completes the cart. The server redirects them away before the page renders, see
-// `server/middleware/checkout-return.ts`, the page drops them too if a navigation in the browser brings them, and
+// `server/middleware/checkout-query.ts`, the page drops them too if a navigation in the browser brings them, and
 // checkout's URLs send no `Referer`, see `nuxt.config.ts`. Completing twice gives the same order, so the URL opened
 // again, or after Stripe's webhook completed the cart, opens it too. Checkout's layout: no agent tool, `no-store`,
 // `noindex`, and `/checkout` is disallowed for crawlers
@@ -23,6 +23,8 @@ const nuxtApp = useNuxtApp()
 const localePath = useLocalePath()
 const checkout = useCheckout()
 const cart = useCart()
+const medusa = useMedusa()
+const paidCarts = usePaidCarts()
 const { t } = useI18n()
 
 usePageSeo({ title: () => t('checkout.return.title') })
@@ -39,8 +41,10 @@ const cartId: string | undefined = isCartId(route.query.cart_id) ? route.query.c
  * - `error`: the order wasn't placed for another reason, see `message`
  * - `unknown`: Medusa couldn't be asked, or didn't say: checking again is safe
  * - `missing`: no cart with that id, or no id
+ * - `paid`: the payment went through and the order wasn't placed: never pay again, the store places the order or
+ *   refunds the payment. This browser recorded the payment, or Medusa's session says it, see `usePaidCarts`
  */
-type ReturnState = 'completing' | 'placed' | 'pending' | 'failed' | 'error' | 'unknown' | 'missing'
+type ReturnState = 'completing' | 'placed' | 'pending' | 'failed' | 'error' | 'unknown' | 'missing' | 'paid'
 
 const state = ref<ReturnState>(cartId && hasBackend(nuxtApp) ? 'completing' : 'missing')
 const message = ref('')
@@ -89,8 +93,19 @@ const complete = async () => {
       continue
     }
 
+    // A payment that went through, recorded by this browser or still in Medusa's session, like a bank's payment whose
+    // order failed on an item sold out meanwhile: checkout then never offers to pay this cart again. A failure that
+    // says the payment wasn't made, or no cart, isn't asked about
+    if (!['declined', 'requires_more', 'unpaid', 'missing'].includes(failure) && !paidCarts.get(cartId)) {
+      const provider = await readPaymentReceived(medusa, cartId)
+
+      if (provider) paidCarts.mark(cartId, provider)
+    }
+
     // The visitor's cart is shown as Medusa left it, like a session to start again
     if (isVisitorCart()) await cart.refresh()
+
+    if (paidCarts.get(cartId) && failure !== 'missing') return show('paid')
 
     switch (failure) {
       case 'pending':
@@ -115,7 +130,19 @@ const complete = async () => {
 }
 
 onMounted(async () => {
-  // Only the cart id stays in the address bar and the history entry, see `server/middleware/checkout-return.ts`
+  paidCarts.load()
+
+  // Stripe said the payment went through, see `PAID_RETURN_COOKIE`: recorded before completing, so a failure keeps the
+  // cart from a second payment. A bank's redirect is Stripe's, the only provider that leaves the site
+  const paidHint = readBrowserCookie(PAID_RETURN_COOKIE)
+
+  if (paidHint !== null) {
+    writeBrowserCookie(PAID_RETURN_COOKIE, null, { path: location.pathname, maxAge: 0, secure: location.protocol === 'https:' })
+
+    if (cartId && paidHint === cartId) paidCarts.mark(cartId, 'pp_stripe_stripe')
+  }
+
+  // Only the cart id stays in the address bar and the history entry, see `server/middleware/checkout-query.ts`
   if (Object.keys(route.query).some(key => key !== 'cart_id') || (route.query.cart_id && !cartId)) {
     await router.replace({ query: cartId ? { cart_id: cartId } : {} })
   }
@@ -136,6 +163,8 @@ const actions = computed(() => {
       return [again, { ...back, variant: 'outline' as const }]
     case 'missing':
       return [{ label: t('checkout.errors.links.home'), to: localePath('/'), color: 'neutral' as const }]
+    case 'paid':
+      return [{ label: t('checkout.errors.links.contact'), to: localePath('/pages/contact'), color: 'neutral' as const }, { ...back, variant: 'outline' as const }]
     default:
       return [back]
   }
@@ -146,7 +175,8 @@ const alerts = computed(() => ({
   failed: { color: 'error' as const, icon: 'i-lucide-circle-alert', title: t('checkout.return.failed'), description: message.value },
   error: { color: 'error' as const, icon: 'i-lucide-circle-alert', title: t('checkout.errors.title'), description: `${message.value} ${t('checkout.return.contact')}` },
   unknown: { color: 'warning' as const, icon: 'i-lucide-circle-help', title: t('checkout.return.unknown'), description: t('checkout.return.unknownDescription') },
-  missing: { color: 'warning' as const, icon: 'i-lucide-search-x', title: t('checkout.return.missing'), description: t('checkout.return.missingDescription') }
+  missing: { color: 'warning' as const, icon: 'i-lucide-search-x', title: t('checkout.return.missing'), description: t('checkout.return.missingDescription') },
+  paid: { color: 'error' as const, icon: 'i-lucide-circle-alert', title: t('checkout.errors.paidTitle'), description: t('checkout.paid.description') }
 }))
 
 // Checkout needs JavaScript, and says so without it, see `app/pages/checkout/index.vue`

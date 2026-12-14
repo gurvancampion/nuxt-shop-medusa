@@ -26,8 +26,13 @@ export interface CheckoutPaymentProps {
 
 /** What a provider's component emits */
 export interface CheckoutPaymentEmits {
-  /** Whether the shopper can place the order with this provider now, like once a card form is complete */
+  /**
+   * Whether the shopper can place the order with this provider now, like once a card form shows. An incomplete form
+   * is the provider's to point out when the order is placed
+   */
   ready: [ready: boolean]
+  /** The shopper changed the form, now complete or not: an alert about what they typed is cleared once it's complete */
+  change: [complete: boolean]
 }
 
 /**
@@ -36,7 +41,14 @@ export interface CheckoutPaymentEmits {
  * the payment step says the payment went through, so the shopper doesn't pay twice, and placing the order again
  * completes the cart without a second payment
  */
-export type CheckoutAuthorization = { ok: true, paid?: boolean } | { ok: false, message: string }
+export type CheckoutAuthorization
+  = | { ok: true, paid?: boolean }
+    | {
+      ok: false
+      message: string
+      /** The failure is about what the shopper typed, like an incomplete card number: the alert says to check it */
+      input?: boolean
+    }
 
 /** What a provider's component exposes */
 export interface CheckoutPaymentExposed {
@@ -63,6 +75,11 @@ export interface CheckoutPaymentProvider {
   test?: boolean
   /** Whether the storefront can offer it, like when a key it needs is configured */
   available?: () => boolean
+  /**
+   * Its form belongs to one session, like Stripe's card form, created for one payment intent: a new session, after
+   * Medusa deleted the old one, asks the shopper for their details again
+   */
+  formPerSession?: boolean
   /** The provider's data for a new session, see `startPaymentSession` */
   sessionData?: (cart: Cart) => Record<string, unknown> | undefined
   component: () => Promise<Component>
@@ -77,6 +94,7 @@ export const CHECKOUT_PAYMENT_PROVIDERS: CheckoutPaymentProvider[] = [
     label: 'stripe',
     icon: 'i-lucide-credit-card',
     available: () => !!useStripeSettings().publishableKey,
+    formPerSession: true,
     component: () => import('~/components/checkout/payment/Stripe.vue')
   },
   {

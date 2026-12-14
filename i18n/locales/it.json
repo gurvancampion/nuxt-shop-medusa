@@ -576,7 +576,8 @@
       "place": "Effettua l'ordine · {total}",
       "placing": "Invio dell'ordine in corso…",
       "placed": "Ordine effettuato. Apertura della conferma…",
-      "test": "Pagamento di prova"
+      "test": "Pagamento di prova",
+      "renewed": "Il tuo carrello è cambiato durante il pagamento, quindi il modulo di pagamento è stato preparato di nuovo per {total}. Inserisci di nuovo i dati di pagamento, poi effettua l'ordine."
     },
     "errors": {
       "title": "Il tuo ordine non è stato effettuato",
@@ -597,12 +598,19 @@
       "paidTitle": "Il pagamento è andato a buon fine, ma l'ordine non è stato ancora effettuato",
       "paid": "Non pagare di nuovo: effettua di nuovo l'ordine tra un momento e userà questo pagamento.",
       "paidContact": "Non pagare di nuovo: contattaci con il tuo indirizzo email ed effettueremo l'ordine o rimborseremo il pagamento.",
+      "inputTitle": "Controlla i dati di pagamento",
       "links": {
         "cart": "Rivedi il carrello",
         "shipping": "Scegli la spedizione",
         "information": "Modifica l'indirizzo",
-        "home": "Torna al negozio"
+        "home": "Torna al negozio",
+        "contact": "Contattaci"
       }
+    },
+    "paid": {
+      "received": "Abbiamo ricevuto il pagamento per questo carrello. Effettua l'ordine per completarlo: non ti verrà addebitato di nuovo.",
+      "description": "Non pagare di nuovo: contattaci con l'indirizzo email del tuo ordine ed effettueremo l'ordine o rimborseremo il pagamento. Se nel frattempo inizi un nuovo carrello, sarà un nuovo ordine, pagato a parte.",
+      "newCart": "Inizia un nuovo carrello"
     },
     "summary": {
       "title": "Riepilogo dell'ordine",

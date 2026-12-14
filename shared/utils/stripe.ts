@@ -46,6 +46,13 @@ export const isStripeAmountOf = (charged: { amount?: unknown, currency?: unknown
   && charged.amount === toStripeAmount(total, currencyCode)
 
 /**
+ * The cookie that tells the return route Stripe said a payment went through, `redirect_status=succeeded`, which the
+ * server takes off the URL with the rest of Stripe's parameters: the cart's id, for the return route's path only, for
+ * ten minutes. The page records the payment and deletes it, see `usePaidCarts`
+ */
+export const PAID_RETURN_COOKIE = 'checkout_paid'
+
+/**
  * How Stripe captures a payment, which must match the `capture` option of Medusa's Stripe provider: `automatic` for
  * `capture: true`, what the demo backend sets, `manual` for `capture: false`, the provider's default. Stripe refuses
  * to confirm a payment whose capture method differs from the one Elements was created with. Stripe.js also takes

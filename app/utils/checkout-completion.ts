@@ -91,6 +91,19 @@ export const paymentFailure = (sessions: PaymentSessionState[]): CompletionFailu
   return 'unknown'
 }
 
+/**
+ * Whether a cart's payment went through, read from its sessions as Medusa stored them: the provider of the session
+ * that took it, else `undefined`. Medusa marks a session `authorized` or `captured` once it authorized it, and stores
+ * the provider's answer in its data when it tries to: Stripe's `succeeded` or `requires_capture` is a payment taken
+ * even when completing the cart failed afterwards. A session Medusa deleted, like after a change to the total, can't
+ * say: the storefront's own record does, see `usePaidCarts`. Never rejects: a cart that can't be read says nothing
+ */
+export const readPaymentReceived = (client: MedusaClient, cartId: string): Promise<string | undefined> => client.store.cart
+  .retrieve(cartId, { fields: 'id,payment_collection.payment_sessions.provider_id,payment_collection.payment_sessions.status,payment_collection.payment_sessions.data' })
+  .then(({ cart }) => (cart.payment_collection?.payment_sessions ?? []).find(session =>
+    session.status === 'authorized' || session.status === 'captured'
+    || session.data?.status === 'succeeded' || session.data?.status === 'requires_capture')?.provider_id, () => undefined)
+
 /** How long to wait before completing again, in milliseconds */
 const RETRY_DELAY = 1500
 

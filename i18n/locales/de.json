@@ -576,7 +576,8 @@
       "place": "Bestellung aufgeben · {total}",
       "placing": "Ihre Bestellung wird aufgegeben…",
       "placed": "Bestellung aufgegeben. Die Bestätigung wird geöffnet…",
-      "test": "Testzahlung"
+      "test": "Testzahlung",
+      "renewed": "Ihr Warenkorb hat sich während der Zahlung geändert, daher wurde das Zahlungsformular für {total} neu vorbereitet. Bitte geben Sie Ihre Zahlungsdaten erneut ein und schließen Sie dann Ihre Bestellung ab."
     },
     "errors": {
       "title": "Ihre Bestellung wurde nicht aufgegeben",
@@ -597,12 +598,19 @@
       "paidTitle": "Ihre Zahlung ist durchgegangen, aber Ihre Bestellung wurde noch nicht aufgegeben",
       "paid": "Zahlen Sie nicht erneut: Geben Sie Ihre Bestellung gleich noch einmal auf, sie verwendet diese Zahlung.",
       "paidContact": "Zahlen Sie nicht erneut: Kontaktieren Sie uns mit Ihrer E-Mail-Adresse, dann geben wir Ihre Bestellung auf oder erstatten Ihre Zahlung.",
+      "inputTitle": "Prüfen Sie Ihre Zahlungsdaten",
       "links": {
         "cart": "Warenkorb prüfen",
         "shipping": "Versand wählen",
         "information": "Adresse ändern",
-        "home": "Zurück zum Shop"
+        "home": "Zurück zum Shop",
+        "contact": "Kontakt"
       }
+    },
+    "paid": {
+      "received": "Wir haben Ihre Zahlung für diesen Warenkorb erhalten. Schließen Sie Ihre Bestellung ab: Sie werden nicht noch einmal belastet.",
+      "description": "Bitte zahlen Sie nicht noch einmal: Kontaktieren Sie uns mit der E-Mail-Adresse Ihrer Bestellung, dann geben wir Ihre Bestellung auf oder erstatten Ihre Zahlung. Wenn Sie in der Zwischenzeit einen neuen Warenkorb beginnen, ist das eine neue Bestellung mit eigener Zahlung.",
+      "newCart": "Neuen Warenkorb beginnen"
     },
     "summary": {
       "title": "Bestellübersicht",

@@ -576,7 +576,8 @@
       "place": "Passer la commande · {total}",
       "placing": "Commande en cours…",
       "placed": "Commande passée. Ouverture de la confirmation…",
-      "test": "Paiement test"
+      "test": "Paiement test",
+      "renewed": "Votre panier a changé pendant le paiement : le formulaire de paiement a été préparé de nouveau pour {total}. Saisissez de nouveau vos informations de paiement, puis passez votre commande."
     },
     "errors": {
       "title": "Votre commande n'a pas été passée",
@@ -597,12 +598,19 @@
       "paidTitle": "Votre paiement a abouti, mais votre commande n'est pas encore passée",
       "paid": "Ne payez pas une seconde fois : passez à nouveau votre commande dans un instant, elle utilisera ce paiement.",
       "paidContact": "Ne payez pas une seconde fois : contactez-nous avec votre adresse e-mail, nous passerons votre commande ou vous rembourserons.",
+      "inputTitle": "Vérifiez vos informations de paiement",
       "links": {
         "cart": "Revoir votre panier",
         "shipping": "Choisir la livraison",
         "information": "Modifier l'adresse",
-        "home": "Retour à la boutique"
+        "home": "Retour à la boutique",
+        "contact": "Nous contacter"
       }
+    },
+    "paid": {
+      "received": "Nous avons reçu votre paiement pour ce panier. Passez votre commande pour la finaliser : vous ne serez pas débité une seconde fois.",
+      "description": "Ne payez pas de nouveau : contactez-nous avec l'adresse e-mail de votre commande, et nous passerons votre commande ou vous rembourserons. Si vous commencez un nouveau panier en attendant, ce sera une nouvelle commande, payée à part.",
+      "newCart": "Commencer un nouveau panier"
     },
     "summary": {
       "title": "Récapitulatif de la commande",

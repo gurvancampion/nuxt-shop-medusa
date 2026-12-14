@@ -576,7 +576,8 @@
       "place": "Place order · {total}",
       "placing": "Placing your order…",
       "placed": "Order placed. Opening the confirmation…",
-      "test": "Test payment"
+      "test": "Test payment",
+      "renewed": "Your cart changed while you were paying, so the payment form was prepared again for {total}. Please enter your payment details again, then place your order."
     },
     "errors": {
       "title": "Your order wasn't placed",
@@ -597,12 +598,19 @@
       "paidTitle": "Your payment went through, but your order wasn't placed yet",
       "paid": "Don't pay again: place your order again in a moment, and it will use this payment.",
       "paidContact": "Don't pay again: contact us with your email address, and we'll place your order or refund your payment.",
+      "inputTitle": "Check your payment details",
       "links": {
         "cart": "Review your cart",
         "shipping": "Choose shipping",
         "information": "Change the address",
-        "home": "Back to the store"
+        "home": "Back to the store",
+        "contact": "Contact us"
       }
+    },
+    "paid": {
+      "received": "We've received your payment for this cart. Place your order to finish it: you won't be charged again.",
+      "description": "Don't pay again: contact us with the email address of your order, and we'll place your order or refund your payment. If you start a new cart meanwhile, it's a new order, paid on its own.",
+      "newCart": "Start a new cart"
     },
     "summary": {
       "title": "Order summary",

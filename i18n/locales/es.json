@@ -576,7 +576,8 @@
       "place": "Realizar pedido · {total}",
       "placing": "Realizando tu pedido…",
       "placed": "Pedido realizado. Abriendo la confirmación…",
-      "test": "Pago de prueba"
+      "test": "Pago de prueba",
+      "renewed": "Tu carrito cambió mientras pagabas, así que el formulario de pago se preparó de nuevo para {total}. Vuelve a introducir tus datos de pago y realiza tu pedido."
     },
     "errors": {
       "title": "Tu pedido no se ha realizado",
@@ -597,12 +598,19 @@
       "paidTitle": "Tu pago se ha realizado, pero tu pedido aún no",
       "paid": "No vuelvas a pagar: vuelve a realizar tu pedido en un momento y usará este pago.",
       "paidContact": "No vuelvas a pagar: contáctanos con tu correo electrónico y realizaremos tu pedido o te reembolsaremos el pago.",
+      "inputTitle": "Revisa tus datos de pago",
       "links": {
         "cart": "Revisar tu carrito",
         "shipping": "Elegir el envío",
         "information": "Cambiar la dirección",
-        "home": "Volver a la tienda"
+        "home": "Volver a la tienda",
+        "contact": "Contáctanos"
       }
+    },
+    "paid": {
+      "received": "Hemos recibido tu pago para este carrito. Realiza tu pedido para terminarlo: no se te volverá a cobrar.",
+      "description": "No vuelvas a pagar: contáctanos con el correo electrónico de tu pedido y realizaremos tu pedido o te reembolsaremos el pago. Si mientras tanto empiezas un carrito nuevo, será un pedido nuevo, pagado aparte.",
+      "newCart": "Empezar un carrito nuevo"
     },
     "summary": {
       "title": "Resumen del pedido",

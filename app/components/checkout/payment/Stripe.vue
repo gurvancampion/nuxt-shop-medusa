@@ -67,12 +67,20 @@ const appearance = {
   }
 }
 
+// Never throws: after a load error Stripe has already destroyed the element itself, and destroying it again throws
 const destroy = () => {
-  element?.destroy()
+  const previous = element
+
   element = undefined
   elements = undefined
   mounted = undefined
   emit('ready', false)
+
+  try {
+    previous?.destroy()
+  } catch {
+    // Already destroyed: nothing left to tear down
+  }
 }
 
 /** Whether Stripe already has the payment of this intent: Stripe confirmed it, nothing is left to pay */
@@ -111,7 +119,7 @@ const mount = async () => {
   if (current !== attempt || !container.value) return
 
   if (isReceived(paymentIntent) || paymentIntent?.status === 'requires_action') {
-    if (isReceived(paymentIntent)) confirmed.add(secret)
+    if (isReceived(paymentIntent)) received(secret)
     mounted = secret
     state.value = isReceived(paymentIntent) ? 'received' : 'action'
     emit('ready', true)
@@ -136,8 +144,18 @@ const mount = async () => {
   element.on('ready', () => {
     if (current === attempt) emit('ready', true)
   })
+  element.on('change', (event) => {
+    if (current === attempt) emit('change', event.complete)
+  })
+  // Stripe destroyed the element: it's forgotten, so "Try again", or the next session's client secret, creates a new
+  // one, like after the intent was canceled while the element loaded because the total changed in another tab
   element.on('loaderror', () => {
-    if (current === attempt) state.value = 'error'
+    if (current !== attempt) return
+
+    element = undefined
+    elements = undefined
+    mounted = undefined
+    state.value = 'error'
   })
 
   // Shown at once: until it's ready, Stripe's own placeholder shows in it
@@ -184,12 +202,24 @@ const billingDetails = () => {
   }
 }
 
+const paidCarts = usePaidCarts()
+
+/**
+ * Stripe has the payment of this intent: placing the order only completes the cart from now on, and checkout keeps
+ * the cart from a second payment, also after a reload, in another tab, and once Medusa deleted the session, see
+ * `usePaidCarts`
+ */
+const received = (secret: string) => {
+  confirmed.add(secret)
+  paidCarts.mark(props.cart.id, props.session?.provider_id ?? 'pp_stripe_stripe')
+}
+
 /** What an intent's status means for the order, once Stripe has answered */
 const intentOutcome = (secret: string, intent: PaymentIntent, error?: StripeError): CheckoutAuthorization => {
   switch (intent.status) {
     case 'succeeded':
     case 'requires_capture':
-      confirmed.add(secret)
+      received(secret)
 
       return { ok: true, paid: true }
     // A method that takes time, like a bank debit: completing the cart says it's on its way, see `pending`
@@ -210,9 +240,8 @@ const intentOutcome = (secret: string, intent: PaymentIntent, error?: StripeErro
  * first: it may well have succeeded. When it can't be read either, the shopper is told the result isn't known yet
  */
 const errorOutcome = async (secret: string, error: StripeError): Promise<CheckoutAuthorization> => {
-  if (error.type === 'card_error' || error.type === 'validation_error') {
-    return { ok: false, message: error.message || t('payment.stripe.declined') }
-  }
+  if (error.type === 'validation_error') return { ok: false, message: error.message || t('payment.stripe.declined'), input: true }
+  if (error.type === 'card_error') return { ok: false, message: error.message || t('payment.stripe.declined') }
 
   const read = await stripe!.retrievePaymentIntent(secret).catch(() => undefined)
 
