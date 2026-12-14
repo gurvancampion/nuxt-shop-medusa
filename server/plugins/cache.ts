@@ -1,4 +1,5 @@
 import type { OutgoingHttpHeader, OutgoingHttpHeaders, ServerResponse } from 'node:http'
+import type { H3Event } from 'h3'
 
 // The homepage, the catalog pages, `llms.txt`, `llms-full.txt` and `openapi.json` are the same for every visitor. Their
 // `cache` rule in `routeRules` keeps them in the browser for two minutes, so a page cached before a deploy soon stops
@@ -21,7 +22,7 @@ export default defineNitroPlugin((nitroApp) => {
       return
     }
 
-    if (!getRouteRules(event).cache) return
+    if (!getRouteRules(event).cache && !isCachedPageMarkdown(event.path)) return
 
     // Nothing rendered here may depend on the visitor: the cart, the customer session and the market cookie are read
     // in the browser instead
@@ -107,4 +108,14 @@ const keepErrorsOutOfCaches = (response: ServerResponse) => {
 
     return (writeHead as (this: ServerResponse, statusCode: number, statusMessage?: string) => ServerResponse).call(this, statusCode, message)
   } as ServerResponse['writeHead']
+}
+
+// A page's markdown version, like `/fr-fr/index.md` or `/blogs.md`, is kept like the page. Most match the page's rule
+// already, like `/products/**`; the home page's and the blogs page's don't. A rule of their own in `routeRules` would
+// also ship to the browser, which gets every `cache` rule to know which pages have a payload, for every market.
+// Nitro reads a path's rules from an event, its `path` and `context` only
+const isCachedPageMarkdown = (url: string) => {
+  const path = url.split('?')[0]!
+
+  return path.endsWith('.md') && !!getRouteRules({ path: path.slice(0, -3).replace(/\/index$/, '') || '/', context: {} } as H3Event).cache
 }
