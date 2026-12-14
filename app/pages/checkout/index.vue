@@ -142,7 +142,7 @@ const noscript = computed(() => {
 })
 
 // A signed-in customer's email and saved addresses, which the first step offers from its first render
-if (backend) await useCheckoutCustomer().loaded
+if (backend) await loadCheckoutCustomer()
 </script>
 
 <template>
