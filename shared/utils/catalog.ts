@@ -154,6 +154,25 @@ export const loadCatalog = async (client: CatalogClient, { signal }: CatalogRequ
   }
 }
 
+/** A product tag, its text translated in the store locale of the request */
+export interface CatalogTag {
+  id: string
+  value: string
+}
+
+/**
+ * Every product tag of the store, in the store locale the client sends, which labels the tag filter: the search index
+ * only holds their ids
+ */
+export const loadProductTags = (client: CatalogClient, { signal }: CatalogRequestOptions = {}) => readAll(async (offset) => {
+  const { product_tags, count } = await client.client.fetch<HttpTypes.StoreProductTagListResponse>('/store/product-tags', {
+    query: { fields: 'id,value', limit: PAGE_SIZE, offset },
+    signal
+  })
+
+  return { items: product_tags.map((tag): CatalogTag => ({ id: tag.id, value: tag.value })), count }
+})
+
 /** The entry `/collections/<handle>` shows: a collection when one has the handle, else a category */
 export const findCatalogEntry = (catalog: Catalog | null | undefined, handle: string | undefined) => handle
   ? catalog?.collections.find(entry => entry.handle === handle) ?? catalog?.categories.find(entry => entry.handle === handle)

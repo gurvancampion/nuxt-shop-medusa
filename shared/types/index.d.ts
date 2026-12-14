@@ -1,4 +1,5 @@
 import type { Market } from './market'
+import type { FilterFacetLimits } from '../utils/filters'
 import type { CatalogClient, MedusaClient } from '../utils/medusa'
 import type { CustomerTokenStorage } from '../utils/customer-token'
 
@@ -16,6 +17,13 @@ declare module 'nuxt/schema' {
         hidden: string[]
         /** The handle of the collection the home page's product row shows, see `useFeaturedProducts` */
         featured: string
+      }
+
+      filters: {
+        /** The limit of each value facet, see `FilterFacetLimits` */
+        facets: FilterFacetLimits
+        /** Option values listed first, in this order, in the filters, see `useFilterGroups` */
+        valueOrder: string[]
       }
 
       /** The colour of a colour option's value, by its name, see `useSwatch` */

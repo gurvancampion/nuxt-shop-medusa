@@ -294,12 +294,20 @@
     "apply": "Appliquer",
     "active": "Filtre",
     "remove": "Retirer le filtre : {filter}",
+    "onSale": "En promotion",
+    "groups": {
+      "type": "Type de produit",
+      "tag": "Étiquettes",
+      "price": "Prix",
+      "sale": "Promotions"
+    },
     "price": {
       "minimum": "Prix minimum en {currency}",
       "maximum": "Prix maximum en {currency}",
       "range": "{min} – {max}",
       "from": "À partir de {min}",
-      "upTo": "Jusqu'à {max}"
+      "upTo": "Jusqu'à {max}",
+      "bounds": "Prix de {min} à {max}"
     }
   },
   "home": {
@@ -361,8 +369,6 @@
   "sort": {
     "label": "Trier par",
     "sortedBy": "Trié par : {sort}",
-    "description": "Choisissez l’ordre des produits.",
-    "close": "Fermer le tri",
     "featured": "En vedette",
     "relevance": "Pertinence",
     "titleAscending": "Alphabétique, de A à Z",

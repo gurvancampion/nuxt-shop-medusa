@@ -26,10 +26,15 @@ const typeEntry = computed(() => listing.value?.type)
 
 const sortOptions = useSortOptions(COLLECTION_SORTS)
 
-const { dataSearch, products, range, loadingPage, count, pending } = await useListing({
+// The type filter narrows a listing to one type or more. A page that lists one type already, like Tops or Men's Tops,
+// has none: its tabs switch type instead
+const listsOneType = computed(() => !!typeEntry.value || sections.value.types.some(entry => entry.id === listing.value?.entry.id))
+
+const { dataSearch, products, range, loadingPage, count, filters, pending } = await useListing({
   key: () => [handle.value, type.value].filter(Boolean).join('/'),
   scope: () => listing.value?.scope,
-  sorts: COLLECTION_SORTS
+  sorts: COLLECTION_SORTS,
+  types: () => listsOneType.value ? [] : sections.value.types
 })
 
 usePageSeo({
@@ -78,6 +83,7 @@ useJsonLd('collection', () => {
       :data-search="dataSearch"
       :sort-options="sortOptions"
       :count="count"
+      :filters="filters"
       :products="products"
     >
       <CollectionProducts

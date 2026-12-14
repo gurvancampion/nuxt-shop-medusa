@@ -1,12 +1,16 @@
-import { formatMoney } from '@shopify/hydrogen'
+import type { HttpTypes } from '@medusajs/types'
+
+/** The most products the tool reads, the search route's most hits for one query, and the most it answers with */
+const DISCOUNTS_READ = 100
+const DISCOUNTS_SHOWN = 30
 
 /**
- * A WebMCP tool on every page that lists the store's discounted products. Shopify's tools give only the current price,
+ * A WebMCP tool on every page that lists the store's discounted products. A product card only gives the lowest price,
  * and a collection page only shows its first products, so an agent couldn't tell what is on sale
  */
 export const useDiscountsTool = () => {
-  const storefront = useStorefront()
-  const { params: localization } = useLocalization()
+  const nuxtApp = useNuxtApp()
+  const market = useMarket()
   const localePath = useLocalePath()
   const { locale } = useI18n()
 
@@ -15,64 +19,70 @@ export const useDiscountsTool = () => {
     description: 'List the products on sale in the store, with their price before and after the discount. Use when the user asks about discounts, deals, sales or promotions.',
     annotations: { readOnlyHint: true },
     async execute() {
-      // The 250 best sellers, the most a page of the Storefront API holds
-      const { data } = await storefront.request(`#graphql
-        query AgentDiscountedProducts($language: LanguageCode, $country: CountryCode)
-        @inContext(language: $language, country: $country) {
-          products(first: 250, sortKey: BEST_SELLING) {
-            nodes {
-              ...AgentProductListFields
-              variants(first: 50) {
-                nodes {
-                  availableForSale
-                  price {
-                    amount
-                    currencyCode
-                  }
-                  compareAtPrice {
-                    amount
-                    currencyCode
-                  }
-                }
-              }
-            }
-          }
+      if (!hasBackend(nuxtApp)) throw new Error('The store could not be read.')
+
+      const client = nuxtApp.$catalog
+      const { currencyCode, regionId, countryCode } = market.value
+
+      // The products the search index flags on sale in the market's currency, newest first like the listings
+      const [result] = await searchProducts(client, [{
+        entity: 'product',
+        filters: { [listingFilterFields(market.value).onSale]: true },
+        pagination: { take: DISCOUNTS_READ, order: listingOrder('collection-default', currencyCode) },
+        search_options: { count: 'exact' }
+      }])
+
+      const ids = result?.hits.map(hit => hit.id) ?? []
+
+      if (!ids.length) return 'No product is on sale right now.'
+
+      // Their variants' prices in the market, which the index doesn't hold
+      const { products } = await client.client.fetch<HttpTypes.StoreProductListResponse>('/store/products', {
+        query: {
+          id: ids,
+          limit: ids.length,
+          region_id: regionId,
+          country_code: countryCode,
+          fields: 'id,handle,title,variants.calculated_price,variants.inventory_quantity,variants.manage_inventory,variants.allow_backorder'
         }
-      `, {
-        variables: localization.value,
-        cache: 'short'
       })
 
-      if (!data) throw new Error('The store could not be read.')
+      const byId = new Map(products.map(product => [product.id, product]))
+      const money = (amount: number) => formatMoney(amount, currencyCode, locale.value)
 
-      const money = (value: { amount: string, currencyCode: string }) => formatMoney(value, { locale: locale.value }).toString()
+      // Each variant against its own price before the discount, so a cheaper variant at full price doesn't read as
+      // discounted. A product the index flags that is no longer discounted, or no longer listed, is left out
+      const discounted = ids.flatMap((id) => {
+        const product = byId.get(id)
+        const variants = product?.variants ?? []
+        const onSale = variants.flatMap((variant) => {
+          const price = variantPrice(variant)
 
-      // Each variant against its own price before the discount. Shopify's compare-at range leaves out the variants that
-      // have none, so a cheaper variant at full price would read as discounted
-      const products = data.products.nodes.flatMap((product) => {
-        const variants = product.variants.nodes
-        const onSale = variants.filter(variant => isDiscounted(variant.price, variant.compareAtPrice))
+          return price && isDiscounted(price) ? [{ variant, price }] : []
+        })
 
-        if (!onSale.length) return []
+        if (!product || !onSale.length) return []
 
-        const cheapest = onSale.reduce((lowest, variant) => Number(variant.price.amount) < Number(lowest.price.amount) ? variant : lowest)
-        const deepest = Math.max(...onSale.map(variant => discountPercentage(variant.price, variant.compareAtPrice)))
+        const cheapest = onSale.reduce((lowest, entry) => entry.price.amount < lowest.price.amount ? entry : lowest)
+        const deepest = Math.max(...onSale.map(entry => discountPercentage(entry.price)))
 
         return [{
           title: product.title,
           path: localePath(`/products/${product.handle}`),
-          price: `${onSale.length > 1 ? 'from ' : ''}${money(cheapest.price)}`,
-          compareAtPrice: money(cheapest.compareAtPrice!),
+          price: `${onSale.length > 1 ? 'from ' : ''}${money(cheapest.price.amount)}`,
+          compareAtPrice: money(cheapest.price.originalAmount),
           discount: `${onSale.length > 1 ? 'up to ' : ''}${deepest}%`,
           ...onSale.length < variants.length && { variantsOnSale: `${onSale.length} of ${variants.length}` },
-          available: onSale.some(variant => variant.availableForSale)
+          available: onSale.some(entry => isVariantPurchasable(entry.variant))
         }]
       })
 
-      if (!products.length) return 'No product is on sale right now.'
+      if (!discounted.length) return 'No product is on sale right now.'
 
-      // The best selling ones first, enough to answer without filling the conversation
-      return products.length > 30 ? { total: products.length, products: products.slice(0, 30) } : { products }
+      const total = Math.max(result?.metadata.count ?? 0, discounted.length)
+
+      // The newest ones first, enough to answer without filling the conversation
+      return total > DISCOUNTS_SHOWN ? { total, products: discounted.slice(0, DISCOUNTS_SHOWN) } : { products: discounted }
     }
   }))
 }

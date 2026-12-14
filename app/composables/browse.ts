@@ -12,6 +12,8 @@ export interface BrowseOptions {
   dataSearch: string
   /** The search term of the search page, which its forms keep */
   term?: string
+  /** The filters' counts and labels, see `useListing` */
+  filters?: ListingFilterData
 }
 
 // The department and type helpers (`departmentHandles`, `useCollectionTypes`, `sortByMenu`, `useDepartmentTags`,
@@ -56,8 +58,9 @@ export const useBrowseNavigate = () => {
 }
 
 /**
- * The sort shown and whether a new sort or filter is loading, shared by the toolbar, the panel and the grid. A new page
- * of the same list, see `useLoadMore`, isn't a new list: the grid stays as it is and only its button waits
+ * The sort shown, the applied filters as removable chips and whether a new sort or filter is loading, shared by the
+ * toolbar, the panel and the grid. A new page of the same list, see `useLoadMore`, isn't a new list: the grid stays as
+ * it is and only its button waits
  */
 export const useBrowseState = (options: BrowseOptions) => {
   const route = useRoute()
@@ -76,14 +79,14 @@ export const useBrowseState = (options: BrowseOptions) => {
 
   const loading = computed(() => listingListSearch(search.value) !== listingListSearch(options.dataSearch))
 
-  // The term alone on the search page, nothing on a listing
-  const clearPath = computed(() => options.term ? `${route.path}?${new URLSearchParams({ [LISTING_PARAMS.term]: options.term })}` : route.path)
+  const { chips, clearPath } = useFilterChips(options)
 
   return {
     sort,
     sortLabel,
     defaultSort,
     loading,
+    chips,
     clearPath
   }
 }

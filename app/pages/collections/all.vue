@@ -3,10 +3,18 @@ const { t } = useI18n()
 
 const sortOptions = useSortOptions(COLLECTION_SORTS)
 
-const { dataSearch, products, range, loadingPage, count, pending } = await useListing({
+// The types of the type filter, like the tabs. Without the catalog the page still lists every product, with no type
+// filter, and isn't cached, see `CollectionTabs`
+const { data: menu } = await useMenu('main-menu')
+const { data: catalog } = await useCatalog()
+
+const sections = useCatalogSections(catalog, menu)
+
+const { dataSearch, products, range, loadingPage, count, filters, pending } = await useListing({
   key: 'all',
   scope: undefined,
-  sorts: COLLECTION_SORTS
+  sorts: COLLECTION_SORTS,
+  types: () => sections.value.types
 })
 
 usePageSeo({
@@ -39,6 +47,7 @@ useJsonLd('collection', () => ({
       :data-search="dataSearch"
       :sort-options="sortOptions"
       :count="count"
+      :filters="filters"
       :products="products"
     >
       <CollectionProducts
