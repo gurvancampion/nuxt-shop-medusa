@@ -62,6 +62,7 @@
         "already": "{code} is already applied to your cart.",
         "invalid": "{code} isn't a valid discount code.",
         "inapplicable": "{code} can't be used with your cart. It may have expired, or your cart doesn't meet its conditions.",
+        "waiting": "{code} will apply once you choose a shipping option, if your order meets its conditions.",
         "dropped": "{code} no longer applies to your cart and was removed. | {code} no longer apply to your cart and were removed.",
         "error": "Your discount codes couldn't be updated. Please try again."
       },
@@ -88,7 +89,9 @@
     "notices": {
       "load": "Your cart couldn't be loaded. Please try again.",
       "move": "Your cart couldn't be moved to this country. Its prices are still in the previous currency.",
-      "removed": "{items} isn't sold in this country and was removed from your cart. | {items} aren't sold in this country and were removed from your cart."
+      "removed": "{items} isn't sold in this country and was removed from your cart. | {items} aren't sold in this country and were removed from your cart.",
+      "address": "Your cart now ships to this country: please enter your shipping address and choose a shipping option again.",
+      "shipping": "Your cart now ships to this country: please choose a shipping option again."
     },
     "announce": {
       "quantity": "{item}: quantity {quantity}",

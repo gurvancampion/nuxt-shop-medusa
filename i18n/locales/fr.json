@@ -62,6 +62,7 @@
         "already": "{code} est déjà appliqué à votre panier.",
         "invalid": "{code} n'est pas un code de réduction valide.",
         "inapplicable": "{code} ne peut pas être utilisé avec votre panier. Il a peut-être expiré, ou votre panier ne remplit pas ses conditions.",
+        "waiting": "{code} s'appliquera une fois le mode de livraison choisi, si votre commande remplit ses conditions.",
         "dropped": "{code} ne s'applique plus à votre panier et a été retiré. | {code} ne s'appliquent plus à votre panier et ont été retirés.",
         "error": "Vos codes de réduction n'ont pas pu être mis à jour. Veuillez réessayer."
       },
@@ -88,7 +89,9 @@
     "notices": {
       "load": "Votre panier n'a pas pu être chargé. Veuillez réessayer.",
       "move": "Votre panier n'a pas pu être transféré vers ce pays. Ses prix restent dans la devise précédente.",
-      "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier."
+      "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier.",
+      "address": "Votre panier est maintenant livré dans ce pays : saisissez de nouveau votre adresse de livraison et choisissez un mode de livraison.",
+      "shipping": "Votre panier est maintenant livré dans ce pays : choisissez de nouveau un mode de livraison."
     },
     "announce": {
       "quantity": "{item} : quantité {quantity}",

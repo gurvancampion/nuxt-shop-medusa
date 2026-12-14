@@ -62,6 +62,7 @@
         "already": "{code} è già applicato al tuo carrello.",
         "invalid": "{code} non è un codice sconto valido.",
         "inapplicable": "{code} non può essere usato con il tuo carrello. Potrebbe essere scaduto, oppure il carrello non soddisfa le sue condizioni.",
+        "waiting": "{code} verrà applicato quando scegli un metodo di spedizione, se l'ordine soddisfa le sue condizioni.",
         "dropped": "{code} non si applica più al tuo carrello ed è stato rimosso. | {code} non si applicano più al tuo carrello e sono stati rimossi.",
         "error": "Impossibile aggiornare i codici sconto. Riprova."
       },
@@ -88,7 +89,9 @@
     "notices": {
       "load": "Impossibile caricare il carrello. Riprova.",
       "move": "Impossibile spostare il carrello in questo paese. I prezzi sono ancora nella valuta precedente.",
-      "removed": "{items} non è venduto in questo paese ed è stato rimosso dal carrello. | {items} non sono venduti in questo paese e sono stati rimossi dal carrello."
+      "removed": "{items} non è venduto in questo paese ed è stato rimosso dal carrello. | {items} non sono venduti in questo paese e sono stati rimossi dal carrello.",
+      "address": "Il carrello ora viene spedito in questo paese: inserisci di nuovo l'indirizzo di spedizione e scegli un metodo di spedizione.",
+      "shipping": "Il carrello ora viene spedito in questo paese: scegli di nuovo un metodo di spedizione."
     },
     "announce": {
       "quantity": "{item}: quantità {quantity}",

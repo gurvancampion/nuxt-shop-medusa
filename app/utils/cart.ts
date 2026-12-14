@@ -78,7 +78,8 @@ export interface CartNotice {
   /**
    * - `load`: the cart couldn't be read, like with the backend down
    * - `move`: the cart couldn't follow the visitor to another market
-   * - `removed`: lines without a price in the new market were removed when the cart moved to it
+   * - `removed`: lines without a price in the new market were removed when the cart moved to it, or on checkout, the
+   *   move removed the shipping address or the shipping method the shopper had set, see `moveRaw`
    */
   kind: 'load' | 'move' | 'removed'
   message: string
@@ -97,12 +98,15 @@ export interface CartAlert {
  * - `invalid`: no promotion has it
  * - `inapplicable`: Medusa accepted it but it takes nothing off the cart, so it isn't on the cart, see
  *   `promotionOutcome`
+ * - `waiting`: on checkout, a code Medusa accepted but that takes nothing off while the cart has no shipping method,
+ *   like a free shipping code typed before choosing one. Checkout applies it again once there is one, see
+ *   `useCheckout().keepShippingCodes`
  * - `dropped`: codes the cart had, that Medusa left out after a change since they no longer take anything off, like
  *   a minimum no longer met or a currency the new market doesn't use. `code` lists them
  * - `error`: the request failed, like with the backend down
  */
 export interface CartCodeMessage {
-  kind: 'applied' | 'already' | 'invalid' | 'inapplicable' | 'dropped' | 'error'
+  kind: 'applied' | 'already' | 'invalid' | 'inapplicable' | 'waiting' | 'dropped' | 'error'
   code: string
   /** How many codes `code` lists */
   count: number
@@ -312,12 +316,13 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
    * to the region's only country or removes it, and drops shipping methods the region doesn't offer.
    *
    * A line without a price in the new region would make Medusa refuse the whole move, so those lines are removed first
-   * and named in a notice. Medusa also keeps a line's price before a sale (`compare_at_unit_price`) in the old
+   * and named in a notice, like an address or a shipping method the move removed on checkout. Medusa also keeps a line's price before a sale (`compare_at_unit_price`) in the old
    * currency, and only sets it again when the line changes, so the lines that have one are saved again with their own
    * quantity
    */
   const moveRaw = async (current: Cart, target: Market): Promise<Cart> => {
     let cart = current
+    const removed: string[] = []
     const items = cart.items ?? []
     const variantIds = [...new Set(items.flatMap(item => item.variant_id ?? []))]
 
@@ -340,7 +345,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       }
 
       if (unpriced.length) {
-        setNotice('removed', t('cart.notices.removed', { items: unpriced.map(item => item.product_title ?? item.title).join(', ') }, unpriced.length))
+        removed.push(t('cart.notices.removed', { items: unpriced.map(item => item.product_title ?? item.title).join(', ') }, unpriced.length))
       }
     }
 
@@ -348,6 +353,13 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       region_id: target.regionId,
       ...(target.storeLocale ? { locale: target.storeLocale } : {})
     }, { fields: fields() })).cart
+
+    // On checkout the shopper may have set them already, and gets back to the first step that needs them again
+    const addressGone = !!current.shipping_address?.address_1 && !cart.shipping_address?.address_1
+    const shippingGone = !!current.shipping_methods?.length && !cart.shipping_methods?.length
+
+    if (onCheckout.value && (addressGone || shippingGone)) removed.push(t(addressGone ? 'cart.notices.address' : 'cart.notices.shipping'))
+    if (removed.length) setNotice('removed', removed.join(' '))
 
     for (const item of cart.items ?? []) {
       if (item.compare_at_unit_price == null) continue
@@ -755,6 +767,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     const outcome = promotionOutcome(cart, taken.code)
 
     if (taken.already || outcome === 'automatic') return codeResult('already', taken.code)
+    if (outcome === 'inapplicable' && onCheckout.value && !cart.shipping_methods?.length) return codeResult('waiting', taken.code)
 
     return codeResult(outcome, taken.code)
   }

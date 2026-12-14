@@ -31,10 +31,10 @@ const codes = computed(() => cartPromotions(cart.cart.value).filter(promotion =>
 
 // The drawer and the cart page show the same message: a code Medusa refused, or one it accepted but that takes
 // nothing off the cart and so isn't on it, under the field as an error. A code already there, or codes a change made
-// Medusa leave out, as a note
+// Medusa leave out, or one checkout applies once there's a shipping method, as a note
 const message = computed(() => cart.codeMessage.value)
 const error = computed(() => message.value && ['invalid', 'inapplicable', 'error'].includes(message.value.kind) ? message.value.message : undefined)
-const note = computed(() => message.value && ['already', 'dropped'].includes(message.value.kind) ? message.value.message : undefined)
+const note = computed(() => message.value && ['already', 'waiting', 'dropped'].includes(message.value.kind) ? message.value.message : undefined)
 
 watch(discountCode, (value) => {
   if (value && (error.value || note.value)) cart.dismissCodeMessage()
@@ -50,7 +50,7 @@ const apply = async () => {
   try {
     const result = await cart.applyCode(code)
 
-    if (result.kind === 'applied' || result.kind === 'already') discountCode.value = ''
+    if (result.kind === 'applied' || result.kind === 'already' || result.kind === 'waiting') discountCode.value = ''
 
     return result
   } finally {

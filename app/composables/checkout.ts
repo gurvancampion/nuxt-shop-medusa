@@ -55,13 +55,13 @@ export const useCheckout = () => {
 
   /**
    * Keeps the codes Medusa leaves out while the cart has no shipping method, for `setShippingMethod` to apply again.
-   * The discount field says such a code can't be used meanwhile, and that it's applied once it is. For the page,
-   * which calls it once
+   * The discount field says such a code applies once a shipping option is chosen, see `CartCodeMessage`. For the
+   * page, which calls it once
    */
   const keepShippingCodes = () => watch(() => cart.codeMessage.value?.id, () => {
     const message = cart.codeMessage.value
 
-    if (message?.kind !== 'inapplicable' || message.count !== 1 || cart.cart.value?.shipping_methods?.length) return
+    if (message?.kind !== 'waiting' || cart.cart.value?.shipping_methods?.length) return
     if (!waiting.value.includes(message.code)) waiting.value = [...waiting.value, message.code]
   })
 

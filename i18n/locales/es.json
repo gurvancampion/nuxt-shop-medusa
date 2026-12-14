@@ -62,6 +62,7 @@
         "already": "{code} ya está aplicado a tu carrito.",
         "invalid": "{code} no es un código de descuento válido.",
         "inapplicable": "{code} no se puede usar con tu carrito. Puede que haya caducado, o que tu carrito no cumpla sus condiciones.",
+        "waiting": "{code} se aplicará cuando elijas una opción de envío, si tu pedido cumple sus condiciones.",
         "dropped": "{code} ya no se aplica a tu carrito y se ha eliminado. | {code} ya no se aplican a tu carrito y se han eliminado.",
         "error": "No se pudieron actualizar tus códigos de descuento. Inténtalo de nuevo."
       },
@@ -88,7 +89,9 @@
     "notices": {
       "load": "No se pudo cargar tu carrito. Inténtalo de nuevo.",
       "move": "No se pudo trasladar tu carrito a este país. Sus precios siguen en la moneda anterior.",
-      "removed": "{items} no se vende en este país y se ha eliminado de tu carrito. | {items} no se venden en este país y se han eliminado de tu carrito."
+      "removed": "{items} no se vende en este país y se ha eliminado de tu carrito. | {items} no se venden en este país y se han eliminado de tu carrito.",
+      "address": "Tu carrito ahora se envía a este país: vuelve a introducir tu dirección de envío y elige una opción de envío.",
+      "shipping": "Tu carrito ahora se envía a este país: vuelve a elegir una opción de envío."
     },
     "announce": {
       "quantity": "{item}: cantidad {quantity}",
