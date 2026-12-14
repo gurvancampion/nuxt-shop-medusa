@@ -55,6 +55,7 @@ const signIn = computed(() => signInPath(route.fullPath))
     icon="i-lucide-clock"
     :description="$t('checkoutAccount.expired')"
     :actions="[{ label: $t('checkoutAccount.signIn'), to: signIn, color: 'neutral', variant: 'outline' }]"
+    role="status"
     class="mt-3"
   />
 
