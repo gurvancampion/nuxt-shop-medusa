@@ -7,6 +7,12 @@ loadEnv(process.env.NODE_ENV || 'development', process.cwd())
 const backendUrl = process.env.MEDUSA_BACKEND_URL || 'http://localhost:9000'
 const redisUrl = process.env.REDIS_URL
 
+// Stripe, only when its secret key is in the environment: without it the demo
+// has the manual provider alone. The provider's id is `pp_stripe_stripe`, and
+// `src/scripts/enable-stripe.ts` adds it to every region on each start. Its
+// webhook is `/hooks/payment/stripe_stripe`, signed with the webhook secret.
+const stripeApiKey = process.env.STRIPE_API_KEY
+
 module.exports = defineConfig({
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
@@ -24,6 +30,42 @@ module.exports = defineConfig({
     cookieOptions: backendUrl.startsWith('http://') ? { secure: false } : undefined
   },
   modules: [
+    ...(stripeApiKey
+      ? [
+          {
+            resolve: '@medusajs/medusa/payment',
+            options: {
+              providers: [
+                {
+                  resolve: '@medusajs/medusa/payment-stripe',
+                  id: 'stripe',
+                  options: {
+                    apiKey: stripeApiKey,
+                    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+                    // Immediate capture: Stripe charges the card when the
+                    // shopper confirms, and most redirect methods need it.
+                    // The storefront's capture setting matches it by default
+                    // (`NUXT_PUBLIC_STRIPE_CAPTURE_METHOD`, `automatic`).
+                    capture: true,
+                    // The Stripe API version of the provider's requests. Its
+                    // own default, `2024-04-10`, is older than the Stripe SDK
+                    // it bundles (`stripe` 23.3.0, generated for this
+                    // version), and Stripe logs a warning on every call with
+                    // it. The same release, `endive`, as the Stripe.js the
+                    // storefront loads. Change it with the provider, after a
+                    // card, an authenticated, a redirect and a
+                    // webhook-completed payment: see api/README.md
+                    apiVersion: '2026-11-18.endive',
+                    // The payment methods turned on in the Stripe dashboard,
+                    // which the storefront's Payment Element shows
+                    automaticPaymentMethods: true
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      : []),
     {
       resolve: '@medusajs/medusa/file',
       options: {

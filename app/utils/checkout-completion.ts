@@ -9,12 +9,24 @@
 // - An HTTP error for everything else, like no stock left, a missing shipping method or a missing payment session. The
 //   cart is unchanged. The SDK's error keeps the status and the message, not Medusa's `type`, so the messages are
 //   matched, as Medusa v2.23.2 words them, like `cartFailure` does
+//
+// With a provider that can refuse, like Stripe, a payment that isn't authorized is a 400 `not_allowed`, "… was not
+// authorized with the provider": declined, waiting for the shopper's bank, never confirmed, canceled or still
+// processing. Medusa stores the session's new status before it answers, so the session's status says which, see
+// `paymentFailure`
 
 /**
  * Why completing the cart failed:
  * - `payment`: 200 with the cart and an error, still there after completing again
- * - `declined`: 400 `not_allowed`, "Session: … was not authorized with the provider.": the provider didn't authorize
- *   the payment. The manual provider always does; a card provider reads the session's status to know what to do
+ * - `declined`: 400 `not_allowed`, "Session: … was not authorized with the provider.", the session now `error` or
+ *   `canceled`: the provider refused the payment, nothing was charged. The payment step starts a new session once the
+ *   cart is read again: completing again with this one answers `session`. The manual provider always authorizes
+ * - `requires_more`: the same 400, the session now `requires_more`: the shopper's bank asks for one more step, like an
+ *   authentication. The payment step has the provider finish it on the same session, then completes again
+ * - `pending`: the same 400, the session still `pending`: the payment is still processing, like a bank debit.
+ *   Completing again once it's confirmed gives the order, and Stripe's webhook completes it by itself
+ * - `unpaid`: the same 400, the session still `pending` and the provider still waiting for a payment method: nobody
+ *   paid, like a return address opened for a payment that was never made. Nothing was charged
  * - `session`: 400 `invalid_data`, no payment session Medusa can authorize, "Payment sessions are required to complete
  *   cart" or "Payment collection has not been initiated for cart": Medusa deleted it after a change to the cart's total,
  *   like one made in another tab, or the provider is no longer enabled in the region
@@ -30,7 +42,7 @@
  * - `unreachable`: no answer, like the backend being down, still after trying again
  * - `unknown`: anything else, like a 500
  */
-export type CompletionFailure = 'payment' | 'declined' | 'session' | 'stock' | 'shipping' | 'address' | 'empty' | 'missing' | 'owner' | 'busy' | 'unreachable' | 'unknown'
+export type CompletionFailure = 'payment' | 'declined' | 'requires_more' | 'pending' | 'unpaid' | 'session' | 'stock' | 'shipping' | 'address' | 'empty' | 'missing' | 'owner' | 'busy' | 'unreachable' | 'unknown'
 
 export type CompletionOutcome
   = | { type: 'order', orderId: string }
@@ -55,12 +67,53 @@ export const completionFailure = (error: unknown): CompletionFailure => {
   return 'unknown'
 }
 
+/** A payment session as `paymentFailure` reads it: Medusa's status, and the provider's data Medusa stored with it */
+export interface PaymentSessionState {
+  status: string
+  data?: Record<string, unknown> | null
+}
+
+/**
+ * What a payment that wasn't authorized, `declined` from `completionFailure`, is once the cart's payment sessions are
+ * read again, see `CompletionFailure`. A status that doesn't say, like a session read while a webhook authorized it,
+ * is `unknown`, which completes again.
+ *
+ * Medusa marks `pending` both a payment still processing and one nobody made. It stores the provider's answer in the
+ * session's data when it tries to authorize, so Stripe's status there tells them apart: `requires_payment_method`
+ * without an error is a payment intent nobody confirmed. A refused one has an error, and Medusa marks it `error`
+ */
+export const paymentFailure = (sessions: PaymentSessionState[]): CompletionFailure => {
+  const statuses = sessions.map(session => session.status)
+
+  if (statuses.includes('requires_more')) return 'requires_more'
+  if (sessions.some(session => session.status === 'pending' && session.data?.status === 'requires_payment_method')) return 'unpaid'
+  if (statuses.includes('pending') || statuses.includes('pending_authorization')) return 'pending'
+  if (statuses.length && statuses.every(status => status === 'error' || status === 'canceled')) return 'declined'
+
+  return 'unknown'
+}
+
+/**
+ * Whether a cart's payment went through, read from its sessions as Medusa stored them: the provider of the session
+ * that took it, else `undefined`. Medusa marks a session `authorized` or `captured` once it authorized it, and stores
+ * the provider's answer in its data when it tries to: Stripe's `succeeded` or `requires_capture` is a payment taken
+ * even when completing the cart failed afterwards. A session Medusa deleted, like after a change to the total, can't
+ * say: the storefront's own record does, and the cart's metadata once checkout wrote it, see `usePaidCarts`. Never
+ * rejects: a cart that can't be read says nothing
+ */
+export const readPaymentReceived = (client: MedusaClient, cartId: string): Promise<string | undefined> => client.store.cart
+  .retrieve(cartId, { fields: 'id,metadata,payment_collection.payment_sessions.provider_id,payment_collection.payment_sessions.status,payment_collection.payment_sessions.data' })
+  .then(({ cart }) => cartMarkedPaid(cart) ?? (cart.payment_collection?.payment_sessions ?? []).find(session =>
+    session.status === 'authorized' || session.status === 'captured'
+    || session.data?.status === 'succeeded' || session.data?.status === 'requires_capture')?.provider_id, () => undefined)
+
 /** How long to wait before completing again, in milliseconds */
 const RETRY_DELAY = 1500
 
 /** Failures worth a second try: completing again is safe, it gives the order once there is one */
 const RETRIED: Partial<Record<CompletionFailure, number>> = {
   payment: 1,
+  pending: 1,
   busy: 2,
   unreachable: 1,
   unknown: 1
@@ -80,10 +133,18 @@ const completeOnce = async (client: MedusaClient, cartId: string): Promise<Compl
     return { type: 'failure', failure: 'payment', status: 200, message: result.error?.message ?? '' }
   } catch (error) {
     const { status, message } = (error ?? {}) as { status?: number, message?: string }
+    let failure = completionFailure(error)
 
-    return { type: 'failure', failure: completionFailure(error), status, message: message ?? '' }
+    if (failure === 'declined') failure = await readPaymentFailure(client, cartId)
+
+    return { type: 'failure', failure, status, message: message ?? '' }
   }
 }
+
+/** The cart's sessions read again after a payment that wasn't authorized, see `paymentFailure` */
+const readPaymentFailure = (client: MedusaClient, cartId: string): Promise<CompletionFailure> => client.store.cart
+  .retrieve(cartId, { fields: 'id,payment_collection.payment_sessions.status,payment_collection.payment_sessions.data' })
+  .then(({ cart }) => paymentFailure(cart.payment_collection?.payment_sessions ?? []), () => 'unknown')
 
 /**
  * Completes a cart, and completes it again after a short wait when the first answer may not be the last, see
@@ -138,6 +199,8 @@ export const completionAction = (failure: CompletionFailure): CompletionAction =
       return { message: failure, link: 'information' }
     case 'missing':
       return { message: failure, link: 'home' }
+    case 'unpaid':
+      return { message: 'payment' }
     default:
       return { message: failure }
   }

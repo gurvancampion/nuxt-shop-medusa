@@ -589,7 +589,8 @@
       "place": "Realizar pedido · {total}",
       "placing": "Realizando tu pedido…",
       "placed": "Pedido realizado. Abriendo la confirmación…",
-      "test": "Pago de prueba"
+      "test": "Pago de prueba",
+      "renewed": "Tu carrito cambió mientras pagabas, así que el formulario de pago se preparó de nuevo para {total}. Vuelve a introducir tus datos de pago y realiza tu pedido."
     },
     "errors": {
       "title": "Tu pedido no se ha realizado",
@@ -605,12 +606,25 @@
       "busy": "Tu pedido aún se está procesando. Espera un momento e inténtalo de nuevo.",
       "unreachable": "No se ha podido conectar con la tienda. Revisa tu conexión e inténtalo de nuevo.",
       "unknown": "Algo ha salido mal. Inténtalo de nuevo.",
+      "requires_more": "Tu banco te pide que confirmes el pago. Vuelve a realizar tu pedido para continuar.",
+      "pending": "Tu pago aún se está procesando. Tu pedido se realizará en cuanto se confirme: no hace falta que vuelvas a pagar.",
+      "changed": "Tu total ahora es de {total}. Revisa tu pedido y vuelve a realizarlo.",
+      "paidTitle": "Tu pago se ha realizado, pero tu pedido aún no",
+      "paid": "No vuelvas a pagar: vuelve a realizar tu pedido en un momento y usará este pago.",
+      "paidContact": "No vuelvas a pagar: contáctanos con tu correo electrónico y realizaremos tu pedido o te reembolsaremos el pago.",
+      "inputTitle": "Revisa tus datos de pago",
       "links": {
         "cart": "Revisar tu carrito",
         "shipping": "Elegir el envío",
         "information": "Cambiar la dirección",
-        "home": "Volver a la tienda"
+        "home": "Volver a la tienda",
+        "contact": "Contáctanos"
       }
+    },
+    "paid": {
+      "received": "Hemos recibido tu pago para este carrito. Realiza tu pedido para terminarlo: no se te volverá a cobrar.",
+      "description": "No vuelvas a pagar: contáctanos con el correo electrónico de tu pedido y realizaremos tu pedido o te reembolsaremos el pago. Si mientras tanto empiezas un carrito nuevo, será un pedido nuevo, pagado aparte.",
+      "newCart": "Empezar un carrito nuevo"
     },
     "summary": {
       "title": "Resumen del pedido",
@@ -623,12 +637,40 @@
       "keep": "Guarda la dirección de esta página para volver a ver tu pedido.",
       "continue": "Seguir comprando",
       "notFound": "Este pedido no existe."
+    },
+    "return": {
+      "title": "Pago",
+      "completing": "Confirmando tu pago…",
+      "pending": "Tu pago se está procesando",
+      "pendingDescription": "Tu pedido se realizará en cuanto se confirme tu pago. No hace falta que vuelvas a pagar.",
+      "failed": "Tu pago no se ha completado",
+      "declined": "El pago se ha rechazado o cancelado. No se te ha cobrado nada.",
+      "unpaid": "Este carrito no tiene ningún pago que completar.",
+      "contact": "Si se te ha cobrado, no vuelvas a pagar: contáctanos y realizaremos tu pedido o te reembolsaremos el pago.",
+      "unknown": "No hemos podido confirmar tu pago por ahora",
+      "unknownDescription": "No vuelvas a pagar todavía: compruébalo de nuevo en un momento.",
+      "missing": "No se ha encontrado este pago",
+      "missingDescription": "El enlace está incompleto o ya no es válido.",
+      "back": "Volver al pago",
+      "again": "Comprobar de nuevo"
     }
   },
   "payment": {
     "manual": {
       "title": "Pago manual",
       "description": "Un pago de prueba: el pedido se realiza y no se cobra nada. La tienda cobra el pago de otra forma."
+    },
+    "stripe": {
+      "title": "Tarjeta u otro método de pago",
+      "loading": "Cargando el formulario de pago…",
+      "loadError": "No se ha podido cargar el formulario de pago. Revisa tu conexión e inténtalo de nuevo, o elige otro método de pago.",
+      "received": "Hemos recibido tu pago. Realiza tu pedido para terminarlo: no se te volverá a cobrar.",
+      "action": "Tu banco te pide que confirmes este pago. Realiza tu pedido para continuar.",
+      "changed": "Tu total ha cambiado después de preparar el pago. Revísalo y vuelve a realizar tu pedido.",
+      "authentication": "La verificación de tu banco no se ha completado. No se te ha cobrado nada. Inténtalo de nuevo.",
+      "canceled": "Este pago se ha cancelado. Vuelve a realizar tu pedido.",
+      "declined": "El pago se ha rechazado. No se te ha cobrado nada. Prueba con otra tarjeta u otro método de pago.",
+      "unknown": "No hemos podido comprobar si tu pago se ha realizado. No vuelvas a pagar todavía: espera un momento y vuelve a realizar tu pedido."
     }
   },
   "expressCheckout": {},

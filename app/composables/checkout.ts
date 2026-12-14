@@ -18,6 +18,7 @@ export const useCheckout = () => {
   // Taken now: `navigateTo` needs the app's context, which is gone after the order's `await`
   const router = useRouter()
   const nuxtApp = useNuxtApp()
+  const paidCarts = usePaidCarts()
 
   /** The cart's email and addresses. Without a billing address, the shipping address is the billing address */
   const saveInformation = (input: { email: string, shipping: AddressOutput, billing?: AddressOutput }) =>
@@ -119,6 +120,9 @@ export const useCheckout = () => {
   }
 
   const showOrder = async (orderId: string, cartId: string) => {
+    // The order holds the payment now: checkout no longer needs to keep the cart from a second one, see `usePaidCarts`
+    paidCarts.release(cartId)
+
     try {
       sessionStorage.setItem(LAST_ORDER_KEY, orderId)
     } catch {

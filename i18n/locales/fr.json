@@ -589,7 +589,8 @@
       "place": "Passer la commande · {total}",
       "placing": "Commande en cours…",
       "placed": "Commande passée. Ouverture de la confirmation…",
-      "test": "Paiement test"
+      "test": "Paiement test",
+      "renewed": "Votre panier a changé pendant le paiement : le formulaire de paiement a été préparé de nouveau pour {total}. Saisissez de nouveau vos informations de paiement, puis passez votre commande."
     },
     "errors": {
       "title": "Votre commande n'a pas été passée",
@@ -605,12 +606,25 @@
       "busy": "Votre commande est encore en cours de traitement. Patientez un instant et réessayez.",
       "unreachable": "La boutique est injoignable. Vérifiez votre connexion et réessayez.",
       "unknown": "Une erreur est survenue. Veuillez réessayer.",
+      "requires_more": "Votre banque vous demande de confirmer le paiement. Passez à nouveau votre commande pour continuer.",
+      "pending": "Votre paiement est encore en cours de traitement. Votre commande sera passée dès qu'il sera confirmé : inutile de payer à nouveau.",
+      "changed": "Votre total est maintenant de {total}. Vérifiez votre commande et passez-la à nouveau.",
+      "paidTitle": "Votre paiement a abouti, mais votre commande n'est pas encore passée",
+      "paid": "Ne payez pas une seconde fois : passez à nouveau votre commande dans un instant, elle utilisera ce paiement.",
+      "paidContact": "Ne payez pas une seconde fois : contactez-nous avec votre adresse e-mail, nous passerons votre commande ou vous rembourserons.",
+      "inputTitle": "Vérifiez vos informations de paiement",
       "links": {
         "cart": "Revoir votre panier",
         "shipping": "Choisir la livraison",
         "information": "Modifier l'adresse",
-        "home": "Retour à la boutique"
+        "home": "Retour à la boutique",
+        "contact": "Nous contacter"
       }
+    },
+    "paid": {
+      "received": "Nous avons reçu votre paiement pour ce panier. Passez votre commande pour la finaliser : vous ne serez pas débité une seconde fois.",
+      "description": "Ne payez pas de nouveau : contactez-nous avec l'adresse e-mail de votre commande, et nous passerons votre commande ou vous rembourserons. Si vous commencez un nouveau panier en attendant, ce sera une nouvelle commande, payée à part.",
+      "newCart": "Commencer un nouveau panier"
     },
     "summary": {
       "title": "Récapitulatif de la commande",
@@ -623,12 +637,40 @@
       "keep": "Conservez l'adresse de cette page pour revoir votre commande.",
       "continue": "Continuer mes achats",
       "notFound": "Cette commande n'existe pas."
+    },
+    "return": {
+      "title": "Paiement",
+      "completing": "Confirmation de votre paiement…",
+      "pending": "Votre paiement est en cours de traitement",
+      "pendingDescription": "Votre commande sera passée dès que votre paiement sera confirmé. Inutile de payer à nouveau.",
+      "failed": "Votre paiement n'a pas abouti",
+      "declined": "Le paiement a été refusé ou annulé. Vous n'avez pas été débité.",
+      "unpaid": "Ce panier n'a aucun paiement à finaliser.",
+      "contact": "Si vous avez été débité, ne payez pas une seconde fois : contactez-nous, nous passerons votre commande ou vous rembourserons.",
+      "unknown": "Nous n'avons pas pu confirmer votre paiement pour le moment",
+      "unknownDescription": "Ne payez pas une seconde fois : vérifiez à nouveau dans un instant.",
+      "missing": "Ce paiement est introuvable",
+      "missingDescription": "Le lien est incomplet ou n'est plus valide.",
+      "back": "Retour au paiement",
+      "again": "Vérifier à nouveau"
     }
   },
   "payment": {
     "manual": {
       "title": "Paiement manuel",
       "description": "Un paiement test : la commande est passée et rien n'est débité. La boutique encaisse le paiement autrement."
+    },
+    "stripe": {
+      "title": "Carte ou autre moyen de paiement",
+      "loading": "Chargement du formulaire de paiement…",
+      "loadError": "Le formulaire de paiement n'a pas pu être chargé. Vérifiez votre connexion et réessayez, ou choisissez un autre moyen de paiement.",
+      "received": "Nous avons reçu votre paiement. Passez votre commande pour la finaliser : vous ne serez pas débité une seconde fois.",
+      "action": "Votre banque vous demande de confirmer ce paiement. Passez votre commande pour continuer.",
+      "changed": "Votre total a changé depuis la préparation du paiement. Vérifiez-le et passez à nouveau votre commande.",
+      "authentication": "La vérification de votre banque n'a pas abouti. Vous n'avez pas été débité. Veuillez réessayer.",
+      "canceled": "Ce paiement a été annulé. Passez à nouveau votre commande.",
+      "declined": "Le paiement a été refusé. Vous n'avez pas été débité. Essayez une autre carte ou un autre moyen de paiement.",
+      "unknown": "Nous n'avons pas pu vérifier si votre paiement a abouti. Ne payez pas une seconde fois : patientez un instant, puis passez à nouveau votre commande."
     }
   },
   "expressCheckout": {},

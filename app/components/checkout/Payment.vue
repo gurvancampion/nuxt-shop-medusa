@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Cart } from '#shared/cart'
 import type { Component } from 'vue'
 
 /**
@@ -10,8 +11,15 @@ import type { Component } from 'vue'
  * tab, or the shipping: the step then starts a new one for the cart as it is now, see `currentPaymentSession`. A cart
  * with nothing to pay needs no session.
  *
- * "Place order" asks the provider's component to authorize, see `CheckoutPaymentExposed`, then completes the cart, see
- * `completeCart`. A failure keeps the shopper here, with the message and the cart as Medusa left it
+ * "Place order" reads the cart again and places the order only for the total the button showed. It asks the provider's
+ * component to authorize, see `CheckoutPaymentExposed`, then completes the cart, see `completeCart`. When Medusa says
+ * the payment needs one more step, the component finishes it and the cart is completed again. A failure keeps the
+ * shopper here, with the message and the cart as Medusa left it.
+ *
+ * A cart this browser saw paid, see `usePaidCarts`, is never offered a payment again, even once Medusa deleted the
+ * session that took the payment: the step shows no provider and starts no session. While that session is there,
+ * "Place order" only completes the cart again; without it, the step says the payment was received, the order wasn't
+ * placed, not to pay again, and how to reach the store, until the cart is completed
  */
 const props = defineProps<{
   /** The order is being placed, see `placing` on the page: the page ignores the cart going away meanwhile */
@@ -26,12 +34,14 @@ const emit = defineEmits<{
 
 const cart = useCart()
 const checkout = useCheckout()
+const nuxtApp = useNuxtApp()
 const localePath = useLocalePath()
 const { t, locale } = useI18n()
 
 const current = computed(() => cart.cart.value!)
 const free = computed(() => isFreeCart(current.value))
-const regionId = computed(() => current.value.region_id ?? '')
+// Read with the cart gone too: the step outlives it for a moment, like after "Start a new cart", see `startNewCart`
+const regionId = computed(() => cart.cart.value?.region_id ?? '')
 
 // The ids only in the payload: the providers hold their components
 const { data: enabledIds, status: providersStatus, refresh: refreshProviders } = useAsyncData(
@@ -61,6 +71,20 @@ const providerId = computed({
 })
 
 const provider = computed(() => providers.value.find(item => item.id === providerId.value))
+
+const paidCarts = usePaidCarts()
+/**
+ * This cart's payment, when this browser saw it go through, read once the page has hydrated, or the cart's metadata
+ * says it did, see `usePaidCarts`
+ */
+const paidCart = computed(() => paidCarts.get(cart.cart.value?.id, cart.cart.value))
+/** The session that took the payment, while Medusa keeps it: completing the cart again can still place the order */
+const paidSession = computed(() => {
+  const record = paidCart.value
+
+  return record ? current.value.payment_collection?.payment_sessions?.find(item => item.provider_id === record.provider) : undefined
+})
+const paidAlert = useTemplateRef<{ $el: HTMLElement }>('paidAlert')
 const session = computed(() => providerId.value ? currentPaymentSession(current.value, providerId.value) : undefined)
 
 // The providers' components load once offered, each in a chunk of its own
@@ -98,7 +122,8 @@ const sessionKey = () => [
 ].join('|')
 
 const ensureSession = async (force = false): Promise<void> => {
-  if (free.value || !provider.value) return
+  // A paid cart never gets a new session from here, see `paidCart`
+  if (paidCart.value || free.value || !provider.value) return
   if (starting.value) return starting.value
   if (session.value) return
   if (!force && lastStart === sessionKey()) return
@@ -130,7 +155,32 @@ watch([() => cart.pending.value, session, () => providerId.value, free, () => pr
 })
 
 onMounted(() => {
+  paidCarts.load()
+
   if (!cart.pending.value) ensureSession()
+
+  // The paid state shows: the record goes on the cart too, for another browser holding it, see `markCart`. Not while
+  // the order is being placed: an order that goes through writes nothing
+  watch(() => props.placing ? undefined : paidCart.value, (record) => {
+    if (record) paidCarts.markCart(current.value.id, record.provider, current.value)
+  }, { immediate: true })
+})
+
+// The record released meanwhile, like by another tab that opened the order: the cart is read again, and the page opens
+// its order once it finds it completed, see `useCart().completed`, rather than show this step's form for it
+const rechecking = ref(false)
+
+watch(paidCart, async (record, previous) => {
+  // This tab's own order, being opened, releases it too
+  if (props.placing || record || !previous || !paidCarts.isReleased(cart.cart.value?.id)) return
+
+  rechecking.value = true
+
+  try {
+    await cart.refresh()
+  } finally {
+    rechecking.value = false
+  }
 })
 
 const money = (amount: number) => formatMoney(amount, current.value.currency_code, locale.value)
@@ -142,19 +192,99 @@ const providerItems = computed(() => providers.value.map(item => ({
 })))
 
 // Placing the order
-const error = ref<{ message: string, link?: CompletionAction['link'] }>()
+type ErrorLink = NonNullable<CompletionAction['link']> | 'contact'
+
+interface PlaceError {
+  message: string
+  link?: ErrorLink
+  /** The payment went through: the title says so */
+  paid?: boolean
+  /**
+   * What the alert is about, so it goes once that's no longer true: `input`, what the shopper typed, like an incomplete
+   * card form, until the form is complete; `ready`, a provider not ready yet, until it is
+   */
+  kind?: 'input' | 'ready'
+}
+
+const error = ref<PlaceError>()
 const status = ref('')
 const alert = useTemplateRef<{ $el: HTMLElement }>('alert')
 
 const setPlacing = (value: boolean) => emit('update:placing', value)
 
-const fail = async (message: string, link?: CompletionAction['link']) => {
-  error.value = { message, link }
+const fail = async (message: string, options: Omit<PlaceError, 'message'> = {}) => {
+  error.value = { message, ...options }
   status.value = ''
   setPlacing(false)
 
   await nextTick()
   alert.value?.$el.focus()
+}
+
+watch(providerReady, (ready) => {
+  if (ready && error.value?.kind === 'ready') error.value = undefined
+})
+
+const onProviderChange = (complete: boolean) => {
+  if (complete && error.value?.kind === 'input') error.value = undefined
+}
+
+// The total and currency the button shows, in the currency's minor unit, like `money` rounds it. Throws for a total
+// that isn't a number, inside what `place` handles
+const shownTotal = (cart: Cart) => `${toMinorUnits(Number(cart.total ?? 0), currencyDigits(cart.currency_code))} ${cart.currency_code}`
+
+/** The order is placed, or was meanwhile, like by another tab: the page opens it, see `useCart().completed` */
+const placed = (cartId: string, orderId?: string) => {
+  status.value = t('checkout.payment.placed')
+
+  if (orderId) return checkout.finish(orderId, cartId)
+
+  setPlacing(false)
+}
+
+/**
+ * The order wasn't placed and the payment went through: never a payment form again, see `paidCart`. While the session
+ * that took it is there, a failure that completing again can fix says to place the order again in a moment, and any
+ * other, like an item sold out, how to reach the store. Without the session, the step's own alert says it all
+ */
+const failPaid = async (failure: CompletionFailure) => {
+  if (paidSession.value) {
+    // `owner` here is a cart Medusa couldn't tell is theirs: one that's someone else's is gone, see `paidElsewhere`
+    const retry = ['payment', 'pending', 'busy', 'unreachable', 'unknown', 'owner'].includes(completionAction(failure).message)
+
+    return await fail(t(retry ? 'checkout.errors.paid' : 'checkout.errors.paidContact'), { paid: true, link: retry ? undefined : 'contact' })
+  }
+
+  error.value = undefined
+  status.value = ''
+  setPlacing(false)
+
+  await nextTick()
+  paidAlert.value?.$el.focus()
+}
+
+/**
+ * A paid cart that isn't the visitor's anymore, like one a signed-in customer's browser set aside once it found the
+ * cart belongs to another account, see `useCart`: this step can't show it, and the return route shows the paid state
+ * for any cart this browser recorded, see `pages/checkout/return.vue`. The order is still being placed meanwhile, so
+ * the page doesn't swap the step for an empty cart first
+ */
+const paidElsewhere = (cartId: string) => nuxtApp.runWithContext(() => navigateTo(localePath({ path: '/checkout/return', query: { cart_id: cartId } }), { replace: true }))
+
+/** A paid cart: completed again, with the session that took the payment, never paid again */
+const completePaid = async (cartId: string) => {
+  if (!paidSession.value) return await failPaid('session')
+
+  const outcome = await checkout.complete(cartId)
+
+  if (outcome.type === 'order') return await placed(cartId, outcome.orderId)
+
+  await cart.refresh()
+
+  if (cart.completed.value === cartId) return placed(cartId)
+  if (cart.cart.value?.id !== cartId) return await paidElsewhere(cartId)
+
+  return await failPaid(outcome.failure)
 }
 
 const place = async () => {
@@ -165,63 +295,166 @@ const place = async () => {
   status.value = t('checkout.payment.placing')
 
   try {
-    // The changes on their way first, like a code being applied: the order is for the cart they leave
-    await cart.settle()
-
+    // What the button said when it was pressed: the order is placed for this total, or not at all. And the session the
+    // provider's form was made for: a form for a new session is a new form, see `formPerSession`
+    const shown = shownTotal(current.value)
     const cartId = current.value.id
+    const shownSession = session.value?.id
+
+    // The changes on their way first, like a code being applied, then the cart read again, for a change made elsewhere
+    // meanwhile, like a quantity in another tab: the order is for the cart they leave
+    await cart.settle()
+    await cart.refresh()
+
+    if (cart.completed.value === cartId) return placed(cartId)
+    if (cart.cart.value?.id !== cartId) {
+      return paidCarts.get(cartId) ? await paidElsewhere(cartId) : await fail(t('checkout.errors.missing'), { link: 'home' })
+    }
+    if (paidCart.value) return await completePaid(cartId)
+    if (shownTotal(current.value) !== shown) return await fail(t('checkout.errors.changed', { total: money(current.value.total ?? 0) }))
+
+    let paid = false
 
     if (!free.value) {
-      if (!provider.value) return await fail(t('checkout.payment.none'))
+      const item = provider.value
+
+      if (!item) return await fail(t('checkout.payment.none'))
 
       await ensureSession(true)
 
       if (!session.value) return await fail(t('checkout.payment.sessionError'))
-      if (!providerReady.value || !providerComponent.value) return await fail(t('checkout.payment.notReady'))
+
+      // Medusa replaced the session meanwhile, like after the total changed and came back: the form shown was for the
+      // old one, and the new form is empty
+      if (item.formPerSession && session.value.id !== shownSession) {
+        return await fail(t('checkout.payment.renewed', { total: money(current.value.total ?? 0) }), { kind: 'input' })
+      }
+
+      if (!providerReady.value || !providerComponent.value) return await fail(t('checkout.payment.notReady'), { kind: 'ready' })
+
+      // A signed-in customer pays only for their own cart, before any money moves: the session may have started while
+      // the cart was theirs, see `useCart().mayOrder`
+      if (!await cart.mayOrder(cartId)) return await fail(t('checkout.errors.owner'))
 
       const authorization = await providerComponent.value.authorize()
 
-      if (!authorization.ok) return await fail(authorization.message)
+      if (!authorization.ok) {
+        // The session may have changed, like an intent canceled: the step shows it as it is now
+        await cart.refresh()
+
+        return await fail(authorization.message, { kind: authorization.input ? 'input' : undefined })
+      }
+
+      paid = !!authorization.paid
+
+      // Recorded before the cart is completed: whatever happens next, this cart is never paid again
+      if (paid) paidCarts.mark(cartId, item.id)
     }
 
-    const outcome = await checkout.complete(cartId)
+    let outcome = await checkout.complete(cartId)
 
-    if (outcome.type === 'order') {
-      status.value = t('checkout.payment.placed')
+    // The bank asks for one more step on the same session, like an authentication: the provider finishes it, then the
+    // cart is completed again
+    const resume = providerComponent.value?.resume
 
-      return await checkout.finish(outcome.orderId, cartId)
+    if (outcome.type === 'failure' && outcome.failure === 'requires_more' && resume && provider.value) {
+      const resumed = await resume()
+
+      if (!resumed.ok) {
+        await cart.refresh()
+
+        return await fail(resumed.message)
+      }
+
+      if (resumed.paid) {
+        paid = true
+        paidCarts.mark(cartId, provider.value.id)
+      }
+
+      outcome = await checkout.complete(cartId)
     }
 
-    const action = completionAction(outcome.failure)
+    if (outcome.type === 'order') return await placed(cartId, outcome.orderId)
 
     // Medusa left the cart as it was: what it holds now shows, like the stock or a session it deleted. Or the order was
     // placed and its answer got lost on the way, after the tries: the page then finds the cart completed and opens the
     // order, see `useCart().completed`
     await cart.refresh()
 
-    if (cart.completed.value === cartId) {
-      status.value = t('checkout.payment.placed')
+    if (cart.completed.value === cartId) return placed(cartId)
+    if ((paid || paidCarts.get(cartId)) && cart.cart.value?.id !== cartId) return await paidElsewhere(cartId)
+    if (paid || paidCart.value) return await failPaid(outcome.failure)
 
-      return setPlacing(false)
-    }
+    const action = completionAction(outcome.failure)
 
-    return await fail(t(`checkout.errors.${action.message}`), action.link)
+    return await fail(t(`checkout.errors.${action.message}`), { link: action.link })
   } catch {
     return await fail(t('checkout.errors.unknown'))
   }
 }
 
-const followLink = (link: NonNullable<CompletionAction['link']>) => {
+const followLink = (link: ErrorLink) => {
   if (link === 'cart') return navigateTo(localePath('/cart'))
   if (link === 'home') return navigateTo(localePath('/'))
+  if (link === 'contact') return navigateTo(localePath('/pages/contact'))
 
   emit('step', link)
+}
+
+/**
+ * Leaves the paid cart to the store, and lets the shopper go on with a new one: the paid one stays recorded. The cart
+ * is dropped once the home page shows, like a sign-out drops it: no answer still on its way brings it back, see
+ * `useCart().abandon`. This step is still there at that moment, and reads the cart gone, see `regionId`
+ */
+const startNewCart = async () => {
+  nuxtApp.hooks.hookOnce('page:finish', () => cart.abandon())
+  await navigateTo(localePath('/'))
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
+    <!-- The paid cart's order was opened elsewhere: it opens here too, see `rechecking` -->
     <p
-      v-if="free"
+      v-if="rechecking"
+      class="text-[15px] text-toned"
+      role="status"
+    >
+      {{ $t('checkout.payment.placed') }}
+    </p>
+
+    <!-- A paid cart: no provider, no form, see `paidCart` -->
+    <template v-else-if="paidCart">
+      <p
+        v-if="paidSession"
+        class="flex items-start gap-2 text-sm/[1.6] text-toned"
+      >
+        <UIcon
+          name="i-lucide-circle-check"
+          class="mt-0.5 size-4.5 shrink-0 text-success"
+        />
+        {{ $t('checkout.paid.received') }}
+      </p>
+
+      <UAlert
+        v-else
+        ref="paidAlert"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="$t('checkout.errors.paidTitle')"
+        :description="$t('checkout.paid.description')"
+        role="alert"
+        tabindex="-1"
+        :actions="[
+          { label: $t('checkout.errors.links.contact'), color: 'neutral', to: localePath('/pages/contact') },
+          { label: $t('checkout.paid.newCart'), color: 'neutral', variant: 'outline', onClick: startNewCart }
+        ]"
+      />
+    </template>
+
+    <p
+      v-else-if="free"
       class="text-[15px] text-toned"
     >
       {{ $t('checkout.payment.free') }}
@@ -293,6 +526,7 @@ const followLink = (link: NonNullable<CompletionAction['link']>) => {
         :session="session"
         :disabled="placing"
         @ready="providerReady = $event"
+        @change="onProviderChange"
       />
 
       <UAlert
@@ -312,14 +546,17 @@ const followLink = (link: NonNullable<CompletionAction['link']>) => {
       color="error"
       variant="subtle"
       icon="i-lucide-circle-alert"
-      :title="$t('checkout.errors.title')"
+      :title="$t(error.paid ? 'checkout.errors.paidTitle' : error.kind === 'input' ? 'checkout.errors.inputTitle' : 'checkout.errors.title')"
       :description="error.message"
       role="alert"
       tabindex="-1"
       :actions="error.link ? [{ label: $t(`checkout.errors.links.${error.link}`), color: 'neutral', variant: 'outline', onClick: () => followLink(error!.link!) }] : undefined"
     />
 
-    <div class="flex flex-col gap-3">
+    <div
+      v-if="!rechecking && (!paidCart || paidSession)"
+      class="flex flex-col gap-3"
+    >
       <UButton
         size="xl"
         icon="i-lucide-lock"

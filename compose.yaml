@@ -17,6 +17,8 @@
 #
 # If the first start fails while seeding, Medusa stays stopped: run
 # `docker compose down -v` and start again.
+#
+# Stripe is off unless api/.env holds its test keys, see api/README.md.
 
 services:
   postgres:
@@ -53,6 +55,13 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Optional, for Stripe's keys, STRIPE_API_KEY and STRIPE_WEBHOOK_SECRET:
+    # every variable of api/.env reaches the container, but those under
+    # `environment` win over the file's. Keys exported in the shell are not
+    # read, see api/README.md
+    env_file:
+      - path: ./api/.env
+        required: false
     ports:
       - ${MEDUSA_BIND_ADDRESS:-127.0.0.1}:${MEDUSA_PORT:-9000}:9000
     environment:
