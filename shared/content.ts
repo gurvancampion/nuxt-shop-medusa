@@ -64,3 +64,20 @@ export const pageSchema = z.strictObject({
 })
 
 export type ContentImage = z.infer<typeof contentImageSchema>
+
+/**
+ * An article, a page or a policy as search matches it, see `listSearchContent` in `server/utils/content.ts`. `path`
+ * is its page without the market's prefix, like `/blogs/journal/behind-the-seams` or `/policies/refund-policy`
+ */
+export interface ContentSearchEntry {
+  kind: 'article' | 'page' | 'policy'
+  path: string
+  /** The language of its file, the default language's when it isn't translated */
+  language: string
+  title: string
+  description?: string
+  /** An article's tags */
+  tags?: string[]
+  /** An article's cover */
+  image?: ContentImage
+}

@@ -49,12 +49,16 @@ export interface FilterChip {
 /** How long the tag labels may take, in seconds. Without them, tags show no filter and the page isn't cached */
 const TAGS_TIMEOUT = 3
 
-/** The store's product tags in the page's market, translated, read once and kept for the visit */
-export const useProductTags = () => {
+/**
+ * The store's product tags in the page's market, translated, read once and kept for the visit. While `enabled` is
+ * false, nothing is loaded, see `useCatalog`
+ */
+export const useProductTags = (options: { enabled?: MaybeRefOrGetter<boolean> } = {}) => {
   const market = useMarket()
+  const enabled = () => toValue(options.enabled) ?? true
 
-  return useAsyncData(() => `product-tags-${market.value.code}`, async (nuxtApp) => {
-    if (!hasBackend(nuxtApp)) return []
+  return useAsyncData(() => `product-tags-${market.value.code}${enabled() ? '' : '-disabled'}`, async (nuxtApp) => {
+    if (!hasBackend(nuxtApp) || !enabled()) return []
 
     return await withTimeout(signal => loadProductTags(nuxtApp.$catalog, { signal }), TAGS_TIMEOUT)
   }, {

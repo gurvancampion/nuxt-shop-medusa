@@ -26,7 +26,9 @@ export const useListing = async (options: {
   scope: MaybeRefOrGetter<ListingScope | undefined>
   /** The sorts on offer, the default first: `COLLECTION_SORTS` or `SEARCH_SORTS` */
   sorts: readonly ListingSort[]
-  /** Whether the URL's `q` is a search term, on the search page */
+  /**
+   * Whether the URL's `q` is a search term, on the search page. Without one, the page lists nothing and sends no search
+   */
   search?: boolean
   /**
    * The types the type filter offers, in the order of the tabs: the catalog's types, see `catalogSections`. None on a
@@ -57,24 +59,28 @@ export const useListing = async (options: {
     const { sort, page, term } = parseListingParams(dataSearch, options.sorts)
     const filters = parseListingFilters(dataSearch)
 
+    // The search page reads its term from the URL, the other listings ignore it
+    const searchTerm = options.search ? term : undefined
+
     try {
-      if (!hasBackend(nuxtApp)) {
+      // The search page without a term lists nothing, it asks for one
+      if (!hasBackend(nuxtApp) || (options.search && !searchTerm)) {
         assertListingPage(page, 1)
 
-        return { dataSearch, listing: { products: [], count: 0, page, pageCount: 1 } satisfies Listing }
+        return { dataSearch, term: searchTerm, listing: { products: [], count: 0, page, pageCount: 1 } satisfies Listing }
       }
 
       const listing = await withTimeout(signal => loadListing(nuxtApp.$catalog, market.value, {
         scope: toValue(options.scope),
         filters,
         facets: store.filters.facets,
-        term: options.search ? term : undefined,
+        term: searchTerm,
         sort,
         page,
         perPage: store.collection.perPage
       }, { signal }), CATALOG_TIMEOUT)
 
-      return { dataSearch, listing }
+      return { dataSearch, term: searchTerm, listing }
     } catch (error) {
       // An error rather than data, so the server's render and a navigation in the browser both end on the 404, also
       // when the listing has fewer pages than when its link was made
@@ -97,9 +103,11 @@ export const useListing = async (options: {
     pageCount: () => data.value?.listing.pageCount
   })
 
-  // The labels of the filters, loaded beside the listing: the catalog is already there, the page loaded it first
-  const { data: catalog } = useCatalog()
-  const tags = useProductTags()
+  // The labels of the filters, loaded beside the listing: the catalog is already there, the page loaded it first. None
+  // on the search page without a term, which has no filters
+  const listing = () => !options.search || !!parseListingParams(search.value, options.sorts).term
+  const { data: catalog } = useCatalog({ enabled: listing })
+  const tags = useProductTags({ enabled: listing })
 
   await Promise.all([asyncData, tags])
 
@@ -113,6 +121,11 @@ export const useListing = async (options: {
   return {
     /** The URL query the products on screen were loaded with */
     dataSearch: computed(() => data.value?.dataSearch ?? ''),
+    /**
+     * The search term the products on screen were found with, see `normalizeSearchTerm`. Missing on a listing, and on
+     * the search page without a term, which lists nothing
+     */
+    term: computed(() => data.value?.term),
     /** The products of every page on screen */
     products,
     /** The pages on screen */
