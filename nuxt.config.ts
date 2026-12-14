@@ -152,7 +152,8 @@ export default defineNuxtConfig({
 
     // Agents in the browser can use the store through WebMCP tools, which the components that offer them register with
     // `@tool` or `useAgentTool`, like choosing a product's options, filtering a collection or applying a discount code.
-    // Nuxt's `navigate` tool is offered by `app/components/app/NavigateTool.ts` instead, on every page but checkout's
+    // Nuxt's `navigate` tool is offered by `app/components/app/NavigateTool.ts` instead, on every page but checkout's,
+    // like the store's tools of `app/components/app/StoreTools.ts`, which search the catalog and read and change the cart
     webmcp: { navigate: false },
 
     // Links prefetch their page's code on hover, focus or touch instead of once visible, where a collection's dozens
@@ -322,8 +323,8 @@ export default defineNuxtConfig({
       title: 'Buy for a shopper',
       description: [
         'Carts and checkout happen on the site, in the shopper\'s browser: the markdown pages only read the store.',
-        'An agent in the browser uses the WebMCP tools each page registers, like choosing a product\'s options and adding it to the cart, or opens the pages like any visitor.',
-        'The shopper reviews the order and pays on the checkout page themselves: no tool pays or places an order.'
+        'An agent in the browser uses the WebMCP tools of the page, or opens the pages like any visitor. Every page but checkout has `search_catalog`, `get_product`, `show_variant`, `browse_store`, `get_page`, `get_cart`, `update_cart` and `proceed_to_checkout`, and some pages their own, like choosing a product\'s options and adding it to the cart.',
+        'The shopper reviews the order and pays on the checkout page themselves: `proceed_to_checkout` only opens it, and the checkout page has no tool, so no tool pays or places an order.'
       ].join(' ')
     }],
     full: {
