@@ -140,6 +140,9 @@ const noscript = computed(() => {
 
   return `<noscript><p class="mx-auto mb-8 max-w-xl rounded-lg bg-elevated/50 px-4 py-3 text-sm text-default">${text}</p></noscript>`
 })
+
+// A signed-in customer's email and saved addresses, which the first step offers from its first render
+if (backend) await loadCheckoutCustomer()
 </script>
 
 <template>
@@ -234,7 +237,25 @@ const noscript = computed(() => {
           :state="stateOf('information')"
           @edit="go('information')"
         >
-          <CheckoutInformation @done="go('shipping')" />
+          <CheckoutInformation @done="go('shipping')">
+            <template #contact="{ state }">
+              <CheckoutContact v-model:email="state.email" />
+            </template>
+
+            <template #shipping-address="{ state }">
+              <CheckoutSavedAddress
+                v-model="state.shipping"
+                section="shipping"
+              />
+            </template>
+
+            <template #billing-address="{ state }">
+              <CheckoutSavedAddress
+                v-model="state.billing"
+                section="billing"
+              />
+            </template>
+          </CheckoutInformation>
 
           <template #summary>
             <p>{{ current.email }}</p>

@@ -92,7 +92,8 @@
       "move": "No se pudo trasladar tu carrito a este país. Sus precios siguen en la moneda anterior.",
       "removed": "{items} no se vende en este país y se ha eliminado de tu carrito. | {items} no se venden en este país y se han eliminado de tu carrito.",
       "address": "Tu carrito ahora se envía a este país: vuelve a introducir tu dirección de envío y elige una opción de envío.",
-      "shipping": "Tu carrito ahora se envía a este país: vuelve a elegir una opción de envío."
+      "shipping": "Tu carrito ahora se envía a este país: vuelve a elegir una opción de envío.",
+      "other": "El carrito de este navegador pertenecía a otra cuenta, así que se ha apartado. Tu carrito está vacío."
     },
     "announce": {
       "quantity": "{item}: cantidad {quantity}",
@@ -510,6 +511,22 @@
       "noscript": "Para elegir una nueva contraseña se necesita JavaScript. Actívalo y vuelve a abrir el enlace."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Has iniciado sesión como {email}.",
+    "owned": "Este pedido se guardará en tu cuenta.",
+    "otherEmail": "Los correos de este pedido se enviarán a la dirección de arriba. El correo de tu cuenta no cambia.",
+    "guest": "¿Tienes una cuenta?",
+    "signIn": "Iniciar sesión",
+    "expired": "Se ha cerrado tu sesión, por lo que no se muestran tus direcciones guardadas. Puedes realizar este pedido igualmente o volver a iniciar sesión.",
+    "saved": {
+      "label": "Direcciones guardadas",
+      "new": "Usar una dirección nueva",
+      "none": "Ninguna de tus direcciones guardadas está en un país disponible para este pedido. Introduce una dirección nueva abajo."
+    },
+    "confirmation": {
+      "account": "Ver en tus pedidos"
+    }
+  },
   "checkout": {
     "title": "Finalizar compra",
     "backToCart": "Volver al carrito",
@@ -585,6 +602,7 @@
       "address": "Revisa tu dirección de envío.",
       "empty": "Tu carrito está vacío.",
       "missing": "No se ha encontrado tu carrito. Puede que ya se haya usado para un pedido.",
+      "owner": "No se pudo confirmar que este carrito es tuyo. Inténtalo de nuevo en un momento.",
       "busy": "Tu pedido aún se está procesando. Espera un momento e inténtalo de nuevo.",
       "unreachable": "No se ha podido conectar con la tienda. Revisa tu conexión e inténtalo de nuevo.",
       "unknown": "Algo ha salido mal. Inténtalo de nuevo.",

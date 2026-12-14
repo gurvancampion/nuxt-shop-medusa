@@ -42,6 +42,12 @@ export interface CartState {
    * another tab, or one placed while its answer got lost. Checkout opens the order it became, see `useCart().completed`
    */
   completed?: string
+  /**
+   * The id of the visitor's cart while it is held back from a signed-in customer: its customer is someone else, a guest
+   * or another account, and `useCart().claim` hasn't settled which yet. Nothing else of it is kept here, so the page,
+   * its payload and the agent tools show an empty cart meanwhile
+   */
+  held?: string
 }
 
 export const useCartState = () => useState<CartState>('cart', () => ({ ready: false, cart: null }))
@@ -80,8 +86,10 @@ export interface CartNotice {
    * - `move`: the cart couldn't follow the visitor to another market
    * - `removed`: lines without a price in the new market were removed when the cart moved to it, or on checkout, the
    *   move removed the shipping address or the shipping method the shopper had set, see `moveRaw`
+   * - `other`: the cart in the browser belonged to another account, so it was set aside for the signed-in customer, see
+   *   `useCart().claim`
    */
-  kind: 'load' | 'move' | 'removed'
+  kind: 'load' | 'move' | 'removed' | 'other'
   message: string
 }
 
@@ -157,6 +165,25 @@ type CartChange = CartAdd | CartSet
 /** How long the cart may take to load in the browser, in seconds */
 const CART_TIMEOUT = 10
 
+/** How long a transfer of the cart to the signed-in customer may take, and the read before it, in seconds, see `claim` */
+const CLAIM_TIMEOUT = 5
+
+/** How long signing in waits for that transfer, in seconds: past that the next page opens, and the transfer goes on */
+const CLAIM_WAIT = 3
+
+/** How long after a transfer that got no answer the next one waits, in seconds, unless on entering checkout */
+const CLAIM_RETRY = 10
+
+/**
+ * Whether Medusa refused a transfer for good, like with a 400 for a cart it can't hand over, rather than failing to
+ * answer it: no answer in time, a lost connection, a lock it couldn't get, too many requests or a 5xx are tried again
+ */
+const refusedForGood = (error: unknown): boolean => {
+  const status = (error as { status?: unknown } | undefined)?.status
+
+  return typeof status === 'number' && status >= 400 && status < 500 && ![401, 408, 409, 429].includes(status)
+}
+
 /**
  * The cart of the visitor: a Medusa cart whose id is in the cart cookie, see `CART_COOKIE`. Created once per app by
  * `app/plugins/cart.ts`, and read with `useCart()`.
@@ -223,13 +250,56 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     writeBrowserCookie(CART_COOKIE, cartId, cartCookieOptions(cartId, location.protocol === 'https:'))
   }
 
+  /** The customer the token cookie names, if any, read again at each use: another tab may sign in or out */
+  const tokenCustomer = (): string | undefined => readCustomerToken(readBrowserCookie(CUSTOMER_TOKEN_COOKIE))?.customerId
+
+  /** The signed-in customer, whose token hasn't expired */
+  const signedInCustomer = (): string | undefined => {
+    const token = readBrowserCookie(CUSTOMER_TOKEN_COOKIE)
+
+    return isCustomerToken(token) ? readCustomerToken(token)?.customerId : undefined
+  }
+
+  /**
+   * Whether a cart can be shown to the visitor: nobody is signed in, or it has no customer, or it's the signed-in
+   * customer's. Any other cart is held back until `claim` settles whose it is, see `CartState.held`
+   */
+  const showable = (cart: Cart) => {
+    const customer = signedInCustomer()
+
+    return !customer || !cart.customer?.id || cart.customer.id === customer
+  }
+
+  /**
+   * The cookies when the request running now started, see `overtaken`. `cartId` then follows what the request itself
+   * writes to the cookie, see `own`
+   */
+  let started: { cartId: string | null, customer: string | undefined } | undefined
+
+  /**
+   * For a cookie the request running now writes itself, like forgetting a cart it found gone before creating another
+   * one: its own change doesn't make its answer `overtaken`. Not for `abandon` and the exported `forget`, which drop the
+   * cart from outside the request
+   */
+  const own = (cartId: string | null) => {
+    if (started) started.cartId = cartId
+  }
+
   // One request at a time, in order. A task never rejects the queue: its own caller gets its failure
   let queue: Promise<unknown> = Promise.resolve()
 
   const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
     pending.value++
 
-    const run = queue.then(task)
+    const run = queue.then(async () => {
+      started = import.meta.server ? undefined : { cartId: readCookie(), customer: tokenCustomer() }
+
+      try {
+        return await task()
+      } finally {
+        started = undefined
+      }
+    })
 
     queue = run.catch(() => {})
 
@@ -266,12 +336,71 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     if (dropped.length) setCodeMessage('dropped', dropped)
   }
 
-  /** Keeps the cart Medusa answered with, and the cookie for another 30 days */
-  const commit = (cart: Cart) => {
-    if (cart.completed_at) return forget(cart.id)
+  /**
+   * The carts dropped on sign-out, or for belonging to another account, see `abandon`: a request on its way then, like
+   * a transfer or a read, doesn't bring them back when it answers
+   */
+  const abandoned = new Set<string>()
+  /** A transfer on its way, which a second caller waits for, see `claim`, and when it started */
+  let claiming: Promise<void> | undefined
+  let claimingSince = 0
 
+  /** The cart held back from the signed-in customer, see `CartState.held`: only in this page's memory, never shown */
+  let heldCart: Cart | undefined
+
+  /** Holds a cart back from the signed-in customer: the page shows an empty cart meanwhile, and the cookie stays */
+  const hold = (cart: Cart) => {
+    heldCart = cart
+    state.value = { ready: true, cart: null, held: cart.id }
+  }
+
+  /**
+   * Whether the visitor's cart was dropped somewhere since the request running now started, like by a sign-out in
+   * another tab: the cookie no longer holds the cart the answer is for, nor the one it held then or the request itself
+   * last wrote, see `own`, or the customer whose token was there is gone. The answer is then not kept, see `leave`
+   */
+  const overtaken = (cartId: string): boolean => {
+    if (!started) return false
+
+    const now = readCookie()
+
+    return (now !== cartId && now !== started.cartId) || (!!started.customer && tokenCustomer() !== started.customer)
+  }
+
+  /**
+   * For an answer `overtaken`: the page shows what the cookie now holds, an empty cart after a sign-out, without a
+   * word about the request. The cookie isn't written
+   */
+  const leave = () => {
+    heldCart = undefined
+    state.value = { ready: true, cart: null }
+
+    // Another cart, like one created in another tab since: read after the requests already queued
+    if (readCookie()) void refresh()
+  }
+
+  /**
+   * Keeps the cart Medusa answered with, and the cookie for another 30 days. Every answer goes through here: one for a
+   * cart dropped since it was asked, here or in another tab, isn't kept, and one for a cart that isn't the signed-in
+   * customer's is held back, see `hold`
+   */
+  const commit = (cart: Cart) => {
+    if (abandoned.has(cart.id)) return
+    if (overtaken(cart.id)) return leave()
+    if (cart.completed_at) {
+      forget(cart.id)
+
+      return own(null)
+    }
+
+    if (!showable(cart)) return hold(cart)
+
+    heldCart = undefined
     state.value = { ready: true, cart, checkout: onCheckout.value }
     writeCookie(cart.id)
+    own(cart.id)
+
+    if (notice.value?.kind === 'other') setNotice()
   }
 
   /**
@@ -280,6 +409,7 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
    * dropped for being completed, see `CartState`
    */
   const forget = (completed?: string) => {
+    heldCart = undefined
     state.value = completed ? { ready: true, cart: null, completed } : { ready: true, cart: null }
     writeCookie(null)
   }
@@ -288,7 +418,25 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   const completedCarts = new Set<string>()
 
   /** Drops a cart `fetchCart` found gone: completed, it's said, see `CartState` */
-  const forgetGone = (cartId: string) => forget(completedCarts.has(cartId) ? cartId : undefined)
+  const forgetGone = (cartId: string) => {
+    if (abandoned.has(cartId)) return
+    if (overtaken(cartId)) return leave()
+
+    forget(completedCarts.has(cartId) ? cartId : undefined)
+    own(null)
+  }
+
+  /**
+   * Drops the cart at once, without waiting for the requests on their way: what they answer for it isn't kept. For
+   * signing out, see `useCustomerSession().signOut`
+   */
+  const abandon = () => {
+    const cartId = state.value.cart?.id ?? state.value.held ?? readCookie()
+
+    if (cartId) abandoned.add(cartId)
+    forget()
+    claiming = undefined
+  }
 
   /** The cart with that id, or `null` when it no longer exists or is already completed */
   const fetchCart = async (cartId: string, seconds = CART_TIMEOUT): Promise<Cart | null> => {
@@ -418,6 +566,13 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       return null
     }
 
+    // A cart that isn't the signed-in customer's is held back as it is, see `commit`
+    if (!showable(cart)) {
+      commit(cart)
+
+      return null
+    }
+
     if (misplaced(cart)) {
       try {
         const moved = await moveRaw(cart, market())
@@ -431,17 +586,20 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
     commit(cart)
 
-    return cart
+    // `null` when the answer wasn't kept, see `commit`
+    return state.value.cart
   }
 
   /**
    * The cart to change: the one already read, unless the cookie now names another one, like a cart created in another
    * tab, or none. `null` when the visitor has no cart. Rejects when the backend can't be reached, so a cart that only
-   * failed to load is never replaced
+   * failed to load is never replaced. `null` too for a cart held back from the signed-in customer, see `CartState.held`:
+   * an add then starts a new cart rather than write into it
    */
   const current = async (): Promise<Cart | null> => {
     const cartId = readCookie()
 
+    if (state.value.ready && cartId && state.value.held === cartId) return null
     if (state.value.ready && (state.value.cart?.id ?? null) === cartId) return state.value.cart
 
     return loadRaw()
@@ -506,7 +664,8 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
    * a series of quick clicks. A failure on a variant without a line is in the alert, which is read on its own
    */
   const announce = (variantId: string, removed: string, result: CartResult) => {
-    if (changes.value.some(change => change.variantId === variantId)) return
+    // Nor for a change dropped with the cart, like by signing out while it was on its way
+    if (!state.value.cart || changes.value.some(change => change.variantId === variantId)) return
 
     const line = lines.value.find(line => line.variantId === variantId)
     let message: string | undefined
@@ -677,6 +836,32 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     }
   })
 
+  /** Runs a request that changes `cart`, inside the queue, and keeps the cart it answers with, see `change` */
+  const changeRaw = async <T extends Cart>(cart: Cart, request: (cart: Cart, fields: string) => Promise<T>): Promise<T> => {
+    try {
+      const changed = await request(cart, fields())
+
+      noteDropped(cart, changed)
+      commit(changed)
+
+      return changed
+    } catch (error) {
+      const failure = cartFailure(error)
+      // Some routes, like the promotions', answer a cart that no longer exists with a 500. A request that got no answer
+      // in time says nothing about the cart
+      const status = (error as { status?: unknown } | undefined)?.status
+      const unexplained = failure === 'error' && !(error instanceof TimeoutError) && (typeof status !== 'number' || status >= 500)
+
+      if ((failure === 'missing' || failure === 'completed' || unexplained) && await fetchCart(cart.id).catch(() => cart) === null) {
+        forgetGone(cart.id)
+
+        throw new CartError('missing', { cause: error })
+      }
+
+      throw error
+    }
+  }
+
   /**
    * Runs a request that changes the cart, after the ones already queued, and keeps the cart it answers with. For the
    * steps that later build on the cart, like discount codes, the note or checkout:
@@ -694,28 +879,191 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
     if (!cart) throw new CartError('missing')
 
-    try {
-      const changed = await request(cart, fields())
+    return changeRaw(cart, request)
+  })
 
-      noteDropped(cart, changed)
-      commit(changed)
+  /** `<cart id>:<customer id>` of the transfers Medusa refused, which aren't sent again */
+  const refused = new Set<string>()
+  /** When the next transfer may go, after one that got no answer, in ms */
+  let retryAt = 0
 
-      return changed
-    } catch (error) {
-      const failure = cartFailure(error)
-      // Some routes, like the promotions', answer a cart that no longer exists with a 500
-      const status = (error as { status?: unknown } | undefined)?.status
-      const unexplained = failure === 'error' && (typeof status !== 'number' || status >= 500)
+  /** The signed-in customer's id, from the token */
+  const customerId = async () => {
+    const token = await medusa.client.getToken()
 
-      if ((failure === 'missing' || failure === 'completed' || unexplained) && await fetchCart(cart.id).catch(() => cart) === null) {
-        forgetGone(cart.id)
+    return isCustomerToken(token) ? readCustomerToken(token)?.customerId : undefined
+  }
 
-        throw new CartError('missing', { cause: error })
+  /**
+   * Whether the cart belongs to a customer with an account, rather than to a guest customer, the one Medusa creates for
+   * the email typed at checkout. Medusa gives `has_account` only with the whole customer, email, names and phone: they
+   * are used here and dropped, never kept with the cart
+   */
+  const belongsToAccount = async (cartId: string): Promise<boolean> => {
+    const { cart } = await withTimeout(signal => medusa.client.fetch<{ cart: { customer?: { has_account?: boolean } | null } }>(`/store/carts/${cartId}`, {
+      query: { fields: 'id,*customer' },
+      signal
+    }), CLAIM_TIMEOUT)
+
+    return !!cart.customer?.has_account
+  }
+
+  const transfer = (cart: Cart, fields: string) => withTimeout(signal => medusa.client.fetch<HttpTypes.StoreCartResponse>(`/store/carts/${cart.id}/customer`, {
+    method: 'POST',
+    query: { fields },
+    signal
+  }), CLAIM_TIMEOUT).then(({ cart }) => cart as Cart)
+
+  const claimRaw = async (again: boolean): Promise<void> => {
+    const customer = await customerId()
+    const cartId = readCookie()
+
+    // Nothing to claim without a customer, or without a cart: a cart created signed in is already the customer's. Nor
+    // a cart already theirs, or one Medusa refused to them. Right after a transfer that got no answer, only checkout
+    // tries again
+    if (!customer || !hasBackend(nuxtApp) || !cartId || refused.has(`${cartId}:${customer}`)) return
+    if (!again && Date.now() < retryAt) return
+    if (state.value.cart?.id === cartId && state.value.cart.customer?.id === customer) return
+
+    await enqueue(async () => {
+      // Read again in the queue: the visitor may have signed out, or the cart changed, meanwhile. A held cart is read
+      // here only, `current` keeps it from every other change
+      const signedIn = await customerId()
+      const cookie = readCookie()
+      const held = !!cookie && state.value.held === cookie
+      const cart = held ? heldCart?.id === cookie ? heldCart : await fetchCart(cookie).catch(() => undefined) : await current().catch(() => undefined)
+
+      if (held && cart === null) return forgetGone(cookie)
+      if (!signedIn || !cart) {
+        // A held cart that couldn't be read stays held, and is read again on the next try
+        if (held && cart === undefined) retryAt = Date.now() + CLAIM_RETRY * 1000
+
+        return
       }
 
-      throw error
+      const owner = cart.customer?.id
+      const key = `${cart.id}:${signedIn}`
+
+      // Theirs already, like a cart held under another sign-in: it shows
+      if (owner === signedIn) {
+        if (held) commit(cart)
+
+        return
+      }
+
+      if (refused.has(key)) return
+
+      // A cart with someone else as its customer, a guest or another account, isn't shown to this customer until it's
+      // theirs: its email and addresses are someone else's until then
+      if (owner && !held) hold(cart)
+
+      try {
+        // A cart that belongs to another account, like one left behind by a customer whose session lapsed, holds their
+        // addresses: Medusa would hand it over all the same. It is dropped, and this customer starts an empty one. Only
+        // a cart that already has a customer, other than this one, is read for it
+        if (owner && await belongsToAccount(cart.id)) {
+          abandoned.add(cart.id)
+          forget()
+          own(null)
+          setNotice('other', t('cart.notices.other'))
+
+          return
+        }
+
+        await changeRaw(cart, transfer)
+
+        retryAt = 0
+      } catch (error) {
+        if (isUnauthorized(error)) {
+          // The token isn't valid anymore, like one signed with another secret: the visitor is signed out, quietly,
+          // since nothing they asked for failed. The cart shows again as it did before signing in. A page that needs a
+          // customer sends them to sign in on its own next request
+          medusa.client.clearToken()
+          nuxtApp.runWithContext(clearCustomerData)
+
+          if (state.value.held === cart.id) commit(cart)
+        } else if (refusedForGood(error)) {
+          // Never theirs: a cart held back is dropped, one without a customer stays a guest's, which checkout completes
+          refused.add(key)
+
+          if (state.value.held === cart.id) {
+            abandoned.add(cart.id)
+            forget()
+            own(null)
+            setNotice('other', t('cart.notices.other'))
+          }
+        } else {
+          // Anything else, like no answer in time, a lost connection or a 5xx, leaves the cart as it was: a guest's
+          // without a customer, still held back with one, which fails closed. The transfer is tried again on the next
+          // change of the cart or the next page, `CLAIM_RETRY` seconds later at the earliest, and on entering checkout.
+          // A cart that no longer exists, or is already completed, is forgotten by `changeRaw`
+          retryAt = Date.now() + CLAIM_RETRY * 1000
+        }
+      }
+    })
+  }
+
+  /**
+   * Whether the signed-in customer may start a payment for the cart, or place its order: nobody is signed in, or the
+   * cart has no customer, or it's theirs. It tries once more to make it theirs, then asks Medusa, whatever the page
+   * holds: a cart whose customer is someone else, or one Medusa can't tell about, is refused
+   */
+  const mayOrder = async (cartId: string): Promise<boolean> => {
+    const customer = await customerId()
+
+    if (!customer || !hasBackend(nuxtApp)) return true
+
+    await claim({ again: true })
+
+    try {
+      const { cart } = await withTimeout(signal => medusa.client.fetch<{ cart: Cart }>(`/store/carts/${cartId}`, {
+        query: { fields: 'id,customer.id' },
+        signal
+      }), CLAIM_TIMEOUT)
+
+      return !cart.customer?.id || cart.customer.id === customer
+    } catch (error) {
+      // A cart that no longer exists: completing it says so
+      return cartFailure(error) === 'missing'
     }
-  })
+  }
+
+  /**
+   * Makes the visitor's cart the signed-in customer's, `POST /store/carts/:id/customer` with their token: on sign-in,
+   * on registration, on entering checkout, and on a page, or a change of the cart, that finds a signed-in visitor with
+   * a cart that isn't theirs yet, like one filled before signing in in another tab, see `app/plugins/cart.ts`. Medusa
+   * then sets the cart's email to the customer's, keeps its addresses, prices the lines again for the customer, like
+   * with a customer group's prices, applies the promotions again, and deletes the payment sessions when the total
+   * changed. The cart it answers with is kept, so the summary and checkout follow.
+   *
+   * `again` tries even right after a transfer that got no answer, like on entering checkout.
+   *
+   * It never fails, and resolves after `CLAIM_WAIT` seconds at most, the transfer going on meanwhile: signing in never
+   * waits on a slow backend. It sends nothing for a cart already the customer's. Medusa v2.23.2 also hands over a cart
+   * that belongs to another account, so such a cart is dropped instead, see `belongsToAccount`; a guest's cart is
+   * handed over, since the storefront can't tell who filled it. A cart with another customer is held back meanwhile,
+   * see `CartState.held`, and stays held when Medusa doesn't answer. Signing out drops the cart too, see `abandon`
+   */
+  const claim = ({ again = false } = {}): Promise<void> => {
+    const shown = state.value.cart
+
+    // Held back at once, before anything is sent: right after signing in, the cart filled before is a guest's
+    if (shown && !showable(shown)) hold(shown)
+
+    if (!claiming) {
+      const run: Promise<void> = claimRaw(again).finally(() => {
+        if (claiming === run) claiming = undefined
+      })
+
+      claiming = run
+      claimingSince = Date.now()
+    }
+
+    // Counted from the transfer's start: signing in and the page it opens wait for it together, not one after the other
+    const left = Math.max(0, claimingSince + CLAIM_WAIT * 1000 - Date.now())
+
+    return Promise.race([claiming, new Promise<void>(resolve => setTimeout(resolve, left))])
+  }
 
   /** The message of a code's outcome, in the page's language */
   const describeCode = (kind: CartCodeMessage['kind'], code: string, count = 1): string => t(`cart.discount.messages.${kind}`, { code }, count)
@@ -928,6 +1276,9 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     move,
     change,
     forget,
+    abandon,
+    claim,
+    mayOrder,
     applyCode,
     removeCode,
     saveNote,

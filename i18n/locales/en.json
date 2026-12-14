@@ -92,7 +92,8 @@
       "move": "Your cart couldn't be moved to this country. Its prices are still in the previous currency.",
       "removed": "{items} isn't sold in this country and was removed from your cart. | {items} aren't sold in this country and were removed from your cart.",
       "address": "Your cart now ships to this country: please enter your shipping address and choose a shipping option again.",
-      "shipping": "Your cart now ships to this country: please choose a shipping option again."
+      "shipping": "Your cart now ships to this country: please choose a shipping option again.",
+      "other": "The cart in this browser belonged to another account, so it was set aside. Your cart is empty."
     },
     "announce": {
       "quantity": "{item}: quantity {quantity}",
@@ -510,6 +511,22 @@
       "noscript": "Setting a new password needs JavaScript. Turn it on and open the link again."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Signed in as {email}.",
+    "owned": "This order will be saved to your account.",
+    "otherEmail": "Emails about this order go to the address above. Your account's email doesn't change.",
+    "guest": "Have an account?",
+    "signIn": "Sign in",
+    "expired": "You've been signed out, so your saved addresses aren't shown. You can still place this order, or sign in again.",
+    "saved": {
+      "label": "Saved addresses",
+      "new": "Use a new address",
+      "none": "None of your saved addresses is in a country available for this order. Enter a new address below."
+    },
+    "confirmation": {
+      "account": "View in your orders"
+    }
+  },
   "checkout": {
     "title": "Checkout",
     "backToCart": "Back to cart",
@@ -585,6 +602,7 @@
       "address": "Please check your shipping address.",
       "empty": "Your cart is empty.",
       "missing": "Your cart couldn't be found. It may have been used for an order already.",
+      "owner": "This cart couldn't be confirmed as yours. Please try again in a moment.",
       "busy": "Your order is still being processed. Please wait a moment and try again.",
       "unreachable": "The store couldn't be reached. Check your connection and try again.",
       "unknown": "Something went wrong. Please try again.",

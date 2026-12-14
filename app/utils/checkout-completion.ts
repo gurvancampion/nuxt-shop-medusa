@@ -36,11 +36,13 @@
  * - `address`: 400 `invalid_data`, the shipping address has no country to compute the tax from
  * - `empty`: 400 `invalid_data`, "Cannot complete a cart with no items"
  * - `missing`: 404, the cart no longer exists
+ * - `owner`: not sent, a signed-in customer's cart whose customer is someone else, or can't be told, see
+ *   `useCart().mayOrder`
  * - `busy`: 409, another completion of the cart hadn't finished, still after trying again
  * - `unreachable`: no answer, like the backend being down, still after trying again
  * - `unknown`: anything else, like a 500
  */
-export type CompletionFailure = 'payment' | 'declined' | 'requires_more' | 'pending' | 'unpaid' | 'session' | 'stock' | 'shipping' | 'address' | 'empty' | 'missing' | 'busy' | 'unreachable' | 'unknown'
+export type CompletionFailure = 'payment' | 'declined' | 'requires_more' | 'pending' | 'unpaid' | 'session' | 'stock' | 'shipping' | 'address' | 'empty' | 'missing' | 'owner' | 'busy' | 'unreachable' | 'unknown'
 
 export type CompletionOutcome
   = | { type: 'order', orderId: string }

@@ -15,10 +15,12 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  /** Under the email field, like who is signed in */
-  'contact'?: () => unknown
+  /** Under the email field, like who is signed in, which fills `state.email` */
+  'contact'?: (props: { state: CheckoutInformationState }) => unknown
   /** Above the shipping address form, like a signed-in customer's saved addresses, which fill `state.shipping` */
   'shipping-address'?: (props: { state: CheckoutInformationState }) => unknown
+  /** Above the billing address form, once it differs from the shipping address, filling `state.billing` */
+  'billing-address'?: (props: { state: CheckoutInformationState }) => unknown
 }>()
 
 const cart = useCart()
@@ -47,6 +49,14 @@ const initial = (): CheckoutInformationState => {
 }
 
 const state = reactive(initial())
+
+// The cart can change hands while the step is open, like when the shopper signs in in another tab: Medusa then sets
+// its email to the customer's, which the field follows. The addresses stay as they are, on the cart and in the form
+watch(() => cart.cart.value?.customer?.id, (owner) => {
+  const email = cart.cart.value?.email
+
+  if (owner && email) state.email = email
+})
 
 const countries = useAddressCountries(() => cart.cart.value?.region_id)
 
@@ -140,7 +150,10 @@ const onError = async (event: FormErrorEvent) => {
         />
       </UFormField>
 
-      <slot name="contact" />
+      <slot
+        name="contact"
+        :state="state"
+      />
     </div>
 
     <fieldset>
@@ -175,18 +188,26 @@ const onError = async (event: FormErrorEvent) => {
         :label="$t('checkout.information.sameBilling')"
       />
 
-      <AccountAddressForm
+      <div
         v-if="!state.sameBilling"
-        v-model="state.billing"
-        nested
-        name="billing"
-        section="billing"
-        :countries="countries"
-        :required="[...REQUIRED]"
-        :disabled="!hydrated || saving"
-        :validate-on="VALIDATE_ON"
         class="mt-6"
-      />
+      >
+        <slot
+          name="billing-address"
+          :state="state"
+        />
+
+        <AccountAddressForm
+          v-model="state.billing"
+          nested
+          name="billing"
+          section="billing"
+          :countries="countries"
+          :required="[...REQUIRED]"
+          :disabled="!hydrated || saving"
+          :validate-on="VALIDATE_ON"
+        />
+      </div>
     </fieldset>
 
     <UAlert
