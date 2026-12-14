@@ -103,9 +103,11 @@ export const useListing = async (options: {
     pageCount: () => data.value?.listing.pageCount
   })
 
-  // The labels of the filters, loaded beside the listing: the catalog is already there, the page loaded it first
-  const { data: catalog } = useCatalog()
-  const tags = useProductTags()
+  // The labels of the filters, loaded beside the listing: the catalog is already there, the page loaded it first. None
+  // on the search page without a term, which has no filters
+  const listing = () => !options.search || !!parseListingParams(search.value, options.sorts).term
+  const { data: catalog } = useCatalog({ enabled: listing })
+  const tags = useProductTags({ enabled: listing })
 
   await Promise.all([asyncData, tags])
 

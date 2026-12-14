@@ -28,15 +28,16 @@ const openSearch = (event: MouseEvent) => {
   open.value = true
 }
 
-// Ctrl+K, or ⌘K on a Mac, opens the search from anywhere and closes it again, also while typing in a field
-defineShortcuts({
+// Ctrl+K, or ⌘K on a Mac, opens the search and closes it again. Not while the shopper types in another field, like the
+// search page's own or the cart note, which keep the key: only the palette's field, so it closes from there
+defineShortcuts(computed(() => ({
   meta_k: {
-    usingInput: true,
+    usingInput: open.value,
     handler: () => {
       open.value = !open.value
     }
   }
-})
+})))
 
 watch(() => route.fullPath, () => open.value = false)
 </script>

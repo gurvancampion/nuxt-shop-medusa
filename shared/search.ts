@@ -6,19 +6,29 @@
 /** The longest term the storefront searches for, in characters. Longer ones are cut, the rest of the URL is kept */
 export const MAX_SEARCH_TERM_LENGTH = 200
 
+// Invisible characters, which are removed: a zero-width non-joiner or joiner (U+200C, U+200D) unless it sits between
+// two letters, marks, digits or symbols, where it is part of a word in Persian or the Indic scripts, or of a compound
+// emoji. Then every other format character (zero-width spaces, direction marks and overrides, soft hyphens, byte order
+// marks…) and unpaired surrogates
+const INVISIBLE = /(?<![\p{L}\p{M}\p{N}\p{S}])[\u200C\u200D]|[\u200C\u200D](?![\p{L}\p{M}\p{N}\p{S}])|[^\P{Cf}\u200C\u200D]|\p{Cs}/gu
+
 /**
- * A term from a URL, a form or an agent, ready for the search route: control and format characters (NUL included,
- * which PostgreSQL refuses) and unpaired surrogates become spaces, runs of spaces one, and it is cut to
- * `MAX_SEARCH_TERM_LENGTH` characters. `undefined` when nothing is left, like for a term of only spaces. Everything
- * else is kept: quotes, `%`, `_` and the query syntax of a search engine are words or nothing to the search route
+ * A term from a URL, a form or an agent, ready for the search route:
+ * - a zero-width non-joiner or joiner between two visible characters is kept, so `می‌خواهم` and `👩‍💻` stay whole. Every
+ *   other format character, and unpaired surrogates, are removed, so they never split a word
+ * - control characters (NUL included, which PostgreSQL refuses), line breaks and every kind of space become one space
+ * - it is cut to `MAX_SEARCH_TERM_LENGTH` characters, then trimmed
+ *
+ * `undefined` when nothing is left, like for a term of only spaces or invisible characters. Everything else is kept:
+ * quotes, `%`, `_` and the query syntax of a search engine are words or nothing to the search route
  */
 export const normalizeSearchTerm = (value: string | null | undefined) => {
-  const term = [...(value ?? '').replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()]
+  const term = [...(value ?? '').replace(INVISIBLE, '').replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()]
     .slice(0, MAX_SEARCH_TERM_LENGTH)
     .join('')
-    .trim()
 
-  return term || undefined
+  // Cutting can leave a joiner at the end, with nothing left to join
+  return term.replace(INVISIBLE, '').trim() || undefined
 }
 
 // Lower case, without accents, so `ete` finds `été`, as the search index does

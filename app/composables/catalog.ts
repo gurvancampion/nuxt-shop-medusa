@@ -56,12 +56,15 @@ export const fetchCatalog = (market: Market, nuxtApp = useNuxtApp()): Promise<Ca
 
 /**
  * The store's collections and categories in the page's market, read once and kept for the visit. They come translated,
- * in the market's store locale
+ * in the market's store locale. While `enabled` is false, nothing is loaded and the data is `null`, like on the search
+ * page without a term; they load once it turns true
  */
-export const useCatalog = (options: { lazy?: boolean } = {}) => {
+export const useCatalog = (options: { lazy?: boolean, enabled?: MaybeRefOrGetter<boolean> } = {}) => {
   const market = useMarket()
+  const enabled = () => toValue(options.enabled) ?? true
 
-  return useAsyncData(() => catalogKey(market.value), nuxtApp => fetchCatalog(market.value, nuxtApp), {
+  // A key of its own while disabled, so the catalog's shared data is never replaced by `null`
+  return useAsyncData(() => enabled() ? catalogKey(market.value) : `${catalogKey(market.value)}-disabled`, nuxtApp => enabled() ? fetchCatalog(market.value, nuxtApp) : Promise.resolve(null), {
     lazy: options.lazy,
     getCachedData: keepCachedData
   })

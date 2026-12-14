@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { normalizeSearchTerm } from '#shared/search'
+
 // The search results: the products the search route finds for `q`, most relevant first or by price, with the filters
 // and load more of the listings, see `useListing`. Without a term, the page only asks for one and sends no search.
 // The page renders the visitor's cart and session, so it is never cached, see `routeRules`
@@ -7,10 +9,14 @@ const localePath = useLocalePath()
 
 const sortOptions = useSortOptions(SEARCH_SORTS)
 
+// Whether the URL has a term to search for. Without one, the page loads nothing from the backend
+const routeSearch = useRouteSearch()
+const searching = computed(() => !!parseListingParams(routeSearch.value, SEARCH_SORTS).term)
+
 // The types of the type filter, like on all products. Without the catalog the page still finds products, with no type
 // filter, and isn't cached, see `CollectionTabs`
 const { data: menu } = await useMenu('main-menu')
-const { data: catalog } = await useCatalog()
+const { data: catalog } = await useCatalog({ enabled: searching })
 
 const sections = useCatalogSections(catalog, menu)
 
@@ -27,7 +33,7 @@ const { dataSearch, term, products, range, loadingPage, count, filters, pending 
 const submit = async (event: SubmitEvent) => {
   const form = event.target as HTMLFormElement
   const value = new FormData(form).get(LISTING_PARAMS.term)
-  const q = typeof value === 'string' ? value.trim() : ''
+  const q = normalizeSearchTerm(typeof value === 'string' ? value : undefined)
 
   event.preventDefault()
 
