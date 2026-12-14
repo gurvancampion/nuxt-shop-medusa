@@ -35,7 +35,9 @@ export default defineEventHandler((event) => {
   const path = normalizePath(pathname)
   const routed = path.split(';')[0]!
 
-  if (!isCheckoutPath(routed) || /\/_payload\.json$/.test(routed)) return
+  // Payloads under checkout included, like `/checkout/return/_payload.json`: checkout's pages are never prerendered,
+  // so nothing asks for one with a query
+  if (!isCheckoutPath(routed)) return
 
   const query = new URLSearchParams(search)
   let target = path
