@@ -57,11 +57,6 @@ export default defineNitroPlugin((nitroApp) => {
   })
 })
 
-// `/account` and the pages under it, `/cart` and `/search`, in the default market or a market's prefix, like
-// `/fr-fr/account/orders` or `/fr-fr/search?q=robe`, and checkout's URLs, see `isCheckoutPath`: the paths of the
-// `no-store` rules in `routeRules`
-const isPrivatePath = (url: string) => isCheckoutPath(url) || /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?(?:account(?:[/?#]|$)|cart(?:[/?#]|$)|search(?:[?#]|$))/.test(url)
-
 /**
  * The CDN's hour is set when the request starts, before anyone knows what the response will be, see above. It's taken
  * off a response the CDN must not keep, once the status line is written, whichever handler writes it and whatever
