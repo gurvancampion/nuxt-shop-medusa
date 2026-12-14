@@ -92,7 +92,8 @@
       "move": "Votre panier n'a pas pu être transféré vers ce pays. Ses prix restent dans la devise précédente.",
       "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier.",
       "address": "Votre panier est maintenant livré dans ce pays : saisissez de nouveau votre adresse de livraison et choisissez un mode de livraison.",
-      "shipping": "Votre panier est maintenant livré dans ce pays : choisissez de nouveau un mode de livraison."
+      "shipping": "Votre panier est maintenant livré dans ce pays : choisissez de nouveau un mode de livraison.",
+      "other": "Le panier de ce navigateur appartenait à un autre compte, il a donc été mis de côté. Votre panier est vide."
     },
     "announce": {
       "quantity": "{item} : quantité {quantity}",
@@ -510,6 +511,22 @@
       "noscript": "Choisir un nouveau mot de passe nécessite JavaScript. Activez-le et ouvrez de nouveau le lien."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Connecté en tant que {email}.",
+    "owned": "Cette commande sera enregistrée dans votre compte.",
+    "otherEmail": "Les e-mails de cette commande seront envoyés à l'adresse ci-dessus. L'e-mail de votre compte ne change pas.",
+    "guest": "Vous avez un compte ?",
+    "signIn": "Se connecter",
+    "expired": "Vous avez été déconnecté : vos adresses enregistrées ne sont plus affichées. Vous pouvez tout de même passer cette commande, ou vous reconnecter.",
+    "saved": {
+      "label": "Adresses enregistrées",
+      "new": "Utiliser une nouvelle adresse",
+      "none": "Aucune de vos adresses enregistrées n'est dans un pays disponible pour cette commande. Saisissez une nouvelle adresse ci-dessous."
+    },
+    "confirmation": {
+      "account": "Voir dans vos commandes"
+    }
+  },
   "checkout": {
     "title": "Commande",
     "backToCart": "Retour au panier",
@@ -584,6 +601,7 @@
       "address": "Veuillez vérifier votre adresse de livraison.",
       "empty": "Votre panier est vide.",
       "missing": "Votre panier est introuvable. Il a peut-être déjà servi à une commande.",
+      "owner": "Ce panier n'a pas pu être confirmé comme le vôtre. Veuillez réessayer dans un instant.",
       "busy": "Votre commande est encore en cours de traitement. Patientez un instant et réessayez.",
       "unreachable": "La boutique est injoignable. Vérifiez votre connexion et réessayez.",
       "unknown": "Une erreur est survenue. Veuillez réessayer.",

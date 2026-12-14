@@ -92,7 +92,8 @@
       "move": "Ihr Warenkorb konnte nicht in dieses Land übernommen werden. Seine Preise sind noch in der bisherigen Währung.",
       "removed": "{items} wird in diesem Land nicht verkauft und wurde aus Ihrem Warenkorb entfernt. | {items} werden in diesem Land nicht verkauft und wurden aus Ihrem Warenkorb entfernt.",
       "address": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte geben Sie Ihre Lieferadresse erneut ein und wählen Sie eine Versandoption.",
-      "shipping": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte wählen Sie erneut eine Versandoption."
+      "shipping": "Ihr Warenkorb wird jetzt in dieses Land geliefert: Bitte wählen Sie erneut eine Versandoption.",
+      "other": "Der Warenkorb in diesem Browser gehörte zu einem anderen Konto und wurde deshalb beiseitegelegt. Ihr Warenkorb ist leer."
     },
     "announce": {
       "quantity": "{item}: Menge {quantity}",
@@ -510,6 +511,22 @@
       "noscript": "Zum Festlegen eines neuen Passworts wird JavaScript benötigt. Aktivieren Sie es und öffnen Sie den Link erneut."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Angemeldet als {email}.",
+    "owned": "Diese Bestellung wird in Ihrem Konto gespeichert.",
+    "otherEmail": "E-Mails zu dieser Bestellung gehen an die Adresse oben. Die E-Mail-Adresse Ihres Kontos ändert sich nicht.",
+    "guest": "Sie haben ein Konto?",
+    "signIn": "Anmelden",
+    "expired": "Sie wurden abgemeldet, daher werden Ihre gespeicherten Adressen nicht angezeigt. Sie können diese Bestellung trotzdem aufgeben oder sich erneut anmelden.",
+    "saved": {
+      "label": "Gespeicherte Adressen",
+      "new": "Neue Adresse verwenden",
+      "none": "Keine Ihrer gespeicherten Adressen liegt in einem Land, das für diese Bestellung verfügbar ist. Geben Sie unten eine neue Adresse ein."
+    },
+    "confirmation": {
+      "account": "In Ihren Bestellungen ansehen"
+    }
+  },
   "checkout": {
     "title": "Kasse",
     "backToCart": "Zurück zum Warenkorb",
@@ -584,6 +601,7 @@
       "address": "Bitte prüfen Sie Ihre Lieferadresse.",
       "empty": "Ihr Warenkorb ist leer.",
       "missing": "Ihr Warenkorb wurde nicht gefunden. Vielleicht wurde er bereits für eine Bestellung verwendet.",
+      "owner": "Dieser Warenkorb konnte nicht als Ihrer bestätigt werden. Bitte versuchen Sie es gleich noch einmal.",
       "busy": "Ihre Bestellung wird noch bearbeitet. Warten Sie einen Moment und versuchen Sie es erneut.",
       "unreachable": "Der Shop ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "unknown": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",

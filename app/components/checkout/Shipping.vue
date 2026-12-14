@@ -87,9 +87,39 @@ const price = (rate?: ShippingRate) => {
 
 const ready = computed(() => !!chosen.value && !setting.value && !cart.pending.value)
 
-const onContinue = () => {
-  if (ready.value) emit('done')
+const idle = () => !setting.value && !cart.pending.value
+
+// Resolves once the choice on its way, and any other change of the cart, has answered
+const settled = () => idle()
+  ? Promise.resolve()
+  : new Promise<void>((resolve) => {
+      const stop = watch(idle, (done) => {
+        if (!done) return
+
+        stop()
+        resolve()
+      })
+    })
+
+const continuing = ref(false)
+
+// A click while the choice is being saved, like right after choosing, waits for it and goes on: it isn't lost. Not
+// after the choice failed, which the shopper is told about
+const onContinue = async () => {
+  if (continuing.value) return
+
+  continuing.value = true
+
+  try {
+    await settled()
+  } finally {
+    continuing.value = false
+  }
+
+  if (ready.value && !error.value) emit('done')
 }
+
+const busy = computed(() => !!setting.value || continuing.value)
 </script>
 
 <template>
@@ -164,10 +194,11 @@ const onContinue = () => {
       <UButton
         size="xl"
         :label="$t('checkout.shipping.continue')"
-        trailing-icon="i-lucide-arrow-right"
-        :aria-disabled="!ready || undefined"
-        :loading="!!setting"
-        :class="{ 'opacity-75 cursor-not-allowed': !ready }"
+        :trailing-icon="busy ? 'i-lucide-loader-circle' : 'i-lucide-arrow-right'"
+        :ui="{ trailingIcon: busy ? 'animate-spin' : '' }"
+        :aria-disabled="(!chosen && !busy) || undefined"
+        :aria-busy="busy || undefined"
+        :class="{ 'opacity-75': busy, 'opacity-75 cursor-not-allowed': !chosen && !busy }"
         @click="onContinue"
       />
     </div>

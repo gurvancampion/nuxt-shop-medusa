@@ -92,7 +92,8 @@
       "move": "Impossibile spostare il carrello in questo paese. I prezzi sono ancora nella valuta precedente.",
       "removed": "{items} non è venduto in questo paese ed è stato rimosso dal carrello. | {items} non sono venduti in questo paese e sono stati rimossi dal carrello.",
       "address": "Il carrello ora viene spedito in questo paese: inserisci di nuovo l'indirizzo di spedizione e scegli un metodo di spedizione.",
-      "shipping": "Il carrello ora viene spedito in questo paese: scegli di nuovo un metodo di spedizione."
+      "shipping": "Il carrello ora viene spedito in questo paese: scegli di nuovo un metodo di spedizione.",
+      "other": "Il carrello in questo browser apparteneva a un altro account, quindi è stato messo da parte. Il tuo carrello è vuoto."
     },
     "announce": {
       "quantity": "{item}: quantità {quantity}",
@@ -510,6 +511,22 @@
       "noscript": "Per scegliere una nuova password serve JavaScript. Attivalo e apri di nuovo il link."
     }
   },
+  "checkoutAccount": {
+    "signedIn": "Hai effettuato l'accesso come {email}.",
+    "owned": "Questo ordine verrà salvato nel tuo account.",
+    "otherEmail": "Le email di questo ordine verranno inviate all'indirizzo qui sopra. L'email del tuo account non cambia.",
+    "guest": "Hai un account?",
+    "signIn": "Accedi",
+    "expired": "Sei stato disconnesso, quindi i tuoi indirizzi salvati non sono visibili. Puoi comunque effettuare questo ordine, oppure accedere di nuovo.",
+    "saved": {
+      "label": "Indirizzi salvati",
+      "new": "Usa un nuovo indirizzo",
+      "none": "Nessuno dei tuoi indirizzi salvati si trova in un paese disponibile per questo ordine. Inserisci un nuovo indirizzo qui sotto."
+    },
+    "confirmation": {
+      "account": "Vedi nei tuoi ordini"
+    }
+  },
   "checkout": {
     "title": "Pagamento",
     "backToCart": "Torna al carrello",
@@ -584,6 +601,7 @@
       "address": "Controlla l'indirizzo di spedizione.",
       "empty": "Il carrello è vuoto.",
       "missing": "Il carrello non è stato trovato. Potrebbe essere già stato usato per un ordine.",
+      "owner": "Non è stato possibile confermare che questo carrello è tuo. Riprova tra un momento.",
       "busy": "Il tuo ordine è ancora in elaborazione. Attendi un momento e riprova.",
       "unreachable": "Impossibile raggiungere il negozio. Controlla la connessione e riprova.",
       "unknown": "Si è verificato un errore. Riprova.",
