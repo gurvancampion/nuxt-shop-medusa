@@ -85,19 +85,33 @@ export default defineNuxtPlugin({
       if (state.value.ready) cart.move(resolveMarket(nuxtApp.$i18n.locale.value, store.locales))
     })
 
-    // A signed-in visitor's cart becomes theirs: right after signing in or registering, and on a page that finds a cart
-    // that isn't theirs yet, like one filled before signing in in another tab. Only once the page has hydrated, since
-    // the cart Medusa answers with may have other totals than the server rendered. See `useCart().claim`
+    // A signed-in visitor's cart becomes theirs: right after signing in or registering, and on a page, or a change of
+    // the cart, that finds a cart that isn't theirs yet, like one filled before signing in in another tab, or one whose
+    // transfer got no answer. Only once the page has hydrated, since the cart Medusa answers with may have other totals
+    // than the server rendered. A cart already theirs sends nothing. See `useCart().claim`
     const session = useCustomerSessionState()
+    let hydrated = false
+    const claimable = () => hydrated && session.value.ready && session.value.signedIn && !!state.value.cart
 
     nuxtApp.hooks.hookOnce('app:suspense:resolve', () => {
-      watch(() => [session.value.ready && session.value.signedIn, state.value.cart?.id, state.value.cart?.customer?.id] as const, ([signedIn, cartId]) => {
-        if (signedIn && cartId) cart.claim()
+      hydrated = true
+
+      watch(() => [session.value.ready && session.value.signedIn, state.value.cart] as const, () => {
+        if (claimable()) cart.claim()
       }, { immediate: true })
     })
 
-    // Checkout reads more of the cart than the other pages: entering it reads the cart again when needed
-    nuxtApp.$router.beforeResolve(to => cart.enter(to))
+    // Checkout reads more of the cart than the other pages: entering it reads the cart again when needed. It tries the
+    // transfer once more too, so its first step says where the order goes
+    nuxtApp.$router.beforeResolve(async (to) => {
+      await cart.enter(to)
+
+      if (to.meta.checkout && claimable()) await cart.claim({ again: true })
+    })
+
+    nuxtApp.$router.afterEach(() => {
+      if (claimable()) cart.claim()
+    })
 
     // Another tab may have changed the cart, or finished checkout, meanwhile
     document.addEventListener('visibilitychange', () => {

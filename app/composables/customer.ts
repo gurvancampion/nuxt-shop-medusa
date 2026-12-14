@@ -98,7 +98,8 @@ export const useCustomerSession = () => {
 
     clearCustomerData()
 
-    // The cart filled before signing in becomes the customer's before the next page opens, like checkout
+    // The cart filled before signing in becomes the customer's before the next page opens, like checkout. It waits a
+    // few seconds at most, and the next pages try again if the backend didn't answer in time
     await cart.claim()
   }
 
@@ -152,15 +153,16 @@ export const useCustomerSession = () => {
    * The cart is forgotten too, like on a shared computer: it holds the customer's email and addresses once checkout
    * started, Medusa can't hand it back to a guest, and it would hand it to the next customer who signs in. The cart
    * stays the customer's in Medusa, but the storefront can't find it again: the next visitor starts an empty one. So
-   * is the last order this tab placed, which checkout links to once the cart is empty
+   * is the last order this tab placed, which checkout links to once the cart is empty. Both go at once, without
+   * waiting for a request on the cart, which can't bring it back when it answers, see `useCart().abandon`
    */
   const signOut = async () => {
+    cart.abandon()
+    forgetLastOrder()
+
     await medusa.auth.logout()
 
     clearCustomerData()
-    await cart.settle()
-    cart.forget()
-    forgetLastOrder()
 
     if (route.meta.customer === 'required') await navigateTo(localePath('/'))
   }
