@@ -23,14 +23,49 @@ export const useServerMedusa = (event: H3Event) => {
   return event.context.medusa
 }
 
+/** How many catalog requests a server request sends at once, across all its catalog clients */
+const CATALOG_CONCURRENCY = 6
+
+/**
+ * Runs tasks `concurrency` at a time, the others wait in turn. A finished task hands its place to the next one, so no
+ * new task can take it in between
+ */
+const createQueue = (concurrency: number) => {
+  let active = 0
+  const waiting: Array<() => void> = []
+
+  return async <T>(task: () => Promise<T>): Promise<T> => {
+    if (active < concurrency) active++
+    else await new Promise<void>(resolve => waiting.push(resolve))
+
+    try {
+      return await task()
+    } finally {
+      const next = waiting.shift()
+
+      if (next) next()
+      else active--
+    }
+  }
+}
+
 const catalogClient = (event: H3Event, locale: () => string | undefined) => {
   const { medusa, public: { medusa: publicMedusa } } = useRuntimeConfig(event)
 
-  return createCatalogClient({
+  const client = createCatalogClient({
     baseUrl: medusa.backendUrl || publicMedusa.backendUrl,
     publishableKey: publicMedusa.publishableKey,
     locale
   })
+
+  // A request that reads a lot, like `llms-full.txt` rendering every page, waits for its turn rather than sending all
+  // its requests to the backend at once. The SDK's methods all go through `fetch`
+  const queue = event.context.catalogQueue ??= createQueue(CATALOG_CONCURRENCY)
+  const fetch = client.client.fetch.bind(client.client)
+
+  client.client.fetch = ((input, init) => queue(() => fetch(input, init))) as typeof fetch
+
+  return client
 }
 
 /**

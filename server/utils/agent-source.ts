@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import type { H3Event, H3EventContext } from 'h3'
 import type { Catalog, CatalogEntry } from '#shared/utils/catalog'
 import type { ListingFilters } from '#shared/utils/filters'
 import type { ListingScope, ListingSort } from '#shared/utils/listing'
@@ -21,6 +21,12 @@ import { matchSearch } from '#shared/search'
 
 /** How long a page's backend requests may take, in seconds, like the pages' `CATALOG_TIMEOUT` */
 const TIMEOUT = 10
+
+/** How long `llms-full.txt` may take to read the store, in seconds. Past it, it's an error that nothing keeps */
+const FULL_TIMEOUT = 60
+
+/** How long the server keeps `llms-full.txt`'s pages, in seconds, refreshed in the background after that */
+const FULL_MAX_AGE = 60 * 60
 
 /** The longest product handle read, Medusa's handles are much shorter. A longer one is a 404 without a request */
 const MAX_HANDLE_LENGTH = 200
@@ -106,7 +112,7 @@ const marketPrices = (market: Market) =>
   `${market.currencyCode.toUpperCase()} for ${englishNames.country.of(market.countryCode.toUpperCase()) ?? market.countryCode.toUpperCase()}`
 
 /** The first sentence of a text on one line, for a list of pages */
-const summary = (text?: string | null) => text?.replace(/\s+/g, ' ').split(/(?<=[.!?])\s/)[0]?.trim() || undefined
+const summary = (text?: string | null) => (text && oneLine(text).split(/(?<=[.!?])\s/)[0]?.trim()) || undefined
 
 /**
  * The first sentence of a product description, which is markdown: without its syntax, enough for one line of
@@ -118,29 +124,66 @@ const descriptionSummary = (markdown?: string | null) => summary(markdown
   .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
   .replace(/[*_`~]+/g, ''))
 
+type AgentPages = NonNullable<H3EventContext['agentPages']>
+
+/** What the pages a request renders share, see `H3EventContext.agentPages` */
+const agentPages = (event: H3Event): AgentPages => event.context.agentPages ??= { memo: new Map(), degraded: false, rendering: false }
+
+/**
+ * A value read once per request, like a market's catalog: the pages a request renders share it, like the listings of
+ * `llms-full.txt` or a listing and its tabs
+ */
+const perRequest = <T>(event: H3Event, key: string, read: () => Promise<T>) => {
+  const { memo } = agentPages(event)
+
+  if (!memo.has(key)) memo.set(key, read())
+
+  return memo.get(key) as Promise<T>
+}
+
+/** A backend read of a page, given up after `TIMEOUT`, or when the whole response is given up, see `FULL_TIMEOUT` */
+const timed = <T>(event: H3Event, read: (signal: AbortSignal) => Promise<T>, seconds = TIMEOUT) =>
+  withTimeout(read, seconds, agentPages(event).signal)
+
 /** Both menus of `content/menus.yml` in a language, told apart like the header does */
-const readMenus = async (event: H3Event, language: string) => {
+const readMenus = (event: H3Event, language: string) => perRequest(event, `menus:${language}`, async () => {
   const file = await queryCollection(event, 'menus').first()
 
   return {
     main: toMenuLinks(file?.['main-menu'], language, defaultMarket.language)
   }
-}
+})
 
 /**
  * A page that was rendered with less than its page shows, like without the catalog's category counts. It's served, but
- * neither the CDN nor the browser keeps it, like the pages, see `skipPageCache`
+ * neither the CDN nor the browser keeps it, like the pages, see `skipPageCache`. Pages rendered for the server's cache
+ * only say so, and that render isn't kept, see `readFullDocuments`
  */
 const skipCache = (event: H3Event) => {
+  const pages = agentPages(event)
+
+  pages.degraded = true
+
+  if (!pages.rendering) noStore(event)
+}
+
+/** The response is kept neither by the CDN nor by the browser, unless it's already on its way */
+const noStore = (event: H3Event) => {
+  if (event.node.res.headersSent) return
+
   setResponseHeader(event, 'cache-control', 'no-store')
   removeResponseHeader(event, 'cdn-cache-control')
 }
+
+/** The catalog of a market, read once per request */
+const readCatalog = (event: H3Event, market: Market) => perRequest(event, `catalog:${market.code}`, () =>
+  timed(event, signal => loadCatalog(useServerCatalogClient(event, market), { signal })))
 
 /** The catalog of a market with its departments and types, see `catalogSections` */
 const loadSections = async (event: H3Event, route: AgentRoute) => {
   const client = useServerCatalogClient(event, route.market)
   const [catalog, menus] = await Promise.all([
-    withTimeout(signal => loadCatalog(client, { signal }), TIMEOUT),
+    readCatalog(event, route.market),
     readMenus(event, route.market.language)
   ])
 
@@ -166,7 +209,7 @@ const getHome = async (event: H3Event, route: AgentRoute) => {
     ? await (async () => {
         const { client, catalog, menu } = await loadSections(event, route)
         const collection = catalog.collections.find(collection => collection.handle === store.collection.featured)
-        const products = await withTimeout(signal => loadProductCards(client, route.market, { ...collection && catalogEntryFilter(collection), limit: 4 }, { signal }), TIMEOUT)
+        const products = await timed(event, signal => loadProductCards(client, route.market, { ...collection && catalogEntryFilter(collection), limit: 4 }, { signal }))
 
         return { entries: offeredEntries(catalog, menu), featured: !!collection, products }
       })()
@@ -213,7 +256,7 @@ const getProduct = async (event: H3Event, route: AgentRoute, handle: string) => 
 
   const client = useServerCatalogClient(event, route.market)
   const [product, menus] = await Promise.all([
-    withTimeout(signal => loadProduct(client, route.market, handle, { signal }), TIMEOUT),
+    timed(event, signal => loadProduct(client, route.market, handle, { signal })),
     readMenus(event, route.market.language)
   ])
 
@@ -223,15 +266,16 @@ const getProduct = async (event: H3Event, route: AgentRoute, handle: string) => 
   const [variant] = product.variants
   const single = product.variants.length === 1 && !product.options.some(option => option.values.length > 1)
   const description = product.description ? await untrustedToMarkdown(product.description) : ''
+  const thumbnail = markdownUrl(product.thumbnail)
 
   return {
-    title: product.title,
+    title: oneLine(product.title),
     description: descriptionSummary(product.description),
     markdown: document([
       `# ${escapeMarkdownText(product.title)}`,
       '',
-      product.thumbnail && `![${escapeLinkText(product.title)}](${product.thumbnail})`,
-      product.thumbnail && '',
+      thumbnail && `![${escapeLinkText(product.title)}](${thumbnail})`,
+      thumbnail && '',
       department && `- Department: [${escapeLinkText(department.title)}](${route.prefix}/collections/${segment(department.handle)})`,
       types.length > 0 && `- Type: ${types.map(type => `[${escapeLinkText(type.title)}](${route.prefix}/collections/${segment(type.handle)})`).join(', ')}`,
       product.collection && `- Collection: [${escapeLinkText(product.collection.title)}](${route.prefix}/collections/${segment(product.collection.handle)})`,
@@ -298,14 +342,14 @@ const readListing = async (event: H3Event, route: AgentRoute, scope: ListingScop
     return { params, filters, listing: { products: [], count: 0, page: params.page, pageCount: 1 } }
   }
 
-  const listing = await withTimeout(signal => loadListing(useServerCatalogClient(event, route.market), route.market, {
+  const listing = await timed(event, signal => loadListing(useServerCatalogClient(event, route.market), route.market, {
     scope,
     filters,
     term,
     sort: params.sort,
     page: params.page,
     perPage: store.collection.perPage
-  }, { signal }), TIMEOUT)
+  }, { signal }))
 
   return { params, filters, listing }
 }
@@ -315,7 +359,7 @@ const listingLines = async (event: H3Event, route: AgentRoute, path: string, rea
   const { params, filters, listing } = read
   const filtered = hasListingFilters(filters)
   const tags = filters.tags.length && hasServerBackend(event)
-    ? await withTimeout(signal => loadProductTags(useServerCatalogClient(event, route.market), { signal }), TIMEOUT)
+    ? await perRequest(event, `tags:${route.market.code}`, () => timed(event, signal => loadProductTags(useServerCatalogClient(event, route.market), { signal })))
     : []
 
   // The page's own URL for another page, every other parameter kept, as a twin
@@ -361,7 +405,8 @@ const getListing = async (event: H3Event, route: AgentRoute, handle: string, typ
     : department
       ? item?.children.length
         ? item.children.map(child => ({ title: child.label, path: child.to }))
-        : await withTimeout(signal => loadDepartmentTypes(sections.client, department, sections.types, sections.catalog, { signal }), TIMEOUT)
+        : await perRequest(event, `types:${route.market.code}:${department.id}`, () =>
+            timed(event, signal => loadDepartmentTypes(sections.client, department, sections.types, sections.catalog, { signal })))
             .then(types => types.map(type => ({ title: type.title, path: `/collections/${segment(department.handle)}/${segment(type.handle)}` })))
             .catch(() => {
               skipCache(event)
@@ -370,13 +415,20 @@ const getListing = async (event: H3Event, route: AgentRoute, handle: string, typ
             })
       : sections.types.map(type => ({ title: type.title, path: `/collections/${segment(type.handle)}` }))
 
+  // A tab's link: a page of the store in the market, or an address of the menu file, by the rule of `markdownUrl`
+  const tabLine = (tab: { title: string, path: string }) => {
+    const target = tab.path.startsWith('/') ? `${route.prefix}${tab.path}` : markdownUrl(tab.path)
+
+    return target ? `- [${escapeLinkText(tab.title)}](${target})` : `- ${escapeMarkdownText(tab.title)}`
+  }
+
   try {
     const read = await readListing(event, route, resolved?.scope, COLLECTION_SORTS)
     const title = all ? message('collection.allProducts.title') : [type?.title, entry?.title].filter(Boolean).join(' | ')
     const description = all ? message('collection.allProducts.description') : entry?.description
 
     return {
-      title,
+      title: oneLine(title),
       description: summary(description),
       markdown: document([
         `# ${escapeMarkdownText(title)}`,
@@ -390,7 +442,7 @@ const getListing = async (event: H3Event, route: AgentRoute, handle: string, typ
               department ? `## ${escapeMarkdownText(entry!.title)} by type` : '## Types',
               '',
               ...department ? [`- [${escapeLinkText(serverMessage(route.market.language, 'collection.tabs.all'))}](${route.prefix}/collections/${segment(department.handle)})`] : [],
-              ...tabs.map(tab => `- [${escapeLinkText(tab.title)}](${tab.path.startsWith('/') ? `${route.prefix}${tab.path}` : tab.path})`)
+              ...tabs.map(tabLine)
             ]
           : []
       ])
@@ -431,7 +483,7 @@ const getSearch = async (event: H3Event, route: AgentRoute) => {
     const matches = read.listing.page === 1 ? matchSearch(content, term, entry => [entry.title, entry.description, entry.tags]) : []
 
     return {
-      title,
+      title: oneLine(title),
       markdown: document([
         `# ${escapeMarkdownText(title)}`,
         '',
@@ -464,8 +516,8 @@ const getContentPage = async (event: H3Event, route: AgentRoute, collection: 'pa
   if (!file) return null
 
   return {
-    title: file.title,
-    description: file.description,
+    title: oneLine(file.title),
+    description: file.description && oneLine(file.description),
     markdown: document([`# ${escapeMarkdownText(file.title)}`, '', contentFileMarkdown(file.rawbody, route.prefix)])
   }
 }
@@ -483,13 +535,13 @@ const getArticle = async (event: H3Event, route: AgentRoute, blogHandle: string,
   if (!blog || !article || !file) return null
 
   return {
-    title: article.title,
-    description: article.description,
+    title: oneLine(article.title),
+    description: article.description && oneLine(article.description),
     updatedAt: article.date,
     markdown: document([
       `# ${escapeMarkdownText(article.title)}`,
       '',
-      `Published on ${article.date} by ${escapeMarkdownText(article.author)} in [${escapeLinkText(blog.title)}](${route.prefix}/blogs/${blog.handle}).${article.tags.length ? ` Tags: ${article.tags.map(escapeMarkdownText).join(', ')}.` : ''}`,
+      `Published on ${escapeMarkdownText(article.date)} by ${escapeMarkdownText(article.author)} in [${escapeLinkText(blog.title)}](${route.prefix}/blogs/${segment(blog.handle)}).${article.tags.length ? ` Tags: ${article.tags.map(escapeMarkdownText).join(', ')}.` : ''}`,
       '',
       contentFileMarkdown(file.rawbody, route.prefix)
     ])
@@ -506,15 +558,15 @@ const getBlog = async (event: H3Event, route: AgentRoute, handle: string) => {
   const articles = await listArticles(event, route.market.language, { blog: blog.handle })
 
   return {
-    title: blog.title,
-    description: blog.description,
+    title: oneLine(blog.title),
+    description: blog.description && oneLine(blog.description),
     markdown: document([
       `# ${escapeMarkdownText(blog.title)}`,
       '',
       blog.description && escapeMarkdownText(blog.description),
       blog.description && '',
       ...articles.length
-        ? articles.map(article => `- [${escapeLinkText(article.title)}](${route.prefix}/blogs/${blog.handle}/${article.handle}), ${article.date}: ${escapeMarkdownText(article.description)}`)
+        ? articles.map(article => `- [${escapeLinkText(article.title)}](${route.prefix}/blogs/${segment(blog.handle)}/${segment(article.handle)}), ${escapeMarkdownText(article.date)}: ${escapeMarkdownText(article.description)}`)
         : ['No articles yet.']
     ])
   }
@@ -538,7 +590,7 @@ const getBlogs = async (event: H3Event, route: AgentRoute) => {
       '',
       escapeMarkdownText(message('blogs.description')),
       '',
-      ...blogs.map(blog => `- [${escapeLinkText(blog.title)}](${route.prefix}/blogs/${blog.handle}): ${articleCount(blog.handle)}`)
+      ...blogs.map(blog => `- [${escapeLinkText(blog.title)}](${route.prefix}/blogs/${segment(blog.handle)}): ${articleCount(blog.handle)}`)
     ])
   }
 }
@@ -569,28 +621,37 @@ const getDocument = async (event: H3Event, route: string) => {
   }
 }
 
+/** A page `llms.txt`, `llms-full.txt` and `/sitemap.md` list */
+interface AgentEntry {
+  route: string
+  title: string
+  description?: string
+  section: string
+}
+
 /**
  * Every page of the default market `llms.txt`, `llms-full.txt` and `/sitemap.md` list: the home page, the collections
  * and categories the home page offers, every product, the pages, the blogs and their articles, and the policies. The
- * other markets have the same pages under their prefix, which `llms.txt` says
+ * other markets have the same pages under their prefix, which `llms.txt` says. The module writes each title and
+ * description into a line of its own, by the rule of `escapeListedText`. Routes are written as they read, the module
+ * encodes them
  */
-const listAgentEntries = async (event: H3Event) => {
+const listAgentEntries = async (event: H3Event): Promise<AgentEntry[]> => {
   const market = resolveMarket(defaultMarket.code, useAppConfig().store.locales)
   const { language } = market
   const message = (key: string) => serverMessage(language, key)
 
   const [store, pages, blogs, articles, policies] = await Promise.all([
     hasServerBackend(event)
-      ? withTimeout(async (signal) => {
-          const client = useServerCatalogClient(event, market)
+      ? (async () => {
           const [catalog, menus, products] = await Promise.all([
-            loadCatalog(client, { signal }),
+            readCatalog(event, market),
             readMenus(event, language),
-            loadStoreProducts(client, 'handle,title,description', signal)
+            timed(event, signal => loadStoreProducts(useServerCatalogClient(event, market), 'handle,title,description', signal), STORE_INDEX_TIMEOUT)
           ])
 
           return { entries: offeredEntries(catalog, menus.main), products }
-        }, STORE_INDEX_TIMEOUT)
+        })()
       : { entries: [], products: [] },
     listPages(event, language, 'pages'),
     listBlogs(event, language),
@@ -598,29 +659,103 @@ const listAgentEntries = async (event: H3Event) => {
     listPages(event, language, 'policies')
   ])
 
+  const entry = (route: string, section: string, title: string, description?: string): AgentEntry => ({
+    route,
+    section,
+    title: escapeListedText(title),
+    description: description ? escapeListedText(description) : undefined
+  })
+
   return [
-    { route: '/', title: useAppConfig().store.shopName, section: 'Shop' },
-    { route: '/collections/all', title: message('collection.allProducts.title'), description: 'Every product of the store, newest first.', section: 'Collections' },
-    ...store.entries.map(entry => ({ route: `/collections/${segment(entry.handle)}`, title: entry.title, description: summary(entry.description), section: 'Collections' })),
-    ...store.products.map(product => ({ route: `/products/${segment(product.handle)}`, title: product.title, description: descriptionSummary(product.description), section: 'Products' })),
-    ...pages.map(page => ({ route: `/pages/${page.handle}`, title: page.title, description: summary(page.description), section: 'Pages' })),
-    ...blogs.length ? [{ route: '/blogs', title: message('blogs.title'), description: message('blogs.description'), section: 'Blog' }] : [],
+    entry('/', 'Shop', useAppConfig().store.shopName),
+    entry('/collections/all', 'Collections', message('collection.allProducts.title'), 'Every product of the store, newest first.'),
+    ...store.entries.map(item => entry(`/collections/${item.handle}`, 'Collections', item.title, summary(item.description))),
+    ...store.products.map(product => entry(`/products/${product.handle}`, 'Products', product.title, descriptionSummary(product.description))),
+    ...pages.map(page => entry(`/pages/${page.handle}`, 'Pages', page.title, summary(page.description))),
+    ...blogs.length ? [entry('/blogs', 'Blog', message('blogs.title'), message('blogs.description'))] : [],
     ...blogs.flatMap(blog => [
-      { route: `/blogs/${blog.handle}`, title: blog.title, description: summary(blog.description), section: 'Blog' },
+      entry(`/blogs/${blog.handle}`, 'Blog', blog.title, summary(blog.description)),
       ...articles
         .filter(article => article.blog === blog.handle)
-        .map(article => ({ route: `/blogs/${blog.handle}/${article.handle}`, title: article.title, description: summary(article.description), section: 'Blog' }))
+        .map(article => entry(`/blogs/${blog.handle}/${article.handle}`, 'Blog', article.title, summary(article.description)))
     ]),
-    ...policies.map(policy => ({ route: `/policies/${policy.handle}`, title: policy.title, description: summary(policy.description), section: 'Policies' }))
+    ...policies.map(policy => entry(`/policies/${policy.handle}`, 'Policies', policy.title, summary(policy.description)))
   ]
 }
 
+type AgentDocument = NonNullable<Awaited<ReturnType<typeof getDocument>>>
+
+/** Every page `llms-full.txt` shows, and whether one was rendered with less than its page shows */
+interface FullDocuments {
+  entries: AgentEntry[]
+  documents: Record<string, AgentDocument | null>
+  degraded: boolean
+}
+
+/** Whether the request is `llms-full.txt`, which shows every page of `listAgentEntries` */
+const isFullDocument = (event: H3Event) => getRequestURL(event).pathname === '/llms-full.txt'
+
+/**
+ * Every page of `llms-full.txt`, rendered at once and kept by the server for `FULL_MAX_AGE`, then refreshed in the
+ * background, like the sitemap's catalog. A request reads the catalog, the menus, the category counts and each
+ * department's types once for all its pages, see `perRequest`, and sends a few catalog requests at a time, see
+ * `CATALOG_CONCURRENCY`. Past `FULL_TIMEOUT` every read is aborted and the render fails: nothing keeps it, and an earlier
+ * render is served while it lasts. A render with less than its pages show is served without being kept
+ */
+const readFullDocuments = defineCachedFunction(async (event: H3Event): Promise<FullDocuments> => {
+  // Its own reads, which a refresh in the background keeps apart from the response it runs next to
+  const pages: AgentPages = event.context.agentPages = { memo: new Map(), degraded: false, rendering: true }
+
+  return withTimeout(async (signal) => {
+    pages.signal = signal
+
+    const entries = await listAgentEntries(event)
+    const documents: Record<string, AgentDocument | null> = {}
+
+    await Promise.all(entries.map(async ({ route }) => {
+      documents[route] = await getDocument(event, route)
+    }))
+
+    return { entries, documents, degraded: pages.degraded }
+  }, FULL_TIMEOUT)
+}, {
+  name: 'agent-full-documents',
+  maxAge: FULL_MAX_AGE,
+  swr: true,
+  getKey: () => defaultMarket.code,
+  validate: entry => !!entry.value && !entry.value.degraded
+})
+
+const fullRequests = new WeakMap<H3Event, Promise<FullDocuments>>()
+
+/**
+ * `llms-full.txt`'s pages, read once for the request's list and each of its pages, the response not kept when they were
+ * rendered with less than they show
+ */
+const fullDocuments = (event: H3Event) => {
+  let full = fullRequests.get(event)
+
+  if (!full) {
+    full = readFullDocuments(event).then((documents) => {
+      if (documents.degraded) noStore(event)
+
+      return documents
+    })
+    fullRequests.set(event, full)
+  }
+
+  return full
+}
+
 export default defineAgentContentSource({
-  // Only the whole list: `llms.txt` hands each of its sections here, and none of them selects pages
-  async list(selector, event) {
+  // Only the whole list: `llms.txt` hands each of its sections here, and none of them selects pages. For
+  // `llms-full.txt`, an error here fails the whole response, where the module would leave out a page that fails
+  async list(selector, agentEvent) {
     if (selector) return null
 
-    return listAgentEntries(event as H3Event)
+    const event = agentEvent as H3Event
+
+    return isFullDocument(event) ? (await fullDocuments(event)).entries : listAgentEntries(event)
   },
 
   // The module types events for both Nitro 2 and `nuxt/server`, this template runs on Nitro 2
@@ -628,6 +763,12 @@ export default defineAgentContentSource({
     const event = agentEvent as H3Event
 
     try {
+      if (isFullDocument(event)) {
+        const { documents } = await fullDocuments(event)
+
+        if (Object.hasOwn(documents, route)) return documents[route] ?? null
+      }
+
       return await getDocument(event, route)
     } catch (error) {
       // `llms-full.txt` leaves out a page that fails and is sent without it: it must not be kept either
