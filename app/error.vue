@@ -89,6 +89,9 @@ useHead({
     </NuxtLayout>
 
     <!-- A checkout page's error page offers no agent tool either, see `app/layouts/checkout.vue` -->
-    <AppNavigateTool v-if="!onCheckout" />
+    <template v-if="!onCheckout">
+      <AppNavigateTool />
+      <AppStoreTools />
+    </template>
   </UApp>
 </template>
