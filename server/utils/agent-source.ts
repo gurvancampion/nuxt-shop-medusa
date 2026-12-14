@@ -1,589 +1,639 @@
 import type { H3Event } from 'h3'
-import type { CountryCode, CurrencyCode, LanguageCode } from '#shopify/storefront'
+import type { Catalog, CatalogEntry } from '#shared/utils/catalog'
+import type { ListingFilters } from '#shared/utils/filters'
+import type { ListingScope, ListingSort } from '#shared/utils/listing'
+import type { ProductCard, ProductPrice } from '#shared/utils/product'
+import type { ProductVariant } from '#shared/utils/product-data'
+import type { Market } from '#shared/types/market'
 
-import { formatMoney } from '@shopify/hydrogen'
-import { NodeHtmlMarkdown } from 'node-html-markdown'
+import { queryCollection } from '@nuxt/content/server'
 import { defineAgentContentSource } from '#agent-discovery'
+import { defaultMarket, markets } from '#markets'
+import { toMenuLinks } from '#shared/menu-kind'
+import { matchSearch } from '#shared/search'
 
-type Money = { amount: string, currencyCode: CurrencyCode }
+// The markdown version of each page for agents, `/<page>.md` or the page with `Accept: text/markdown`, which
+// `nuxt-agent-discovery` serves under `/raw`, and the pages `llms.txt` and `llms-full.txt` list. Each one shows the facts
+// of its page in the page's market: titles and store text in its language, prices in its currency with the cards' and
+// the product page's rules, stock, and the same products in the same order for the same query string. The sentences
+// around them are in English, like the original template's. Everything is read without the visitor's session: the
+// catalog client sends no customer token, and nothing reads the cart or a cookie
 
-interface AgentLocale {
-  code: string
+/** How long a page's backend requests may take, in seconds, like the pages' `CATALOG_TIMEOUT` */
+const TIMEOUT = 10
+
+/** The longest product handle read, Medusa's handles are much shorter. A longer one is a 404 without a request */
+const MAX_HANDLE_LENGTH = 200
+
+/** A page of the store in a market, read from the route of its twin, like `/fr-fr/products/classic-tee` */
+interface AgentRoute {
+  market: Market
+  /** The market's URL prefix, like `/fr-fr`, empty in the default market */
   prefix: string
-  path: string
-  language: LanguageCode
-  country: CountryCode
+  /** The segments of the page's path without the prefix, like `['products', 'classic-tee']`, none for the home page */
+  segments: string[]
+  /** The query of the twin's own URL, like `?sort_by=price-ascending`, see `twinQuery` */
+  query: URLSearchParams
 }
 
-// `/de-de/products/sweatpants` is the German storefront's `/products/sweatpants`, priced in that market
-const resolveLocale = (route: string): AgentLocale => {
-  const { defaultLocale, locales } = useRuntimeConfig().public.i18n
-  const [, segment, ...rest] = route.split('/')
-  const prefixed = segment !== defaultLocale && (locales as Array<{ code: string }>).some(({ code }) => code === segment)
-  const code = prefixed ? segment! : defaultLocale!
-  const [language, country] = code.toUpperCase().split('-') as [LanguageCode, CountryCode]
+/**
+ * The market and page of a route: a non-default market's prefix, like `/fr-fr/products/classic-tee`, or the default
+ * market, like `/products/classic-tee`. The default market has no prefix, so `/en-us/...` is no page, like in the app
+ */
+const resolveRoute = (event: H3Event, route: string): AgentRoute => {
+  const [first, ...rest] = route.split('/').filter(Boolean)
+  const prefixed = !!first && first !== defaultMarket.code && markets.some(market => market.code === first)
+  const { locales } = useAppConfig().store
 
   return {
-    code,
-    prefix: prefixed ? `/${code}` : '',
-    path: prefixed ? `/${rest.join('/')}` : route,
-    language,
-    country
+    market: resolveMarket(prefixed ? first : defaultMarket.code, locales),
+    prefix: prefixed ? `/${first}` : '',
+    segments: prefixed ? rest : [first, ...rest].filter((segment): segment is string => !!segment),
+    query: twinQuery(event, route)
   }
 }
 
-const getMarkets = () => {
-  const { defaultLocale, locales } = useRuntimeConfig().public.i18n
+/**
+ * The query string of the twin being served: only when the request is the twin of this very route, like
+ * `/raw/collections/men.md?sort_by=title-ascending` for `/collections/men`. A twin read from another request, like
+ * `llms-full.txt` or the assistant, gets the page without a query
+ */
+const twinQuery = (event: H3Event, route: string) => {
+  const { pathname, search } = getRequestURL(event)
+  let path = pathname
 
-  return (locales as Array<{ code: string }>).map(({ code }) => ({ code, prefix: code === defaultLocale ? '' : `/${code}` }))
+  try {
+    path = decodeURIComponent(pathname)
+  } catch {
+    // A malformed escape is no twin's path
+  }
+
+  return path === `/raw${route === '/' ? '/index' : route}.md` ? new URLSearchParams(search) : new URLSearchParams()
 }
 
-const toMarkdown = (html?: string | null) => html ? NodeHtmlMarkdown.translate(html).trim() : ''
+/** A document's lines, `false`, `null` and `undefined` left out, with at most one blank line between blocks */
+const document = (lines: Array<string | false | null | undefined>) =>
+  lines.filter(line => typeof line === 'string').join('\n').replace(/\n{3,}/g, '\n\n').trim()
 
-const document = (lines: Array<string | false | null | undefined>) => lines.filter(line => typeof line === 'string').join('\n').replace(/\n{3,}/g, '\n\n').trim()
+/** A path segment of a link, so a handle with any character keeps the link whole */
+const segment = (value: string) => encodeURIComponent(value)
 
-// The currency code tells `$` apart between markets, like USD and CAD
-const formatPrice = (money: Money, locale: AgentLocale) => `${formatMoney(money, { locale: locale.code }).toString()} ${money.currencyCode}`
+/** A price in the market's currency and number format, with the currency code that tells `$` apart between markets */
+const formatPrice = (amount: number, currencyCode: string, market: Market) =>
+  `${formatMoney(amount, currencyCode, market.code)} ${currencyCode.toUpperCase()}`
 
-const formatPriceRange = (min: Money, max: Money, locale: AgentLocale) => min.amount === max.amount
-  ? formatPrice(min, locale)
-  : `${formatPrice(min, locale)} to ${formatPrice(max, locale)}`
+/** A price as the cards and the product page show it, with the price before a sale crossed out */
+const formatProductPrice = (price: ProductPrice, market: Market) => isDiscounted(price)
+  ? `${formatPrice(price.amount, price.currencyCode, market)} (was ${formatPrice(price.originalAmount, price.currencyCode, market)})`
+  : formatPrice(price.amount, price.currencyCode, market)
 
-// The API names the country in the market's language, like `Deutschland`, and mock.shop doesn't name it at all
-const countryName = (country: { isoCode: CountryCode, name?: string | null }) =>
-  new Intl.DisplayNames(['en'], { type: 'region' }).of(country.isoCode) || country.name || country.isoCode
+/** A product of a list, like a card: its cheapest price, "from" when its variants differ, and when it can't be bought */
+const formatProductCard = (card: ProductCard, route: AgentRoute) => {
+  const link = `[${escapeLinkText(card.title)}](${route.prefix}/products/${segment(card.handle)})`
 
-const getProduct = async (event: H3Event, locale: AgentLocale, handle: string) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentProduct($handle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      product(handle: $handle) {
-        title
-        vendor
-        productType
-        descriptionHtml
-        updatedAt
-        seo {
-          description
-        }
-        featuredImage {
-          url
-          altText
-        }
-        options {
-          name
-          optionValues {
-            name
-          }
-        }
-        variants(first: 100) {
-          nodes {
-            title
-            availableForSale
-            price {
-              amount
-              currencyCode
-            }
-            compareAtPrice {
-              amount
-              currencyCode
-            }
-          }
-        }
-      }
-    }
-  `, {
-    variables: { handle, language: locale.language, country: locale.country }
-  })
+  if (!card.price || card.availability === 'unavailable') return `- ${link}: unavailable in this market`
 
-  const product = data?.product
+  return `- ${link}: ${card.priceRange ? 'from ' : ''}${formatProductPrice(card.price, route.market)}${card.availability === 'sold-out' ? ', sold out' : ''}`
+}
+
+const englishNames = {
+  country: new Intl.DisplayNames(['en'], { type: 'region' }),
+  language: new Intl.DisplayNames(['en'], { type: 'language' })
+}
+
+/** Where a market's prices are for, like `EUR for France` */
+const marketPrices = (market: Market) =>
+  `${market.currencyCode.toUpperCase()} for ${englishNames.country.of(market.countryCode.toUpperCase()) ?? market.countryCode.toUpperCase()}`
+
+/** The first sentence of a text on one line, for a list of pages */
+const summary = (text?: string | null) => text?.replace(/\s+/g, ' ').split(/(?<=[.!?])\s/)[0]?.trim() || undefined
+
+/**
+ * The first sentence of a product description, which is markdown: without its syntax, enough for one line of
+ * `llms.txt`
+ */
+const descriptionSummary = (markdown?: string | null) => summary(markdown
+  ?.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/<[^>]*>/g, '')
+  .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+  .replace(/[*_`~]+/g, ''))
+
+/** Both menus of `content/menus.yml` in a language, told apart like the header does */
+const readMenus = async (event: H3Event, language: string) => {
+  const file = await queryCollection(event, 'menus').first()
+
+  return {
+    main: toMenuLinks(file?.['main-menu'], language, defaultMarket.language)
+  }
+}
+
+/**
+ * A page that was rendered with less than its page shows, like without the catalog's category counts. It's served, but
+ * neither the CDN nor the browser keeps it, like the pages, see `skipPageCache`
+ */
+const skipCache = (event: H3Event) => {
+  setResponseHeader(event, 'cache-control', 'no-store')
+  removeResponseHeader(event, 'cdn-cache-control')
+}
+
+/** The catalog of a market with its departments and types, see `catalogSections` */
+const loadSections = async (event: H3Event, route: AgentRoute) => {
+  const client = useServerCatalogClient(event, route.market)
+  const [catalog, menus] = await Promise.all([
+    withTimeout(signal => loadCatalog(client, { signal }), TIMEOUT),
+    readMenus(event, route.market.language)
+  ])
+
+  // Without the category counts, empty categories show too: served, not cached, like the listing pages
+  if (!catalog.counted) skipCache(event)
+
+  return { client, catalog, menu: menus.main, ...catalogSections(catalog, menus.main, useAppConfig().store.collection.hidden) }
+}
+
+/** The collections and categories the home page and `llms.txt` offer: departments, collections, then types */
+const offeredEntries = (catalog: Catalog, menu: Parameters<typeof menuCollectionHandles>[0]) => {
+  const linked = menuCollectionHandles(menu).flatMap(handle => findCatalogEntry(catalog, handle) ?? [])
+
+  return [...new Set([...linked, ...sortByMenu(catalog.collections, menu), ...catalog.categories.filter(isOfferedCategory)])]
+}
+
+const getHome = async (event: H3Event, route: AgentRoute) => {
+  const { store } = useAppConfig()
+  const message = (key: string) => serverMessage(route.market.language, key)
+  const backend = hasServerBackend(event)
+
+  const home = backend
+    ? await (async () => {
+        const { client, catalog, menu } = await loadSections(event, route)
+        const collection = catalog.collections.find(collection => collection.handle === store.collection.featured)
+        const products = await withTimeout(signal => loadProductCards(client, route.market, { ...collection && catalogEntryFilter(collection), limit: 4 }, { signal }), TIMEOUT)
+
+        return { entries: offeredEntries(catalog, menu), featured: !!collection, products }
+      })()
+    : { entries: [], featured: false, products: [] }
+
+  return {
+    title: store.shopName,
+    description: message('seo.description'),
+    markdown: document([
+      `# ${escapeMarkdownText(store.shopName)}`,
+      '',
+      `> ${escapeMarkdownText(message('seo.description'))}`,
+      '',
+      `Prices on this version of the store are in ${marketPrices(route.market)}.`,
+      '',
+      '## Collections',
+      '',
+      `- [${escapeLinkText(message('collection.allProducts.title'))}](${route.prefix}/collections/all)`,
+      ...home.entries.map(entry => `- [${escapeLinkText(entry.title)}](${route.prefix}/collections/${segment(entry.handle)})`),
+      '',
+      home.products.length > 0 && `## ${escapeMarkdownText(message(home.featured ? 'home.products.featured.title' : 'home.products.newest.title'))}`,
+      home.products.length > 0 && '',
+      ...home.products.map(card => formatProductCard(card, route)),
+      '',
+      '## Markets',
+      '',
+      'Every page is available in each market under its prefix, with that market\'s language, prices and availability.',
+      '',
+      ...markets.map(market => `- [${market.code}](${market.code === defaultMarket.code ? '/' : `/${market.code}`}): ${englishNames.language.of(market.language) ?? market.language}, prices in ${marketPrices(market)}`)
+    ])
+  }
+}
+
+/** The availability of a variant as the product page tells it */
+const variantAvailability = (variant: ProductVariant) => {
+  if (!variant.price) return 'Unavailable in this market'
+  if (!variant.inStock) return 'Sold out'
+
+  return variant.lowStock && variant.quantity !== undefined ? `Only ${variant.quantity} left` : 'In stock'
+}
+
+const getProduct = async (event: H3Event, route: AgentRoute, handle: string) => {
+  if (!hasServerBackend(event) || handle.length > MAX_HANDLE_LENGTH || !isProductHandle(handle)) return null
+
+  const client = useServerCatalogClient(event, route.market)
+  const [product, menus] = await Promise.all([
+    withTimeout(signal => loadProduct(client, route.market, handle, { signal }), TIMEOUT),
+    readMenus(event, route.market.language)
+  ])
 
   if (!product) return null
 
-  const variants = product.variants.nodes.filter(variant => variant.title !== 'Default Title')
-  const [variant] = product.variants.nodes
+  const { department, types } = productSections(product, menus.main, useAppConfig().store.collection.hidden)
+  const [variant] = product.variants
+  const single = product.variants.length === 1 && !product.options.some(option => option.values.length > 1)
+  const description = product.description ? await untrustedToMarkdown(product.description) : ''
 
   return {
     title: product.title,
-    description: product.seo.description ?? undefined,
-    updatedAt: product.updatedAt,
+    description: descriptionSummary(product.description),
     markdown: document([
-      `# ${product.title}`,
+      `# ${escapeMarkdownText(product.title)}`,
       '',
-      product.featuredImage && `![${escapeLinkText(product.featuredImage.altText ?? product.title)}](${product.featuredImage.url})`,
-      product.featuredImage && '',
-      product.vendor && `- Vendor: ${product.vendor}`,
-      product.productType && `- Type: ${product.productType}`,
-      !variants.length && variant && `- Price: ${formatPrice(variant.price, locale)}${variant.compareAtPrice ? ` (was ${formatPrice(variant.compareAtPrice, locale)})` : ''}`,
-      !variants.length && variant && `- Availability: ${variant.availableForSale ? 'In stock' : 'Sold out'}`,
+      product.thumbnail && `![${escapeLinkText(product.title)}](${product.thumbnail})`,
+      product.thumbnail && '',
+      department && `- Department: [${escapeLinkText(department.title)}](${route.prefix}/collections/${segment(department.handle)})`,
+      types.length > 0 && `- Type: ${types.map(type => `[${escapeLinkText(type.title)}](${route.prefix}/collections/${segment(type.handle)})`).join(', ')}`,
+      product.collection && `- Collection: [${escapeLinkText(product.collection.title)}](${route.prefix}/collections/${segment(product.collection.handle)})`,
+      product.material && `- Material: ${escapeMarkdownText(product.material)}`,
+      single && variant && `- Price: ${variant.price ? formatProductPrice(variant.price, route.market) : 'none in this market'}`,
+      single && variant && `- Availability: ${variantAvailability(variant)}`,
       ...product.options
-        .filter(option => option.optionValues.length > 1)
-        .map(option => `- ${option.name}: ${option.optionValues.map(value => value.name).join(', ')}`),
+        .filter(option => option.values.length > 1)
+        .map(option => `- ${escapeMarkdownText(option.title)}: ${option.values.map(value => escapeMarkdownText(value.value)).join(', ')}`),
+      !product.variants.length && '- Availability: Unavailable in this market',
       '',
-      toMarkdown(product.descriptionHtml),
-      ...(variants.length
+      description,
+      ...(!single && product.variants.length
         ? [
             '',
             '## Variants',
             '',
             '| Variant | Price | Availability |',
             '| --- | --- | --- |',
-            ...variants.map(variant => `| ${escapeTableCell(variant.title)} | ${formatPrice(variant.price, locale)} | ${variant.availableForSale ? 'In stock' : 'Sold out'} |`)
+            ...product.variants.map(variant => `| ${escapeTableCell(variant.title)} | ${variant.price ? escapeTableCell(formatProductPrice(variant.price, route.market)) : '-'} | ${variantAvailability(variant)} |`)
           ]
         : [])
     ])
   }
 }
 
-const formatProductList = (products: AgentProductListFieldsFragment[], locale: AgentLocale) => products.map(product =>
-  `- [${escapeLinkText(product.title)}](${locale.prefix}/products/${product.handle}): ${formatPriceRange(product.priceRange.minVariantPrice, product.priceRange.maxVariantPrice, locale)}${product.availableForSale ? '' : ', sold out'}`)
+/** Whether a URL segment can be a product handle: Medusa's own rule, lower case letters of any script, digits and hyphens */
+const isProductHandle = (value: string) => /^[\p{Ll}\p{Lo}\p{Lm}\p{N}]+(?:-[\p{Ll}\p{Lo}\p{Lm}\p{N}]+)*$/u.test(value)
 
-// `/collections/all` is a page of the template, not a Shopify collection
-const getAllProducts = async (event: H3Event, locale: AgentLocale) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentAllProducts($language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      products(first: 100, sortKey: BEST_SELLING) {
-        nodes {
-          ...AgentProductListFields
-        }
-      }
+/** The name of a sort, like the sort menu's */
+const SORT_NAMES: Record<ListingSort, string> = {
+  'collection-default': 'featured, newest first',
+  'relevance': 'relevance',
+  'title-ascending': 'title, A to Z',
+  'title-descending': 'title, Z to A',
+  'price-ascending': 'price, low to high',
+  'price-descending': 'price, high to low',
+  'created-ascending': 'date, old to new',
+  'created-descending': 'date, new to old'
+}
+
+/** The filters of a listing URL as a sentence, with the labels of its types and tags */
+const describeFilters = (filters: ListingFilters, labels: { types: CatalogEntry[], tags: { id: string, value: string }[] }, market: Market) => [
+  filters.types.length > 0 && `type ${filters.types.map(id => labels.types.find(type => type.id === id)?.title ?? id).join(' or ')}`,
+  ...filters.options.map(option => `${option.title} ${option.values.join(' or ')}`),
+  filters.tags.length > 0 && `tag ${filters.tags.map(id => labels.tags.find(tag => tag.id === id)?.value ?? id).join(' or ')}`,
+  filters.price.min !== undefined && `price from ${formatPrice(filters.price.min, market.currencyCode, market)}`,
+  filters.price.max !== undefined && `price up to ${formatPrice(filters.price.max, market.currencyCode, market)}`,
+  filters.onSale && 'on sale'
+].filter((filter): filter is string => !!filter).map(escapeMarkdownText).join(', ')
+
+/**
+ * The products of a listing page for its query string, like the page: its sort, filters and page, the same number of
+ * products per page. A page it doesn't have is a 404, see `ListingPageNotFoundError`
+ */
+const readListing = async (event: H3Event, route: AgentRoute, scope: ListingScope | undefined, sorts: readonly ListingSort[], term?: string) => {
+  const { store } = useAppConfig()
+  const params = parseListingParams(route.query, sorts)
+  const filters = parseListingFilters(route.query)
+
+  if (!hasServerBackend(event) || (sorts === SEARCH_SORTS && !term)) {
+    assertListingPage(params.page, 1)
+
+    return { params, filters, listing: { products: [], count: 0, page: params.page, pageCount: 1 } }
+  }
+
+  const listing = await withTimeout(signal => loadListing(useServerCatalogClient(event, route.market), route.market, {
+    scope,
+    filters,
+    term,
+    sort: params.sort,
+    page: params.page,
+    perPage: store.collection.perPage
+  }, { signal }), TIMEOUT)
+
+  return { params, filters, listing }
+}
+
+/** The lines about a listing's products: how many, in what order, with which filters, then the products and pages */
+const listingLines = async (event: H3Event, route: AgentRoute, path: string, read: Awaited<ReturnType<typeof readListing>>, types: CatalogEntry[]) => {
+  const { params, filters, listing } = read
+  const filtered = hasListingFilters(filters)
+  const tags = filters.tags.length && hasServerBackend(event)
+    ? await withTimeout(signal => loadProductTags(useServerCatalogClient(event, route.market), { signal }), TIMEOUT)
+    : []
+
+  // The page's own URL for another page, every other parameter kept, as a twin
+  const pageLink = (page: number) => {
+    const search = listingPageSearch(route.query.toString(), page)
+
+    return `${route.prefix}${path}.md${search ? `?${search}` : ''}`
+  }
+
+  return [
+    `${listing.count} ${listing.count === 1 ? 'product' : 'products'}, priced in ${marketPrices(route.market)}, sorted by ${SORT_NAMES[params.sort]}.${listing.pageCount > 1 ? ` Page ${listing.page} of ${listing.pageCount}.` : ''}`,
+    filtered && `Filtered on ${describeFilters(filters, { types, tags }, route.market)}.`,
+    '',
+    '## Products',
+    '',
+    ...listing.products.length ? listing.products.map(card => formatProductCard(card, route)) : ['No products match.'],
+    '',
+    listing.page > 1 && `- [Previous page](${pageLink(listing.page - 1)})`,
+    listing.page < listing.pageCount && `- [Next page](${pageLink(listing.page + 1)})`
+  ]
+}
+
+const getListing = async (event: H3Event, route: AgentRoute, handle: string, typeHandle?: string) => {
+  const message = (key: string) => serverMessage(route.market.language, key)
+  const backend = hasServerBackend(event)
+  const sections = backend ? await loadSections(event, route) : undefined
+
+  // Every product, like `/collections/all`, which isn't a collection of the store
+  const all = handle === 'all' && !typeHandle
+  const resolved = all ? undefined : sections && resolveListing(sections.catalog, sections.types, handle, typeHandle)
+
+  if (!all && !resolved) return null
+
+  const entry = resolved?.entry
+  const type = resolved?.type
+  const path = `/collections/${segment(handle)}${type ? `/${segment(type.handle)}` : ''}`
+
+  // The tabs of the page: a department's types or the sub-items of its menu item, else every type
+  const department = sections && !all ? sections.departments.find(department => department.id === entry?.id) : undefined
+  const item = department && sections?.menu.find(item => item.kind === 'collection' && item.handle === department.handle)
+  const tabs = !sections
+    ? []
+    : department
+      ? item?.children.length
+        ? item.children.map(child => ({ title: child.label, path: child.to }))
+        : await withTimeout(signal => loadDepartmentTypes(sections.client, department, sections.types, sections.catalog, { signal }), TIMEOUT)
+            .then(types => types.map(type => ({ title: type.title, path: `/collections/${segment(department.handle)}/${segment(type.handle)}` })))
+            .catch(() => {
+              skipCache(event)
+
+              return []
+            })
+      : sections.types.map(type => ({ title: type.title, path: `/collections/${segment(type.handle)}` }))
+
+  try {
+    const read = await readListing(event, route, resolved?.scope, COLLECTION_SORTS)
+    const title = all ? message('collection.allProducts.title') : [type?.title, entry?.title].filter(Boolean).join(' | ')
+    const description = all ? message('collection.allProducts.description') : entry?.description
+
+    return {
+      title,
+      description: summary(description),
+      markdown: document([
+        `# ${escapeMarkdownText(title)}`,
+        '',
+        description && escapeMarkdownText(description),
+        description && '',
+        ...await listingLines(event, route, path, read, sections?.types ?? []),
+        ...tabs.length
+          ? [
+              '',
+              department ? `## ${escapeMarkdownText(entry!.title)} by type` : '## Types',
+              '',
+              ...department ? [`- [${escapeLinkText(serverMessage(route.market.language, 'collection.tabs.all'))}](${route.prefix}/collections/${segment(department.handle)})`] : [],
+              ...tabs.map(tab => `- [${escapeLinkText(tab.title)}](${tab.path.startsWith('/') ? `${route.prefix}${tab.path}` : tab.path})`)
+            ]
+          : []
+      ])
     }
-  `, {
-    variables: { language: locale.language, country: locale.country }
-  })
+  } catch (error) {
+    if (error instanceof ListingPageNotFoundError) return null
 
-  if (!data) return null
-
-  return {
-    title: 'All products',
-    markdown: document(['# All products', '', ...formatProductList(data.products.nodes, locale)])
+    throw error
   }
 }
 
-const getCollection = async (event: H3Event, locale: AgentLocale, handle: string) => {
-  if (handle === 'all') return getAllProducts(event, locale)
+const getSearch = async (event: H3Event, route: AgentRoute) => {
+  // Results stay fresh and depend on the term, like the search page
+  setResponseHeader(event, 'cache-control', 'no-store')
+  removeResponseHeader(event, 'cdn-cache-control')
 
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentCollection($handle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      collection(handle: $handle) {
-        title
-        descriptionHtml
-        updatedAt
-        seo {
-          description
-        }
-        products(first: 100) {
-          nodes {
-            ...AgentProductListFields
-          }
-        }
-      }
-    }
-  `, {
-    variables: { handle, language: locale.language, country: locale.country }
-  })
-
-  const collection = data?.collection
-
-  if (!collection) return null
-
-  return {
-    title: collection.title,
-    description: collection.seo.description ?? undefined,
-    updatedAt: collection.updatedAt,
-    markdown: document([
-      `# ${collection.title}`,
-      '',
-      toMarkdown(collection.descriptionHtml) || false,
-      collection.descriptionHtml && '',
-      '## Products',
-      '',
-      ...formatProductList(collection.products.nodes, locale)
-    ])
-  }
-}
-
-const getHome = async (event: H3Event, locale: AgentLocale) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentHome($language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      shop {
-        name
-        description
-      }
-      localization {
-        country {
-          isoCode
-          name
-          currency {
-            isoCode
-          }
-        }
-      }
-      collections(first: 50) {
-        nodes {
-          handle
-          title
-        }
-      }
-    }
-  `, {
-    variables: { language: locale.language, country: locale.country }
-  })
-
-  if (!data) return null
-
-  const { country } = data.localization
-  // The name the pages show, mock.shop's own is `Nuxt-Module-Store`
-  const name = useAppConfig().shopify.shopName || data.shop.name
-
-  return {
-    title: name,
-    description: data.shop.description ?? undefined,
-    markdown: document([
-      `# ${name}`,
-      '',
-      data.shop.description && `> ${data.shop.description}`,
-      data.shop.description && '',
-      `Prices on this version of the store are in ${country.currency.isoCode} for ${countryName(country)}.`,
-      '',
-      '## Collections',
-      '',
-      `- [All products](${locale.prefix}/collections/all)`,
-      ...data.collections.nodes.map(collection => `- [${escapeLinkText(collection.title)}](${locale.prefix}/collections/${collection.handle})`),
-      '',
-      '## Markets',
-      '',
-      'Every page is available in each market under its locale prefix, with that market\'s language, prices and availability.',
-      '',
-      ...getMarkets().map(({ code, prefix }) => `- [${code}](${prefix || '/'})`)
-    ])
-  }
-}
-
-// `/search.md?q=hoodie` lists the products the search page shows for `hoodie`, most relevant first
-const getSearch = async (event: H3Event, locale: AgentLocale) => {
-  const { q } = getQuery(event)
-  // Line breaks would end the heading the term is written into
-  const term = String((Array.isArray(q) ? q[0] : q) ?? '').replace(/\s+/g, ' ').trim()
+  const message = (key: string, params?: Record<string, string>) => serverMessage(route.market.language, key, params)
+  const { term } = parseListingParams(route.query, SEARCH_SORTS)
 
   if (!term) {
     return {
-      title: 'Search',
+      title: message('search.label'),
       markdown: document([
-        '# Search',
+        `# ${escapeMarkdownText(message('search.label'))}`,
         '',
-        `Add the terms to search for in \`q\`, like \`${locale.prefix}/search.md?q=hoodie\`.`
+        `Add the terms to search for in \`q\`, like \`${route.prefix}/search.md?q=hoodie\`. Products are matched on their titles and descriptions in every language of the store, and listed most relevant first, priced in ${marketPrices(route.market)}.`
       ])
     }
   }
 
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentSearch($term: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      localization {
-        country {
-          isoCode
-          name
-          currency {
-            isoCode
-          }
-        }
-      }
-      search(query: $term, types: [PRODUCT], first: 100, sortKey: RELEVANCE) {
-        totalCount
-        nodes {
-          ... on Product {
-            ...AgentProductListFields
-          }
-        }
-      }
-    }
-  `, {
-    variables: { term, language: locale.language, country: locale.country }
-  })
-
-  if (!data) return null
-
-  const { country } = data.localization
-  const products = data.search.nodes.filter(node => 'handle' in node)
-  const { totalCount } = data.search
-
-  return {
-    title: `Results for “${term}”`,
-    markdown: document([
-      `# Results for “${term}”`,
-      '',
-      totalCount
-        ? `${totalCount} ${totalCount === 1 ? 'product matches' : 'products match'}, priced in ${country.currency.isoCode} for ${countryName(country)}.${totalCount > products.length ? ` The ${products.length} most relevant are listed.` : ''}`
-        : `No products match. Browse [all products](${locale.prefix}/collections/all) instead.`,
-      '',
-      ...formatProductList(products, locale)
+  try {
+    const [read, content] = await Promise.all([
+      readListing(event, route, undefined, SEARCH_SORTS, term),
+      listSearchContent(event, route.market.language)
     ])
+    const title = message('search.results', { term })
+    // The articles, pages and policies the search palette suggests for the term, on the first page
+    const matches = read.listing.page === 1 ? matchSearch(content, term, entry => [entry.title, entry.description, entry.tags]) : []
+
+    return {
+      title,
+      markdown: document([
+        `# ${escapeMarkdownText(title)}`,
+        '',
+        ...await listingLines(event, route, '/search', read, []),
+        ...matches.length
+          ? [
+              '',
+              '## Articles and pages',
+              '',
+              ...matches.map(entry => `- [${escapeLinkText(entry.title)}](${route.prefix}${entry.path})${entry.description ? `: ${escapeMarkdownText(summary(entry.description) ?? '')}` : ''}`)
+            ]
+          : [],
+        read.listing.count === 0 && '',
+        read.listing.count === 0 && `Browse [${escapeLinkText(message('collection.allProducts.title'))}](${route.prefix}/collections/all) instead.`
+      ])
+    }
+  } catch (error) {
+    if (error instanceof ListingPageNotFoundError) return null
+
+    throw error
   }
 }
 
-const getPage = async (event: H3Event, locale: AgentLocale, handle: string) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentPage($handle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      page(handle: $handle) {
-        title
-        body
-        updatedAt
-        seo {
-          description
-        }
-      }
-    }
-  `, {
-    variables: { handle, language: locale.language, country: locale.country }
-  })
+/** A page or a policy: the file's own markdown under its title */
+const getContentPage = async (event: H3Event, route: AgentRoute, collection: 'pages' | 'policies', handle: string) => {
+  if (!isContentHandle(handle)) return null
 
-  const page = data?.page
+  const file = await findContentFile(event, route.market.language, collection, `${collection}/${handle}`)
 
-  if (!page) return null
+  if (!file) return null
 
   return {
-    title: page.title,
-    description: page.seo?.description ?? undefined,
-    updatedAt: page.updatedAt,
-    markdown: document([`# ${page.title}`, '', toMarkdown(page.body)])
+    title: file.title,
+    description: file.description,
+    markdown: document([`# ${escapeMarkdownText(file.title)}`, '', contentFileMarkdown(file.rawbody, route.prefix)])
   }
 }
 
-const getPolicy = async (event: H3Event, locale: AgentLocale, handle: string) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentPolicies($language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      shop {
-        ...ShopPoliciesFields
-      }
-    }
-  `, {
-    variables: { language: locale.language, country: locale.country }
-  })
+const getArticle = async (event: H3Event, route: AgentRoute, blogHandle: string, articleHandle: string) => {
+  if (!isContentHandle(blogHandle) || !isContentHandle(articleHandle)) return null
 
-  const policy = flattenPolicies(data?.shop).find(policy => policy.handle === handle)
+  const { language } = route.market
+  const [blog, article, file] = await Promise.all([
+    findBlog(event, language, blogHandle),
+    findArticle(event, language, blogHandle, articleHandle),
+    findContentFile(event, language, 'articles', `blogs/${blogHandle}/${articleHandle}`)
+  ])
 
-  if (!policy) return null
-
-  return {
-    title: policy.title,
-    markdown: document([`# ${policy.title}`, '', toMarkdown(policy.body)])
-  }
-}
-
-const getArticle = async (event: H3Event, locale: AgentLocale, blogHandle: string, articleHandle: string) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentArticle($blogHandle: String!, $articleHandle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      blog(handle: $blogHandle) {
-        articleByHandle(handle: $articleHandle) {
-          title
-          contentHtml
-          publishedAt
-          authorV2 {
-            name
-          }
-          seo {
-            description
-          }
-        }
-      }
-    }
-  `, {
-    variables: { blogHandle, articleHandle, language: locale.language, country: locale.country }
-  })
-
-  const article = data?.blog?.articleByHandle
-
-  if (!article) return null
+  if (!blog || !article || !file) return null
 
   return {
     title: article.title,
-    description: article.seo?.description ?? undefined,
-    updatedAt: article.publishedAt,
+    description: article.description,
+    updatedAt: article.date,
     markdown: document([
-      `# ${article.title}`,
+      `# ${escapeMarkdownText(article.title)}`,
       '',
-      `Published on ${article.publishedAt.slice(0, 10)}${article.authorV2?.name ? ` by ${article.authorV2.name}` : ''}.`,
+      `Published on ${article.date} by ${escapeMarkdownText(article.author)} in [${escapeLinkText(blog.title)}](${route.prefix}/blogs/${blog.handle}).${article.tags.length ? ` Tags: ${article.tags.map(escapeMarkdownText).join(', ')}.` : ''}`,
       '',
-      toMarkdown(article.contentHtml)
+      contentFileMarkdown(file.rawbody, route.prefix)
     ])
   }
 }
 
-const getBlog = async (event: H3Event, locale: AgentLocale, handle: string) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentBlog($handle: String!, $language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      blog(handle: $handle) {
-        title
-        seo {
-          description
-        }
-        articles(first: 100, sortKey: PUBLISHED_AT, reverse: true) {
-          nodes {
-            handle
-            title
-            publishedAt
-          }
-        }
-      }
-    }
-  `, {
-    variables: { handle, language: locale.language, country: locale.country }
-  })
+const getBlog = async (event: H3Event, route: AgentRoute, handle: string) => {
+  if (!isContentHandle(handle)) return null
 
-  const blog = data?.blog
+  const blog = await findBlog(event, route.market.language, handle)
 
   if (!blog) return null
 
+  const articles = await listArticles(event, route.market.language, { blog: blog.handle })
+
   return {
     title: blog.title,
-    description: blog.seo?.description ?? undefined,
+    description: blog.description,
     markdown: document([
-      `# ${blog.title}`,
+      `# ${escapeMarkdownText(blog.title)}`,
       '',
-      ...blog.articles.nodes.map(article => `- [${escapeLinkText(article.title)}](${locale.prefix}/blogs/${handle}/${article.handle}), ${article.publishedAt.slice(0, 10)}`)
+      blog.description && escapeMarkdownText(blog.description),
+      blog.description && '',
+      ...articles.length
+        ? articles.map(article => `- [${escapeLinkText(article.title)}](${route.prefix}/blogs/${blog.handle}/${article.handle}), ${article.date}: ${escapeMarkdownText(article.description)}`)
+        : ['No articles yet.']
     ])
   }
 }
 
-// The index of `/blogs`, with the article counts of the page. Past one page of articles the count shows as "24+"
-const getBlogs = async (event: H3Event, locale: AgentLocale) => {
-  const { data } = await useStorefront(event).request(`#graphql
-    query AgentBlogs($language: LanguageCode, $country: CountryCode)
-    @inContext(language: $language, country: $country) {
-      blogs(first: 50) {
-        nodes {
-          handle
-          title
-          articles(first: 24) {
-            pageInfo {
-              hasNextPage
-            }
-            nodes {
-              id
-            }
-          }
-        }
-      }
-    }
-  `, {
-    variables: { language: locale.language, country: locale.country }
-  })
+const getBlogs = async (event: H3Event, route: AgentRoute) => {
+  const message = (key: string) => serverMessage(route.market.language, key)
+  const [blogs, articles] = await Promise.all([listBlogs(event, route.market.language), listArticles(event, route.market.language)])
 
-  if (!data) return null
+  const articleCount = (handle: string) => {
+    const count = articles.filter(article => article.blog === handle).length
 
-  const articleCount = ({ articles }: typeof data.blogs.nodes[number]) => articles.pageInfo.hasNextPage
-    ? `${articles.nodes.length}+ articles`
-    : `${articles.nodes.length || 'No'} article${articles.nodes.length === 1 ? '' : 's'}`
+    return `${count || 'No'} article${count === 1 ? '' : 's'}`
+  }
 
   return {
-    title: 'Blogs',
-    description: 'Stories and news from our store.',
+    title: message('blogs.title'),
+    description: message('blogs.description'),
     markdown: document([
-      '# Blogs',
+      `# ${escapeMarkdownText(message('blogs.title'))}`,
       '',
-      'Stories and news from our store.',
+      escapeMarkdownText(message('blogs.description')),
       '',
-      ...data.blogs.nodes.map(blog => `- [${escapeLinkText(blog.title)}](${locale.prefix}/blogs/${blog.handle}): ${articleCount(blog)}`)
+      ...blogs.map(blog => `- [${escapeLinkText(blog.title)}](${route.prefix}/blogs/${blog.handle}): ${articleCount(blog.handle)}`)
     ])
   }
+}
+
+/** A route's document, `null` for a page that doesn't exist or has no markdown version */
+const getDocument = async (event: H3Event, route: string) => {
+  const page = resolveRoute(event, route)
+  const [type, handle, child, ...rest] = page.segments
+
+  if (rest.length) return null
+  if (!type) return getHome(event, page)
+  if (type === 'search') return handle ? null : getSearch(event, page)
+  if (type === 'blogs' && !handle) return getBlogs(event, page)
+  if (!handle) return null
+
+  switch (type) {
+    case 'products':
+      return child ? null : getProduct(event, page, handle)
+    case 'collections':
+      return getListing(event, page, handle, child)
+    case 'pages':
+    case 'policies':
+      return child ? null : getContentPage(event, page, type, handle)
+    case 'blogs':
+      return child ? getArticle(event, page, handle, child) : getBlog(event, page, handle)
+    default:
+      return null
+  }
+}
+
+/**
+ * Every page of the default market `llms.txt`, `llms-full.txt` and `/sitemap.md` list: the home page, the collections
+ * and categories the home page offers, every product, the pages, the blogs and their articles, and the policies. The
+ * other markets have the same pages under their prefix, which `llms.txt` says
+ */
+const listAgentEntries = async (event: H3Event) => {
+  const market = resolveMarket(defaultMarket.code, useAppConfig().store.locales)
+  const { language } = market
+  const message = (key: string) => serverMessage(language, key)
+
+  const [store, pages, blogs, articles, policies] = await Promise.all([
+    hasServerBackend(event)
+      ? withTimeout(async (signal) => {
+          const client = useServerCatalogClient(event, market)
+          const [catalog, menus, products] = await Promise.all([
+            loadCatalog(client, { signal }),
+            readMenus(event, language),
+            loadStoreProducts(client, 'handle,title,description', signal)
+          ])
+
+          return { entries: offeredEntries(catalog, menus.main), products }
+        }, STORE_INDEX_TIMEOUT)
+      : { entries: [], products: [] },
+    listPages(event, language, 'pages'),
+    listBlogs(event, language),
+    listArticles(event, language),
+    listPages(event, language, 'policies')
+  ])
+
+  return [
+    { route: '/', title: useAppConfig().store.shopName, section: 'Shop' },
+    { route: '/collections/all', title: message('collection.allProducts.title'), description: 'Every product of the store, newest first.', section: 'Collections' },
+    ...store.entries.map(entry => ({ route: `/collections/${segment(entry.handle)}`, title: entry.title, description: summary(entry.description), section: 'Collections' })),
+    ...store.products.map(product => ({ route: `/products/${segment(product.handle)}`, title: product.title, description: descriptionSummary(product.description), section: 'Products' })),
+    ...pages.map(page => ({ route: `/pages/${page.handle}`, title: page.title, description: summary(page.description), section: 'Pages' })),
+    ...blogs.length ? [{ route: '/blogs', title: message('blogs.title'), description: message('blogs.description'), section: 'Blog' }] : [],
+    ...blogs.flatMap(blog => [
+      { route: `/blogs/${blog.handle}`, title: blog.title, description: summary(blog.description), section: 'Blog' },
+      ...articles
+        .filter(article => article.blog === blog.handle)
+        .map(article => ({ route: `/blogs/${blog.handle}/${article.handle}`, title: article.title, description: summary(article.description), section: 'Blog' }))
+    ]),
+    ...policies.map(policy => ({ route: `/policies/${policy.handle}`, title: policy.title, description: summary(policy.description), section: 'Policies' }))
+  ]
 }
 
 export default defineAgentContentSource({
+  // Only the whole list: `llms.txt` hands each of its sections here, and none of them selects pages
   async list(selector, event) {
     if (selector) return null
 
-    const { data } = await useStorefront(event as H3Event).request(`#graphql
-      query AgentPages {
-        collections(first: 250) {
-          nodes {
-            handle
-            title
-            description
-          }
-        }
-        products(first: 250, sortKey: BEST_SELLING) {
-          nodes {
-            handle
-            title
-            description
-          }
-        }
-        pages(first: 250) {
-          nodes {
-            handle
-            title
-          }
-        }
-        blogs(first: 25) {
-          nodes {
-            handle
-            title
-            articles(first: 100, sortKey: PUBLISHED_AT, reverse: true) {
-              nodes {
-                handle
-                title
-              }
-            }
-          }
-        }
-        shop {
-          ...ShopPoliciesFields
-        }
-      }
-    `)
-
-    if (!data) return []
-
-    // `llms.txt` lists one line per page, so long descriptions are cut to their first sentence
-    const summary = (description?: string) => description?.split(/(?<=[.!?])\s/)[0]?.trim() || undefined
-
-    return [
-      { route: '/', title: 'Home', section: 'Shop' },
-      { route: '/collections/all', title: 'All products', description: 'Every product of the store, best sellers first.', section: 'Collections' },
-      ...data.collections.nodes.map(({ handle, title, description }) => ({ route: `/collections/${handle}`, title, description: summary(description), section: 'Collections' })),
-      ...data.products.nodes.map(({ handle, title, description }) => ({ route: `/products/${handle}`, title, description: summary(description), section: 'Products' })),
-      ...data.pages.nodes.map(({ handle, title }) => ({ route: `/pages/${handle}`, title, section: 'Pages' })),
-      ...(data.blogs.nodes.length ? [{ route: '/blogs', title: 'Blogs', section: 'Blog' }] : []),
-      ...data.blogs.nodes.flatMap(blog => [
-        { route: `/blogs/${blog.handle}`, title: blog.title, section: 'Blog' },
-        ...blog.articles.nodes.map(({ handle, title }) => ({ route: `/blogs/${blog.handle}/${handle}`, title, section: 'Blog' }))
-      ]),
-      ...flattenPolicies(data.shop).map(({ handle, title }) => ({ route: `/policies/${handle}`, title, section: 'Policies' }))
-    ]
+    return listAgentEntries(event as H3Event)
   },
 
+  // The module types events for both Nitro 2 and `nuxt/server`, this template runs on Nitro 2
   async get(route, agentEvent) {
-    // The module types events for both Nitro 2 and `nuxt/server`, this template runs on Nitro 2
     const event = agentEvent as H3Event
-    const locale = resolveLocale(route)
-    const [, type, handle, child] = locale.path.split('/')
 
-    if (!type) return getHome(event, locale)
-    if (type === 'blogs' && !handle) return getBlogs(event, locale)
-    if (type === 'search' && !handle) return getSearch(event, locale)
-    if (!handle) return null
+    try {
+      return await getDocument(event, route)
+    } catch (error) {
+      // `llms-full.txt` leaves out a page that fails and is sent without it: it must not be kept either
+      skipCache(event)
 
-    switch (type) {
-      case 'products':
-        return child ? null : getProduct(event, locale, handle)
-      case 'collections':
-        return child ? null : getCollection(event, locale, handle)
-      case 'pages':
-        return child ? null : getPage(event, locale, handle)
-      case 'policies':
-        return child ? null : getPolicy(event, locale, handle)
-      case 'blogs':
-        return child ? getArticle(event, locale, handle, child) : getBlog(event, locale, handle)
-      default:
-        return null
+      throw error
     }
   }
 })

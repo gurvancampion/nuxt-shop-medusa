@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import type { Market } from '#shared/types/market'
 
 /**
  * The Medusa client of a server request, for server routes, which can't reach the app's plugin. Each request gets its
@@ -22,20 +23,26 @@ export const useServerMedusa = (event: H3Event) => {
   return event.context.medusa
 }
 
+const catalogClient = (event: H3Event, locale: () => string | undefined) => {
+  const { medusa, public: { medusa: publicMedusa } } = useRuntimeConfig(event)
+
+  return createCatalogClient({
+    baseUrl: medusa.backendUrl || publicMedusa.backendUrl,
+    publishableKey: publicMedusa.publishableKey,
+    locale
+  })
+}
+
 /**
  * The catalog client of a server request: products, prices, collections, categories and the search route, without the
- * customer's token, so prices depend on the market only, see `CatalogClient`
+ * customer's token, so prices depend on the market only, see `CatalogClient`. It sends the request's market locale, or
+ * `market`'s, for a route that reads another market than its own, like a markdown page for agents read from
+ * `llms-full.txt` or the assistant
  */
-export const useServerCatalogClient = (event: H3Event) => {
-  if (!event.context.catalog) {
-    const { medusa, public: { medusa: publicMedusa } } = useRuntimeConfig(event)
+export const useServerCatalogClient = (event: H3Event, market?: Market) => {
+  if (market && market.storeLocale !== event.context.market?.storeLocale) return catalogClient(event, () => market.storeLocale)
 
-    event.context.catalog = createCatalogClient({
-      baseUrl: medusa.backendUrl || publicMedusa.backendUrl,
-      publishableKey: publicMedusa.publishableKey,
-      locale: () => event.context.market?.storeLocale
-    })
-  }
+  event.context.catalog ??= catalogClient(event, () => event.context.market?.storeLocale)
 
   return event.context.catalog
 }
