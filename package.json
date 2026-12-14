@@ -12,22 +12,22 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@ai-sdk/mcp": "^2.0.110",
-    "@ai-sdk/vue": "^4.0.191",
-    "@comark/vue": "^0.10.0",
-    "@iconify-json/lucide": "^1.2.164",
-    "@iconify-json/simple-icons": "^1.2.105",
+    "@ai-sdk/mcp": "^2.0.115",
+    "@ai-sdk/vue": "^4.0.195",
+    "@comark/vue": "^0.10.1",
+    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/simple-icons": "^1.2.106",
     "@nuxt/icon": "^2.6.5",
     "@nuxt/image": "^2.2.1",
-    "@nuxt/ui": "^4.13.1",
+    "@nuxt/ui": "^4.13.2",
     "@nuxtjs/critters": "^0.10.1",
     "@nuxtjs/i18n": "^10.8.0",
-    "@nuxtjs/robots": "^7.1.0",
+    "@nuxtjs/robots": "^7.3.0",
     "@nuxtjs/shopify": "^2.2.1",
-    "@nuxtjs/sitemap": "^9.3.0",
+    "@nuxtjs/sitemap": "^9.4.0",
     "@shopify/hydrogen": "^2026.10.4",
-    "ai": "^7.1.1",
-    "botid": "^1.5.14",
+    "ai": "^7.1.5",
+    "botid": "^1.5.15",
     "node-html-markdown": "^2.0.0",
     "nuxt": "^4.7.1",
     "nuxt-agent-discovery": "^0.9.0",
@@ -38,10 +38,10 @@
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
-    "eslint": "^10.16.0",
-    "eslint-plugin-better-tailwindcss": "^4.11.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-better-tailwindcss": "^4.12.0",
     "typescript": "^6.0.3",
-    "vue-tsc": "^3.4.0"
+    "vue-tsc": "^3.4.1"
   },
-  "packageManager": "pnpm@12.26.0"
+  "packageManager": "pnpm@12.29.0"
 }
