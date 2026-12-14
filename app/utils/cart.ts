@@ -3,7 +3,7 @@ import type { Cart, CartFailure, CartLine } from '#shared/cart'
 import type { Market } from '#shared/types/market'
 import type { HttpTypes } from '@medusajs/types'
 
-import { CART_COOKIE, CART_FIELDS, cartCookieOptions, cartFailure, cartLines, isCartId } from '#shared/cart'
+import { CART_COOKIE, CART_FIELDS, cartCookieOptions, cartFailure, cartLine, cartLines, isCartId } from '#shared/cart'
 
 /** The cart as Medusa last answered, kept in the page's payload so the browser starts from what the server rendered */
 export interface CartState {
@@ -54,9 +54,48 @@ export interface CartNotice {
    */
   kind: 'load' | 'move' | 'removed'
   message: string
-  /** When it was set, so a notice the visitor closed shows again when it happens again */
-  at: number
 }
+
+/** What the alert above the lines shows: the notice, and failures on variants no line shows, see `useCart().alert` */
+export interface CartAlert {
+  title: string
+  description?: string
+}
+
+/** A sentence for screen readers once a change has settled, see `useCart().announcement` */
+export interface CartAnnouncement {
+  message: string
+  /** Counts up, so the same sentence twice is read twice */
+  id: number
+}
+
+/** A variant being added, shown before Medusa answers: adds to the line's quantity */
+interface CartAdd {
+  id: number
+  kind: 'add'
+  variantId: string
+  quantity: number
+  preview: CartLinePreview
+}
+
+/** A quantity asked for a line: replaces what came before it, 0 removes the line */
+interface CartSet {
+  id: number
+  kind: 'set'
+  variantId: string
+  lineId: string
+  quantity: number
+  /** The line's title, for the announcement once it's removed */
+  label: string
+  /** Sent: a quantity asked for after this goes in a change of its own */
+  sent: boolean
+}
+
+/**
+ * A change the shopper made that Medusa hasn't answered yet. The lines show them over the cart in the order they were
+ * made, so a line always shows the quantity the shopper last saw, and the last one sent is that quantity
+ */
+type CartChange = CartAdd | CartSet
 
 /** How long the cart may take to load in the browser, in seconds */
 const CART_TIMEOUT = 10
@@ -82,14 +121,19 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
   const market = (): Market => resolveMarket(nuxtApp.$i18n.locale.value, store.locales)
 
-  /** Products being added, shown before Medusa answers */
-  const adds = shallowRef<Array<{ variantId: string, quantity: number, preview: CartLinePreview }>>([])
-  /** The quantity asked for each line, by line id, until Medusa answers. 0 removes the line */
-  const quantities = reactive(new Map<string, number>())
-  /** The message of the last failure on each line, by variant id: a line still being added has no id yet */
+  /** The changes on their way, in the order the shopper made them, see `CartChange` */
+  const changes = shallowRef<CartChange[]>([])
+  /** What each queued quantity change resolves with: the clicks it gathered get the same answer */
+  const settling = new Map<number, Promise<CartResult>>()
+  let lastChange = 0
+  /**
+   * The message of the last failure on each variant's line: a line still being added has no id yet. The last request
+   * on the variant to settle decides: a failure sets it, a success removes it
+   */
   const errors = reactive(new Map<string, string>())
-  /** A message about the whole cart, like a cart that couldn't be loaded, and when it was set */
+  /** A message about the whole cart, like a cart that couldn't be loaded */
   const notice = ref<CartNotice>()
+  const announcement = ref<CartAnnouncement>()
   /** The requests queued or running */
   const pending = ref(0)
 
@@ -137,7 +181,13 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
   }
 
   const setNotice = (kind?: CartNotice['kind'], message?: string) => {
-    notice.value = kind && message ? { kind, message, at: Date.now() } : undefined
+    notice.value = kind && message ? { kind, message } : undefined
+  }
+
+  const updateChanges = (id: number, update?: Partial<CartChange>) => {
+    changes.value = update
+      ? changes.value.map(change => change.id === id ? { ...change, ...update } as CartChange : change)
+      : changes.value.filter(change => change.id !== id)
   }
 
   /** Keeps the cart Medusa answered with, and the cookie for another 30 days */
@@ -154,7 +204,6 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
    */
   const forget = () => {
     state.value = { ready: true, cart: null }
-    quantities.clear()
     writeCookie(null)
   }
 
@@ -352,104 +401,133 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     return created
   }
 
+  /** A line's title and options, as screen readers hear it */
+  const label = (line: Pick<CartLine, 'title' | 'variantTitle'>) => [line.title, line.variantTitle].filter(Boolean).join(', ')
+
+  /**
+   * Tells screen readers how a change on a variant ended, once no other change on it is on its way: one sentence for
+   * a series of quick clicks. A failure on a variant without a line is in the alert, which is read on its own
+   */
+  const announce = (variantId: string, removed: string, result: CartResult) => {
+    if (changes.value.some(change => change.variantId === variantId)) return
+
+    const line = lines.value.find(line => line.variantId === variantId)
+    let message: string | undefined
+
+    if (!result.ok) message = line && t('cart.announce.error', { item: label(line), message: result.message })
+    else message = line ? t('cart.announce.quantity', { item: label(line), quantity: line.quantity }) : t('cart.announce.removed', { item: removed })
+
+    if (message) announcement.value = { message, id: (announcement.value?.id ?? 0) + 1 }
+  }
+
   /**
    * Adds a variant. Its line shows at once, from `preview` when the cart doesn't hold the variant yet. Resolves once
    * Medusa has answered, with the failure's message on the line when it refused, like for more than the stock
    */
   const add = (variantId: string, quantity: number, preview: CartLinePreview): Promise<CartResult> => {
-    const entry = { variantId, quantity, preview }
+    const id = ++lastChange
 
-    adds.value = [...adds.value, entry]
+    changes.value = [...changes.value, { id, kind: 'add', variantId, quantity, preview }]
     errors.delete(variantId)
 
     return enqueue(async (): Promise<CartResult> => {
+      let result: CartResult
+
       try {
         if (!hasBackend(nuxtApp)) throw new Error('No backend')
 
         commit(await addRaw(variantId, quantity))
-
-        return { ok: true }
+        updateChanges(id)
+        errors.delete(variantId)
+        result = { ok: true }
       } catch (error) {
-        return await fail(error, variantId)
-      } finally {
-        adds.value = adds.value.filter(item => item !== entry)
+        updateChanges(id)
+        result = await fail(error, variantId)
       }
+
+      announce(variantId, label(preview), result)
+
+      return result
     })
   }
 
-  // Sends the quantity last asked for a line, then again if the shopper changed it while the request was running
-  const syncLine = async (lineId: string): Promise<CartResult> => {
-    const quantity = quantities.get(lineId)
+  // Sends a quantity change: the quantity last asked for until it was sent
+  const sendQuantity = async (id: number): Promise<CartResult> => {
+    updateChanges(id, { sent: true })
+
+    const change = changes.value.find(change => change.id === id) as CartSet
+    const { variantId, lineId, quantity } = change
+    const cartId = state.value.cart?.id
     const line = state.value.cart?.items?.find(item => item.id === lineId)
-
-    if (quantity === undefined || !line || !state.value.cart) {
-      quantities.delete(lineId)
-
-      return { ok: true }
-    }
-
-    if (quantity === line.quantity) {
-      quantities.delete(lineId)
-
-      return { ok: true }
-    }
-
-    const cartId = state.value.cart.id
+    let result: CartResult = { ok: true }
 
     try {
-      const cart = quantity === 0
-        ? (await medusa.store.cart.deleteLineItem(cartId, lineId, { fields: CART_FIELDS })).parent!
-        : (await medusa.store.cart.updateLineItem(cartId, lineId, { quantity }, { fields: CART_FIELDS })).cart
+      // Nothing to send when the line is gone since, like removed in another tab, or already at that quantity
+      if (cartId && line && line.quantity !== quantity) {
+        const cart = quantity === 0
+          ? (await medusa.store.cart.deleteLineItem(cartId, lineId, { fields: CART_FIELDS })).parent!
+          : (await medusa.store.cart.updateLineItem(cartId, lineId, { quantity }, { fields: CART_FIELDS })).cart
 
-      commit(cart)
-
-      if (quantities.get(lineId) === quantity) {
-        quantities.delete(lineId)
-
-        return { ok: true }
+        commit(cart)
       }
 
-      return await syncLine(lineId)
+      errors.delete(variantId)
     } catch (error) {
-      quantities.delete(lineId)
+      updateChanges(id)
 
       const failure = cartFailure(error)
 
       // The cart no longer exists, or another tab removed the line: what the cart now holds is the answer
       if (failure === 'missing' || failure === 'completed') {
-        const cart = await fetchCart(cartId).catch(() => undefined)
+        const cart = await fetchCart(cartId!).catch(() => undefined)
 
-        if (cart === null) {
-          forget()
-
-          return { ok: true }
-        }
-
-        if (cart && !cart.items?.some(item => item.id === lineId)) {
-          commit(cart)
-
-          return { ok: true }
-        }
+        if (cart === null) forget()
+        else if (cart && !cart.items?.some(item => item.id === lineId)) commit(cart)
+        else result = await fail(error, variantId)
+      } else {
+        result = await fail(error, variantId)
       }
-
-      return await fail(error, line.variant_id ?? '')
+    } finally {
+      updateChanges(id)
+      settling.delete(id)
     }
+
+    announce(variantId, change.label, result)
+
+    return result
   }
 
-  /** Sets a line's quantity. Quick changes in a row send only the last one, see `createCartStore` */
+  /**
+   * Sets a line's quantity, as the shopper sees it: with the changes still on their way. Quick changes in a row join the
+   * one not sent yet, so only the last quantity is sent once the request before it has answered
+   */
   const setQuantity = (lineId: string, quantity: number): Promise<CartResult> => {
-    const line = state.value.cart?.items?.find(item => item.id === lineId)
+    const item = state.value.cart?.items?.find(item => item.id === lineId)
 
-    if (line?.variant_id) errors.delete(line.variant_id)
+    if (!item) return Promise.resolve({ ok: true })
 
-    const queued = quantities.has(lineId)
+    const line = cartLine(item, state.value.cart!.currency_code)
+    const variantId = line.variantId
+    const asked = Math.max(0, Math.floor(quantity))
+    const last = changes.value.findLast(change => change.variantId === variantId)
 
-    quantities.set(lineId, Math.max(0, Math.floor(quantity)))
+    errors.delete(variantId)
 
-    // A request for this line is already queued, it sends the new quantity
-    if (queued) return Promise.resolve({ ok: true })
+    if (last?.kind === 'set' && last.lineId === lineId && !last.sent) {
+      updateChanges(last.id, { quantity: asked })
 
-    return enqueue(() => syncLine(lineId))
+      return settling.get(last.id)!
+    }
+
+    const id = ++lastChange
+
+    changes.value = [...changes.value, { id, kind: 'set', variantId, lineId, quantity: asked, label: label(line), sent: false }]
+
+    const settled = enqueue(() => sendQuantity(id))
+
+    settling.set(id, settled)
+
+    return settled
   }
 
   /** Removes a line */
@@ -515,31 +593,35 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
 
   const lines = computed<CartLineState[]>(() => {
     const confirmed = cartLines(state.value.cart)
-    const added = new Map<string, number>()
+    // An add goes to the variant's line, the first one if the cart has several
+    const firstLines = new Map<string, string | undefined>()
 
-    for (const item of adds.value) added.set(item.variantId, (added.get(item.variantId) ?? 0) + item.quantity)
+    for (const line of confirmed) if (!firstLines.has(line.variantId)) firstLines.set(line.variantId, line.id)
 
+    // The changes on a line applied in order to its quantity: an add adds to it, a quantity replaces it
     const shown = confirmed.flatMap((line) => {
-      const asked = line.id ? quantities.get(line.id) : undefined
-      const adding = added.get(line.variantId) ?? 0
-      const quantity = (asked ?? line.quantity) + adding
+      const first = firstLines.get(line.variantId) === line.id
+      const touched = changes.value.filter(change => change.variantId === line.variantId && (change.kind === 'add' ? first : change.lineId === line.id))
+      const quantity = touched.reduce((total, change) => change.kind === 'add' ? total + change.quantity : change.quantity, line.quantity)
 
-      return quantity > 0 ? [{ ...line, quantity, pending: asked !== undefined || adding > 0 }] : []
+      return quantity > 0 ? [{ ...line, quantity, pending: touched.length > 0 }] : []
     })
 
     // Variants the cart doesn't hold yet show from the page that adds them, the newest first like the cart's lines
-    const fresh = [...adds.value].reverse()
-      .filter((item, index, list) => !confirmed.some(line => line.variantId === item.variantId) && list.findIndex(other => other.variantId === item.variantId) === index)
-      .map((item): CartLineState => {
-        const quantity = added.get(item.variantId)!
-        const unitPrice = item.preview.unitPrice
+    const fresh = changes.value.filter((change): change is CartAdd => change.kind === 'add' && !firstLines.has(change.variantId))
+      .reverse()
+      .filter((change, index, list) => list.findIndex(other => other.variantId === change.variantId) === index)
+      .map((change): CartLineState => {
+        // No quantity can be set on a line Medusa hasn't created yet, so only adds count
+        const quantity = changes.value.reduce((total, other) => other.kind === 'add' && other.variantId === change.variantId ? total + other.quantity : total, 0)
+        const unitPrice = change.preview.unitPrice
 
         return {
-          variantId: item.variantId,
-          handle: item.preview.handle,
-          title: item.preview.title,
-          variantTitle: item.preview.variantTitle,
-          thumbnail: item.preview.thumbnail,
+          variantId: change.variantId,
+          handle: change.preview.handle,
+          title: change.preview.title,
+          variantTitle: change.preview.variantTitle,
+          thumbnail: change.preview.thumbnail,
           quantity,
           unitPrice,
           amount: unitPrice && { ...unitPrice, amount: unitPrice.amount * quantity, originalAmount: unitPrice.amount * quantity },
@@ -548,6 +630,25 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
       })
 
     return [...fresh, ...shown]
+  })
+
+  const orphanErrors = computed(() => [...errors].filter(([variantId]) => !lines.value.some(line => line.variantId === variantId)))
+
+  // The notice, and the failures no line shows, like a product that couldn't be added. Kept here and not in the
+  // component that shows it, so a failure before the drawer or the page is open still shows once one is
+  const alert = computed((): CartAlert | undefined => {
+    const message = notice.value?.message
+    const orphans = orphanErrors.value.map(([, message]) => message)
+
+    if (orphans.length) {
+      const title = t('cart.error')
+      // Each message once, and not the title again, like a failure without a reason of its own
+      const description = [...new Set([message, ...orphans])].filter(text => text && text !== title).join(' ')
+
+      return { title, description: description || undefined }
+    }
+
+    return message ? { title: message } : undefined
   })
 
   return {
@@ -561,13 +662,18 @@ export const createCartStore = (nuxtApp: NuxtApp) => {
     count: computed(() => lines.value.reduce((sum, line) => sum + line.quantity, 0)),
     /** Whether a request on the cart is queued or running: the totals are Medusa's last ones until it answers */
     pending: computed(() => pending.value > 0),
-    /** A message about the whole cart, and when it was set */
-    notice: computed(() => notice.value),
-    /** Messages of failures on variants the lines no longer show, like a product that couldn't be added */
-    orphanErrors: computed(() => [...errors].filter(([variantId]) => !lines.value.some(line => line.variantId === variantId)).map(([, message]) => message)),
+    /** What the alert above the lines shows until it's closed: the notice, and failures on variants no line shows */
+    alert,
+    /** Closes the alert: a new notice or failure opens it again */
+    dismissAlert: () => {
+      setNotice()
+
+      for (const [variantId] of orphanErrors.value) errors.delete(variantId)
+    },
     /** The message of the last failure on a variant's line */
     lineError: (variantId: string) => errors.get(variantId),
-    dismissNotice: () => setNotice(),
+    /** The last change that settled, for a live region, see `announce` */
+    announcement: computed(() => announcement.value),
 
     add,
     setQuantity,

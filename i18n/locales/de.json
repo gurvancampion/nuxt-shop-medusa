@@ -71,6 +71,11 @@
       "load": "Ihr Warenkorb konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
       "move": "Ihr Warenkorb konnte nicht in dieses Land übernommen werden. Seine Preise sind noch in der bisherigen Währung.",
       "removed": "{items} wird in diesem Land nicht verkauft und wurde aus Ihrem Warenkorb entfernt. | {items} werden in diesem Land nicht verkauft und wurden aus Ihrem Warenkorb entfernt."
+    },
+    "announce": {
+      "quantity": "{item}: Menge {quantity}",
+      "removed": "{item} aus Ihrem Warenkorb entfernt",
+      "error": "{item}: {message}"
     }
   },
   "search": {

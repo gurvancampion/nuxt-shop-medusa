@@ -14,28 +14,12 @@ const lines = computed(() => cart.lines.value)
 const loading = computed(() => !cart.ready.value)
 
 // A notice about the whole cart, like a cart that couldn't be loaded, and failures on lines the cart doesn't show, like
-// a product that couldn't be added
-const alert = computed(() => {
-  const notice = cart.notice.value?.message
-  const orphans = cart.orphanErrors.value
+// a product that couldn't be added. The cart keeps it until it's closed, so the drawer and the page show the same one
+const alert = computed(() => cart.alert.value)
 
-  if (orphans.length) return { title: $t('cart.error'), description: [notice, ...orphans].filter(Boolean).join(' ') }
-
-  return notice ? { title: notice, description: undefined } : undefined
-})
-
-// Closed until a new message comes
-const dismissedAt = ref(0)
-const changedAt = ref(0)
-
-watch(() => cart.orphanErrors.value.join('\n'), () => changedAt.value = Date.now())
-
-const showErrors = computed(() => !!alert.value && Math.max(changedAt.value, cart.notice.value?.at ?? 0) > dismissedAt.value)
-
-const dismiss = () => {
-  dismissedAt.value = Date.now()
-  cart.dismissNotice()
-}
+// Only what happens while the lines are shown: a change from before the drawer opened is no news
+const announcedBefore = cart.announcement.value?.id ?? 0
+const announcement = computed(() => (cart.announcement.value?.id ?? 0) > announcedBefore ? cart.announcement.value : undefined)
 
 const lg = computed(() => props.size === 'lg')
 </script>
@@ -43,7 +27,7 @@ const lg = computed(() => props.size === 'lg')
 <template>
   <div class="flex flex-col">
     <UAlert
-      v-if="showErrors"
+      v-if="alert"
       role="alert"
       color="error"
       variant="subtle"
@@ -52,8 +36,19 @@ const lg = computed(() => props.size === 'lg')
       :description="alert?.description"
       close
       :class="lg ? 'mb-6' : 'mx-6 mt-5 w-auto'"
-      @update:open="dismiss"
+      @update:open="cart.dismissAlert()"
     />
+
+    <!-- How each change ended, once it has: the quantity, a removal, or the failure shown on the line -->
+    <div
+      role="status"
+      class="sr-only"
+    >
+      <span
+        v-if="announcement"
+        :key="announcement.id"
+      >{{ announcement.message }}</span>
+    </div>
 
     <ul
       v-if="loading || lines.length"

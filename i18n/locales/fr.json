@@ -71,6 +71,11 @@
       "load": "Votre panier n'a pas pu être chargé. Veuillez réessayer.",
       "move": "Votre panier n'a pas pu être transféré vers ce pays. Ses prix restent dans la devise précédente.",
       "removed": "{items} n'est pas vendu dans ce pays et a été retiré de votre panier. | {items} ne sont pas vendus dans ce pays et ont été retirés de votre panier."
+    },
+    "announce": {
+      "quantity": "{item} : quantité {quantity}",
+      "removed": "Article retiré de votre panier : {item}",
+      "error": "{item} : {message}"
     }
   },
   "search": {

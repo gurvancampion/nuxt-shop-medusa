@@ -71,6 +71,11 @@
       "load": "No se pudo cargar tu carrito. Inténtalo de nuevo.",
       "move": "No se pudo trasladar tu carrito a este país. Sus precios siguen en la moneda anterior.",
       "removed": "{items} no se vende en este país y se ha eliminado de tu carrito. | {items} no se venden en este país y se han eliminado de tu carrito."
+    },
+    "announce": {
+      "quantity": "{item}: cantidad {quantity}",
+      "removed": "Artículo eliminado de tu carrito: {item}",
+      "error": "{item}: {message}"
     }
   },
   "search": {

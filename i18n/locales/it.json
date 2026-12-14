@@ -71,6 +71,11 @@
       "load": "Impossibile caricare il carrello. Riprova.",
       "move": "Impossibile spostare il carrello in questo paese. I prezzi sono ancora nella valuta precedente.",
       "removed": "{items} non è venduto in questo paese ed è stato rimosso dal carrello. | {items} non sono venduti in questo paese e sono stati rimossi dal carrello."
+    },
+    "announce": {
+      "quantity": "{item}: quantità {quantity}",
+      "removed": "Articolo rimosso dal tuo carrello: {item}",
+      "error": "{item}: {message}"
     }
   },
   "search": {

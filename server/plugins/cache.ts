@@ -43,4 +43,4 @@ export default defineNitroPlugin((nitroApp) => {
 
 // `/account` and the pages under it, and `/cart`, in the default market or a market's prefix, like `/fr-fr/account/orders`
 // or `/fr-fr/cart`: the paths of the `no-store` rules in `routeRules`
-const isPrivatePath = (url: string) => /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?(?:account(?:[/?#]|$)|cart(?:[?#]|$))/.test(url)
+const isPrivatePath = (url: string) => /^\/(?:[a-z]{2,3}-[a-z]{2}\/)?(?:account(?:[/?#]|$)|cart(?:[/?#]|$))/.test(url)

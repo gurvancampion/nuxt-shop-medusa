@@ -99,7 +99,7 @@ const change = (quantity: number) => {
           <div
             role="group"
             :aria-label="$t('product.quantity')"
-            class="inline-flex h-10 items-center p-0.5 rounded-full bg-elevated transition-opacity has-[input:focus-visible]:outline-3"
+            class="inline-flex h-10 items-center p-0.5 rounded-full bg-elevated transition-opacity has-[[role=spinbutton]:focus-visible]:outline-3"
             :class="{ 'opacity-50': pending }"
           >
             <UButton
@@ -114,21 +114,23 @@ const change = (quantity: number) => {
               @click="change(line.quantity - 1)"
             />
 
-            <!-- Announced when the quantity changes. The steppers change it, the arrow keys too once it has focus -->
-            <input
+            <!-- A stepper, like the product page's: the buttons and the arrow keys change it, it can't be typed in. Each
+              change is read out once it has settled, see `Lines.vue` -->
+            <span
+              role="spinbutton"
               data-vaul-no-drag
-              :value="line.quantity"
-              readonly
-              inputmode="numeric"
-              class="text-center font-medium tabular-nums bg-transparent focus:outline-none"
+              :tabindex="optimistic ? -1 : 0"
+              class="text-center font-medium tabular-nums focus:outline-none"
               :class="lg ? 'w-8 text-[15px]' : 'w-7 text-sm'"
               :aria-label="$t('product.quantity')"
+              :aria-valuenow="line.quantity"
+              aria-valuemin="1"
               :aria-invalid="!!error || undefined"
               :aria-describedby="error ? errorId : undefined"
-              :disabled="optimistic"
+              :aria-disabled="optimistic || undefined"
               @keydown.up.prevent="change(line.quantity + 1)"
               @keydown.down.prevent="line.quantity > 1 && change(line.quantity - 1)"
-            >
+            >{{ line.quantity }}</span>
 
             <UButton
               icon="i-lucide-plus"
@@ -155,10 +157,10 @@ const change = (quantity: number) => {
           />
         </div>
 
+        <!-- Read out with the line's other changes, see `Lines.vue` -->
         <p
           v-if="error"
           :id="errorId"
-          role="alert"
           class="text-sm text-error"
         >
           {{ error }}
