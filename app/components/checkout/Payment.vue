@@ -72,8 +72,11 @@ const providerId = computed({
 const provider = computed(() => providers.value.find(item => item.id === providerId.value))
 
 const paidCarts = usePaidCarts()
-/** This cart's payment, when this browser saw it go through: read once the page has hydrated, see `usePaidCarts` */
-const paidCart = computed(() => paidCarts.get(current.value.id))
+/**
+ * This cart's payment, when this browser saw it go through, read once the page has hydrated, or the cart's metadata
+ * says it did, see `usePaidCarts`
+ */
+const paidCart = computed(() => paidCarts.get(cart.cart.value?.id, cart.cart.value))
 /** The session that took the payment, while Medusa keeps it: completing the cart again can still place the order */
 const paidSession = computed(() => {
   const record = paidCart.value
@@ -154,6 +157,28 @@ onMounted(() => {
   paidCarts.load()
 
   if (!cart.pending.value) ensureSession()
+
+  // The paid state shows: the record goes on the cart too, for another browser holding it, see `markCart`. Not while
+  // the order is being placed: an order that goes through writes nothing
+  watch(() => props.placing ? undefined : paidCart.value, (record) => {
+    if (record) paidCarts.markCart(current.value.id, record.provider, current.value)
+  }, { immediate: true })
+})
+
+// The record released meanwhile, like by another tab that opened the order: the cart is read again, and the page opens
+// its order once it finds it completed, see `useCart().completed`, rather than show this step's form for it
+const rechecking = ref(false)
+
+watch(paidCart, async (record, previous) => {
+  if (record || !previous || !paidCarts.isReleased(cart.cart.value?.id)) return
+
+  rechecking.value = true
+
+  try {
+    await cart.refresh()
+  } finally {
+    rechecking.value = false
+  }
 })
 
 const money = (amount: number) => formatMoney(amount, current.value.currency_code, locale.value)
@@ -369,8 +394,17 @@ const startNewCart = async () => {
 
 <template>
   <div class="flex flex-col gap-6">
+    <!-- The paid cart's order was opened elsewhere: it opens here too, see `rechecking` -->
+    <p
+      v-if="rechecking"
+      class="text-[15px] text-toned"
+      role="status"
+    >
+      {{ $t('checkout.payment.placed') }}
+    </p>
+
     <!-- A paid cart: no provider, no form, see `paidCart` -->
-    <template v-if="paidCart">
+    <template v-else-if="paidCart">
       <p
         v-if="paidSession"
         class="flex items-start gap-2 text-sm/[1.6] text-toned"
@@ -500,7 +534,7 @@ const startNewCart = async () => {
     />
 
     <div
-      v-if="!paidCart || paidSession"
+      v-if="!rechecking && (!paidCart || paidSession)"
       class="flex flex-col gap-3"
     >
       <UButton

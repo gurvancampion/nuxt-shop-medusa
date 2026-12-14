@@ -105,7 +105,14 @@ const complete = async () => {
     // The visitor's cart is shown as Medusa left it, like a session to start again
     if (isVisitorCart()) await cart.refresh()
 
-    if (paidCarts.get(cartId) && failure !== 'missing') return show('paid')
+    const paid = paidCarts.get(cartId)
+
+    if (paid && failure !== 'missing') {
+      // The record goes on the cart too, for another browser holding it, see `markCart`
+      paidCarts.markCart(cartId, paid.provider)
+
+      return show('paid')
+    }
 
     switch (failure) {
       case 'pending':
