@@ -75,6 +75,11 @@ export interface WalletCartSource {
   payable: () => boolean
   /** The cart to pay, opened on press once the press is answered */
   open: () => Promise<Cart>
+  /**
+   * The opened cart as it is at confirm, for what was done to it elsewhere meanwhile, like a payment in another browser:
+   * `undefined` once it's gone, like completed in another tab
+   */
+  read: (cart: Cart) => Promise<Cart | undefined>
   /** Runs a request that changes the opened cart, and resolves with the cart Medusa answered */
   change: (cart: Cart, request: (cart: Cart, fields: string) => Promise<Cart>) => Promise<Cart>
   /** The sheet closed without a payment: what becomes of the opened cart, if it could be opened */
@@ -388,12 +393,16 @@ export const useExpressCheckout = (source: WalletCartSource, options: {
     let cart: Cart
 
     try {
-      cart = await opened
+      const fresh = await source.read(await opened)
+
+      if (!fresh) return fail('fail', t('expressCheckout.errors.cart'))
+
+      cart = fresh
     } catch {
       return fail('fail', t('expressCheckout.errors.cart'))
     }
 
-    // Paid already, like in another tab: never a second payment. The return route says what became of it
+    // Paid already, like in another tab or browser: never a second payment. The return route says what became of it
     if (paidCarts.get(cart.id, cart) || paidSession(cart)) {
       state.value = 'leaving'
       event.paymentFailed({ reason: 'fail', message: t('expressCheckout.errors.paid') })
@@ -596,6 +605,8 @@ export const useProductWalletCart = (choice: () => { variantId: string, quantity
 
       return cart as Cart
     },
+    // Nobody else holds its id: no other tab nor browser can have paid it meanwhile
+    read: async cart => cart,
     change: (cart, request) => request(cart, CHECKOUT_CART_FIELDS),
     cancel: async () => {}
   }
@@ -655,6 +666,15 @@ export const useVisitorWalletCart = (labels: () => { item: (item: HttpTypes.Stor
       }
 
       return cart
+    },
+    // Read again, as "Place order" does: another tab, or a browser signed in to the same account, may have paid it, or
+    // placed its order. The cart store keeps what Medusa answers, and forgets a cart that's completed
+    read: async (cart) => {
+      await cartStore.refresh()
+
+      const current = cartStore.cart.value
+
+      return current?.id === cart.id ? current : undefined
     },
     change: (cart, request) => cartStore.change((current, fields) => {
       // The visitor's cart changed under the sheet, like a new cart made in another tab: not this one's to change
