@@ -19,7 +19,8 @@ import type { Component } from 'vue'
  * A cart this browser saw paid, see `usePaidCarts`, is never offered a payment again, even once Medusa deleted the
  * session that took the payment: the step shows no provider and starts no session. While that session is there,
  * "Place order" only completes the cart again; without it, the step says the payment was received, the order wasn't
- * placed, not to pay again, and how to reach the store, until the cart is completed
+ * placed, not to pay again, and how to reach the store, until the cart is completed. Or, once Medusa refunded the
+ * payment, that it did, see `isRefunded`
  */
 const props = defineProps<{
   /** The order is being placed, see `placing` on the page: the page ignores the cart going away meanwhile */
@@ -78,11 +79,16 @@ const paidCarts = usePaidCarts()
  * says it did, see `usePaidCarts`
  */
 const paidCart = computed(() => paidCarts.get(cart.cart.value?.id, cart.cart.value))
-/** The session that took the payment, while Medusa keeps it: completing the cart again can still place the order */
+/** Medusa refunded the paid cart's payment: no order can use it anymore, see `isRefunded` */
+const refunded = computed(() => !!paidCart.value && isRefunded(cart.cart.value))
+/**
+ * The session that took the payment, while Medusa keeps it and the payment wasn't refunded: completing the cart again
+ * can still place the order
+ */
 const paidSession = computed(() => {
   const record = paidCart.value
 
-  return record ? current.value.payment_collection?.payment_sessions?.find(item => item.provider_id === record.provider) : undefined
+  return record && !refunded.value ? current.value.payment_collection?.payment_sessions?.find(item => item.provider_id === record.provider) : undefined
 })
 const paidAlert = useTemplateRef<{ $el: HTMLElement }>('paidAlert')
 const session = computed(() => providerId.value ? currentPaymentSession(current.value, providerId.value) : undefined)
@@ -245,14 +251,32 @@ const placed = (cartId: string, orderId?: string) => {
 /**
  * The order wasn't placed and the payment went through: never a payment form again, see `paidCart`. While the session
  * that took it is there, a failure that completing again can fix says to place the order again in a moment, and any
- * other, like an item sold out, how to reach the store. Without the session, the step's own alert says it all
+ * other, like an item sold out, how to reach the store. Without the session, the step's own alert says it all.
+ *
+ * Stripe's webhook gets to the payment a few seconds later, and Medusa refunds it when it can't place the order either:
+ * the cart is read again meanwhile, and the step's alert then says the payment was refunded, see `waitForRefund`
  */
 const failPaid = async (failure: CompletionFailure) => {
   if (paidSession.value) {
     // `owner` here is a cart Medusa couldn't tell is theirs: one that's someone else's is gone, see `paidElsewhere`
     const retry = ['payment', 'pending', 'busy', 'unreachable', 'unknown', 'owner'].includes(completionAction(failure).message)
+    const cartId = current.value.id
 
-    return await fail(t(retry ? 'checkout.errors.paid' : 'checkout.errors.paidContact'), { paid: true, link: retry ? undefined : 'contact' })
+    await fail(t(retry ? 'checkout.errors.paid' : 'checkout.errors.paidContact'), { paid: true, link: retry ? undefined : 'contact' })
+
+    const refundedNow = await waitForRefund(async () => {
+      await cart.refresh()
+
+      return isRefunded(cart.cart.value)
+    }, () => !!error.value?.paid && cart.cart.value?.id === cartId)
+
+    if (!refundedNow) return
+
+    error.value = undefined
+
+    await nextTick()
+
+    return paidAlert.value?.$el.focus()
   }
 
   error.value = undefined
@@ -442,14 +466,19 @@ const startNewCart = async () => {
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"
-        :title="$t('checkout.errors.paidTitle')"
-        :description="$t('checkout.paid.description')"
+        :title="$t(refunded ? 'checkout.paid.refundedTitle' : 'checkout.errors.paidTitle')"
+        :description="$t(refunded ? 'checkout.paid.refunded' : 'checkout.paid.description')"
         role="alert"
         tabindex="-1"
-        :actions="[
-          { label: $t('checkout.errors.links.contact'), color: 'neutral', to: localePath('/pages/contact') },
-          { label: $t('checkout.paid.newCart'), color: 'neutral', variant: 'outline', onClick: startNewCart }
-        ]"
+        :actions="refunded
+          ? [
+            { label: $t('checkout.paid.newCart'), color: 'neutral', onClick: startNewCart },
+            { label: $t('checkout.errors.links.contact'), color: 'neutral', variant: 'outline', to: localePath('/pages/contact') }
+          ]
+          : [
+            { label: $t('checkout.errors.links.contact'), color: 'neutral', to: localePath('/pages/contact') },
+            { label: $t('checkout.paid.newCart'), color: 'neutral', variant: 'outline', onClick: startNewCart }
+          ]"
       />
     </template>
 

@@ -624,6 +624,8 @@
     "paid": {
       "received": "We've received your payment for this cart. Place your order to finish it: you won't be charged again.",
       "description": "Don't pay again: contact us with the email address of your order, and we'll place your order or refund your payment. If you start a new cart meanwhile, it's a new order, paid on its own.",
+      "refundedTitle": "Your order wasn't placed, and your payment was refunded",
+      "refunded": "We couldn't place your order, so your payment was refunded in full. It can take a few days to show on your statement.",
       "newCart": "Start a new cart"
     },
     "summary": {
@@ -646,7 +648,7 @@
       "failed": "Your payment wasn't completed",
       "declined": "The payment was declined or canceled. You haven't been charged.",
       "unpaid": "This cart has no payment to complete.",
-      "contact": "If you were charged, don't pay again: contact us and we'll place your order or refund your payment.",
+      "contact": "If you were charged, don't pay again: contact us with your email address, and we'll tell you what became of your payment.",
       "unknown": "We couldn't confirm your payment just now",
       "unknownDescription": "Don't pay again yet: check again in a moment.",
       "missing": "This payment couldn't be found",
@@ -689,7 +691,7 @@
       "changed": "Your total is now {total}. You haven't been charged. Close this window and try again.",
       "owner": "This cart couldn't be confirmed as yours. You haven't been charged.",
       "session": "The payment couldn't be prepared. You haven't been charged. Please try again.",
-      "paid": "This order is already paid. You won't be charged again."
+      "paid": "This cart was paid for already. You haven't been charged again."
     }
   },
   "consent": {

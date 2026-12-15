@@ -1,3 +1,5 @@
+import type { Cart } from '#shared/cart'
+
 // Completing a cart, `POST /store/carts/:id/complete`, and what each outcome means for the page. One module, so a
 // payment provider with outcomes of its own, like a card that needs another step, adds them here.
 //
@@ -106,6 +108,46 @@ export const readPaymentReceived = (client: MedusaClient, cartId: string): Promi
   .then(({ cart }) => cartMarkedPaid(cart) ?? (cart.payment_collection?.payment_sessions ?? []).find(session =>
     session.status === 'authorized' || session.status === 'captured'
     || session.data?.status === 'succeeded' || session.data?.status === 'requires_capture')?.provider_id, () => undefined)
+
+/**
+ * Whether Medusa refunded the cart's payment in full. Medusa refunds a payment it captured when completing the cart then
+ * fails, which only happens once Stripe's webhook got the payment: the webhook authorizes and captures it, completes the
+ * cart, and on a failure, like an item sold out, refunds what it captured, see `compensatePaymentIfNeededStep` in Medusa
+ * v2.23.2. A failure of the storefront's own completion comes before the payment is authorized, and refunds nothing.
+ * Read with `payment_collection.*`: Medusa leaves the amounts out when they're named one by one
+ */
+export const isRefunded = (cart?: Pick<Cart, 'payment_collection'> | null) => {
+  const captured = Number(cart?.payment_collection?.captured_amount ?? 0)
+  const refunded = Number(cart?.payment_collection?.refunded_amount ?? 0)
+
+  return refunded > 0 && refunded >= captured
+}
+
+/** Reads whether the cart's payment was refunded, see `isRefunded`. Never rejects: a cart that can't be read wasn't */
+export const readRefunded = (client: MedusaClient, cartId: string): Promise<boolean> => client.store.cart
+  .retrieve(cartId, { fields: 'id,payment_collection.*' })
+  .then(({ cart }) => isRefunded(cart as Cart), () => false)
+
+/** How often, and how far apart in milliseconds, a paid cart without an order is read again for Medusa's refund */
+const REFUND_TRIES = 6
+const REFUND_DELAY = 4000
+
+/**
+ * Waits for Medusa's refund of a paid cart whose order wasn't placed, see `isRefunded`: Stripe's webhook gets to the
+ * payment a few seconds after the shopper, and when it can't place the order either, Medusa refunds it. `check` reads
+ * the cart, until it says the payment was refunded, for half a minute at most, and while `active` says the page still
+ * shows the cart. Resolves with whether it was
+ */
+export const waitForRefund = async (check: () => Promise<boolean>, active: () => boolean): Promise<boolean> => {
+  for (let tries = 0; tries < REFUND_TRIES; tries++) {
+    await wait(REFUND_DELAY)
+
+    if (!active()) return false
+    if (await check().catch(() => false)) return true
+  }
+
+  return false
+}
 
 /** How long to wait before completing again, in milliseconds */
 const RETRY_DELAY = 1500

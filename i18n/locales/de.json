@@ -624,6 +624,8 @@
     "paid": {
       "received": "Wir haben Ihre Zahlung für diesen Warenkorb erhalten. Schließen Sie Ihre Bestellung ab: Sie werden nicht noch einmal belastet.",
       "description": "Bitte zahlen Sie nicht noch einmal: Kontaktieren Sie uns mit der E-Mail-Adresse Ihrer Bestellung, dann geben wir Ihre Bestellung auf oder erstatten Ihre Zahlung. Wenn Sie in der Zwischenzeit einen neuen Warenkorb beginnen, ist das eine neue Bestellung mit eigener Zahlung.",
+      "refundedTitle": "Ihre Bestellung wurde nicht aufgegeben, und Ihre Zahlung wurde erstattet",
+      "refunded": "Wir konnten Ihre Bestellung nicht aufgeben, deshalb wurde Ihre Zahlung vollständig erstattet. Es kann einige Tage dauern, bis die Erstattung auf Ihrem Kontoauszug erscheint.",
       "newCart": "Neuen Warenkorb beginnen"
     },
     "summary": {
@@ -646,7 +648,7 @@
       "failed": "Ihre Zahlung wurde nicht abgeschlossen",
       "declined": "Die Zahlung wurde abgelehnt oder abgebrochen. Ihnen wurde nichts berechnet.",
       "unpaid": "Für diesen Warenkorb ist keine Zahlung abzuschließen.",
-      "contact": "Falls Ihnen etwas berechnet wurde, zahlen Sie nicht erneut: Kontaktieren Sie uns, dann geben wir Ihre Bestellung auf oder erstatten Ihre Zahlung.",
+      "contact": "Falls Ihnen etwas berechnet wurde, zahlen Sie nicht erneut: Kontaktieren Sie uns mit Ihrer E-Mail-Adresse, dann sagen wir Ihnen, was aus Ihrer Zahlung geworden ist.",
       "unknown": "Wir konnten Ihre Zahlung gerade nicht bestätigen",
       "unknownDescription": "Zahlen Sie noch nicht erneut: Prüfen Sie es gleich noch einmal.",
       "missing": "Diese Zahlung wurde nicht gefunden",
@@ -689,7 +691,7 @@
       "changed": "Ihr Gesamtbetrag beträgt jetzt {total}. Ihnen wurde nichts berechnet. Schließen Sie dieses Fenster und versuchen Sie es erneut.",
       "owner": "Dieser Warenkorb konnte nicht als Ihrer bestätigt werden. Ihnen wurde nichts berechnet.",
       "session": "Die Zahlung konnte nicht vorbereitet werden. Ihnen wurde nichts berechnet. Bitte versuchen Sie es erneut.",
-      "paid": "Diese Bestellung ist bereits bezahlt. Ihnen wird nichts erneut berechnet."
+      "paid": "Dieser Warenkorb wurde bereits bezahlt. Ihnen wurde nichts erneut berechnet."
     }
   },
   "consent": {

@@ -624,6 +624,8 @@
     "paid": {
       "received": "Nous avons reçu votre paiement pour ce panier. Passez votre commande pour la finaliser : vous ne serez pas débité une seconde fois.",
       "description": "Ne payez pas de nouveau : contactez-nous avec l'adresse e-mail de votre commande, et nous passerons votre commande ou vous rembourserons. Si vous commencez un nouveau panier en attendant, ce sera une nouvelle commande, payée à part.",
+      "refundedTitle": "Votre commande n'a pas été passée, et votre paiement a été remboursé",
+      "refunded": "Nous n'avons pas pu passer votre commande, votre paiement a donc été remboursé en totalité. Le remboursement peut mettre quelques jours à apparaître sur votre relevé.",
       "newCart": "Commencer un nouveau panier"
     },
     "summary": {
@@ -646,7 +648,7 @@
       "failed": "Votre paiement n'a pas abouti",
       "declined": "Le paiement a été refusé ou annulé. Vous n'avez pas été débité.",
       "unpaid": "Ce panier n'a aucun paiement à finaliser.",
-      "contact": "Si vous avez été débité, ne payez pas une seconde fois : contactez-nous, nous passerons votre commande ou vous rembourserons.",
+      "contact": "Si vous avez été débité, ne payez pas une seconde fois : contactez-nous avec votre adresse e-mail, et nous vous dirons ce qu'il en est de votre paiement.",
       "unknown": "Nous n'avons pas pu confirmer votre paiement pour le moment",
       "unknownDescription": "Ne payez pas une seconde fois : vérifiez à nouveau dans un instant.",
       "missing": "Ce paiement est introuvable",
@@ -689,7 +691,7 @@
       "changed": "Votre total est maintenant de {total}. Vous n'avez pas été débité. Fermez cette fenêtre et réessayez.",
       "owner": "Ce panier n'a pas pu être confirmé comme le vôtre. Vous n'avez pas été débité.",
       "session": "Le paiement n'a pas pu être préparé. Vous n'avez pas été débité. Veuillez réessayer.",
-      "paid": "Cette commande est déjà payée. Vous ne serez pas débité une seconde fois."
+      "paid": "Ce panier a déjà été payé. Vous n'avez pas été débité une seconde fois."
     }
   },
   "consent": {
