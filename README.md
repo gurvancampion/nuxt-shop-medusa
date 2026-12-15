@@ -39,7 +39,9 @@ pnpm install
 pnpm dev                      # the storefront on http://localhost:3000
 ```
 
-There is nothing to configure: once seeded, the demo backend writes its URL and publishable key to `api/.demo/storefront.env`, and the storefront reads that file when no backend variable is set. The first start migrates and seeds the database, which takes a few minutes; later starts reuse the data.
+`pnpm install` ends by listing packages "awaiting approval" for the agent skills they ship (`pnpm approve` reviews them): the storefront needs none of them, and runs without approving any.
+
+There is nothing to configure: once seeded, the demo backend writes its URL and publishable key to `api/.demo/storefront.env`, and the storefront reads that file when no backend variable is set. The first start builds the backend's image, then migrates and seeds the database: about a minute on a recent machine, plus the time to download the images; later starts reuse the data.
 
 | What | Where |
 |---|---|
@@ -58,7 +60,7 @@ pnpm build
 node --env-file-if-exists=.env .output/server/index.mjs
 ```
 
-The built server doesn't read `.env` by itself (only `pnpm dev` and `pnpm build` do): `--env-file-if-exists` passes it the runtime variables, like Stripe's publishable key below.
+The built server doesn't read `.env` by itself (only `pnpm dev` and `pnpm build` do): `--env-file-if-exists` passes it the runtime variables, like Stripe's publishable key below. Without a `.env`, Node prints ".env not found. Continuing without it." and the server starts as usual.
 
 ### Try card and wallet payment
 
@@ -73,7 +75,7 @@ STRIPE_WEBHOOK_SECRET=whsec_...   # printed by `stripe listen`, see api/README.m
 NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
-Then recreate the backend (`docker compose up -d --force-recreate medusa`), forward Stripe's webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli) as [`api/README.md`](api/README.md#stripe) shows, and restart the storefront (`pnpm dev`, or the production server with `.env` as above). Checkout then offers Stripe's card form next to the test payment, and [Link](https://docs.stripe.com/payments/link) shows as a wallet button on product pages (after accepting cookies) and at the start of checkout, with the code `000000` in test mode. Stripe's [test cards](https://docs.stripe.com/testing) include ones that ask for authentication or are declined.
+Then recreate the backend (`docker compose up -d --force-recreate medusa`), forward Stripe's webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli) as [`api/README.md`](api/README.md#stripe) shows (the CLI needs your account: `stripe login` once, or `STRIPE_API_KEY` in its environment), and restart the storefront (`pnpm dev`, or the production server with `.env` as above). Checkout then offers Stripe's card form next to the test payment, and [Link](https://docs.stripe.com/payments/link) shows as a wallet button on product pages (after accepting cookies) and at the start of checkout, with the code `000000` in test mode. Stripe's [test cards](https://docs.stripe.com/testing) include ones that ask for authentication or are declined.
 
 ## Connect your own Medusa
 
@@ -102,9 +104,9 @@ The storefront only uses Medusa's Store API and auth routes. Your backend needs:
 
 A few conventions the storefront follows:
 
-- **Departments and types.** Departments are the categories the main menu links to, like Men; types are all the other categories, like Tops, minus `collection.hidden` in `app/app.config.ts`. A product is in one department and one or more types, and `/collections/<department>/<type>` lists the products in both. They are plain categories, not parent and child, because Medusa wants a category handle to be unique in the whole store.
+- **Departments and types.** Departments are the categories the main menu links to, like Men; types are all the other categories, like Tops, minus `store.collection.hidden` in `app/app.config.ts`. A product is in one department and one or more types, and `/collections/<department>/<type>` lists the products in both. They are plain categories, not parent and child, because Medusa wants a category handle to be unique in the whole store.
 - **Collections and categories share `/collections/<handle>`**, a collection first. Don't give a collection and a category the same handle.
-- **Featured row.** The home page's product row shows the collection whose handle is `collection.featured` in `app/app.config.ts` (`featured`), or the newest products when there is none.
+- **Featured row.** The home page's product row shows the collection whose handle is `store.collection.featured` in `app/app.config.ts` (`featured`), or the newest products when there is none.
 - **Sale prices** come from Medusa price lists of type `sale`: a variant whose calculated price is lower than its original price shows both.
 - **Images.** A collection or category sets its home page images in two metadata keys, `image` (landscape) and `portrait_image` (shown instead on portrait screens); without them, the thumbnail of its newest product is used. The images go through Nuxt Image's resizer, which allows the backend's host; add another host, like a bucket or CDN of Medusa's file provider, to `NUXT_IMAGE_DOMAINS` at build time.
 - **Colour swatches** come from `store.swatches` in `app/app.config.ts`, a colour per value name in every language: Medusa option values carry no colour.
@@ -156,10 +158,10 @@ The storefront offers Stripe when `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is set (r
 - **Webhooks.** Add an endpoint for `<backend>/hooks/payment/stripe_stripe` in the Stripe dashboard, with the events listed in [`api/README.md`](api/README.md#stripe), and set its signing secret as `webhookSecret`. Card payments work without it, but a shopper who pays and closes the tab before the storefront places the order then leaves a paid cart and no order. **Once wallets are on, webhooks are a prerequisite, not an option**: a wallet payment from the product page whose tab closes before the order is placed is only completed by the webhook, and only the webhook lets Medusa refund a paid order that fails (below).
 - **The API version** is pinned in `api/medusa-config.ts` to the one the provider's bundled Stripe SDK targets; check it when upgrading Medusa.
 
-**When the payment goes through but the order fails** (the last item sold out meanwhile, the cart changed during completion), the money is already captured:
+**When the payment goes through but the order fails** (the last item sold out meanwhile, the cart changed during completion), the money is already taken: captured, with the demo's `capture: true`. With `capture: false` it is only authorized, a setup that wasn't tried (see [Known limits](#known-limits)).
 
 - **With webhooks**, Medusa refunds the payment in full a few seconds later, and the storefront tells the shopper their payment was refunded. Medusa then logs two errors from its own workflow and Stripe provider ("Encountered an error when trying to recreate a payment session …" and "Error was thrown trying to refund payment") although the refund went through. The cart is left without a payment session, so the shopper starts a new cart.
-- **Without webhooks, nothing refunds it.** The storefront tells the shopper the payment was received, not to pay again, and to contact the store. Placing the order again on the same cart uses that payment once the cause is gone; otherwise the store refunds it from the Stripe dashboard.
+- **Without webhooks, nothing refunds it** in the failures the storefront meets, like stock or the order's creation: Medusa's cart completion fails there before it records the payment, so it has nothing to revert. (Medusa v2.23.2 authorizes the payment at the very end of the completion, and tries to cancel or refund it when one of the few steps after that fails, like recording its transactions; that case wasn't produced here.) The storefront tells the shopper the payment was received, not to pay again, and to contact the store. Placing the order again on the same cart uses that payment once the cause is gone; otherwise the store refunds it from the Stripe dashboard.
 
 Either way, the storefront remembers a paid cart in the browser (`localStorage`) and, once that state has been shown, in the cart's metadata, so no browser offers to pay it again. See [`api/README.md`](api/README.md#stripe) for what happens on the backend.
 
@@ -169,7 +171,7 @@ Stripe's Express Checkout Element shows wallet buttons (Apple Pay, Google Pay, L
 
 - **Apple Pay and Google Pay need HTTPS** and a domain registered in the Stripe dashboard as a payment method domain, in test mode too, so they don't show on `localhost`. Link shows on `http://localhost` in test mode.
 - **Only Link was tried.** Apple Pay and Google Pay were never exercised on a device; [#30](https://github.com/gurvancampion/nuxt-shop-medusa/issues/30) tracks that check. Neither was a wallet that redirects, 3-D Secure inside a wallet, nor a payment that stays processing.
-- **Stripe's script and consent.** Stripe.js loads on checkout's payment step and wallet area without asking for consent, since paying needs it. On product pages it only loads once the visitor has accepted cookies: visitors who haven't see no wallet there, and still have them at checkout. After consent, the element costs about 3.6 MB from Stripe's domains on each product page, loaded once the page is idle. No other page loads it.
+- **Stripe's script, consent and third parties.** With Stripe configured, Stripe.js loads on checkout from its first step, where the wallet area is, whatever the visitor chose about cookies, since paying needs it. On product pages it only loads once the visitor has accepted cookies, when the page is idle: visitors who haven't see no wallet there, and still have them at checkout. Stripe's frames then contact Stripe (`js.stripe.com`, `api.stripe.com`, `merchant-ui-api.stripe.com`, `r.stripe.com`, `m.stripe.com`, `m.stripe.network`, `b.stripecdn.com`, `img.stripecdn.com`) and, from inside those frames, Google Maps (`maps.googleapis.com`) and hCaptcha (`api.hcaptcha.com`, `newassets.hcaptcha.com` and a `*.w.hcaptcha.com` host). Measured in Chrome with the cache off, that is about 5.7 MB once decompressed (4.2 MB from `js.stripe.com`, 1.4 MB from `maps.googleapis.com`), about 1.7 MB over the network, on each product page after consent and on checkout's first step; the card form of the payment step adds about 0.6 MB from Stripe's hosts. With consent refused or not given, a product page contacts none of them. The home page, listings and the cart page contact no third party. List these hosts in your privacy policy.
 
 ## Shopping assistant and agent tools
 
@@ -192,7 +194,7 @@ app: {
 | Product page | `select_options`, `add_to_cart` |
 | Cart page, once the cart holds an item | `apply_discount`, `save_note` |
 | Cart drawer, while open with an item | `apply_discount` |
-| Account | `edit_profile`, `save_profile` on the profile; `new_address`, `edit_address`, `save_address` and Nuxt's `list_targets` on the addresses |
+| Account | On the profile, `edit_profile`, replaced by `save_profile` while the edit form is open. On the addresses, `new_address`, `edit_address` and Nuxt's `list_targets`, plus `save_address` while the address form is open |
 | Checkout | None |
 
 `proceed_to_checkout` only opens checkout, which registers no tool, so no tool can pay or place an order. `update_cart` sets the quantity of each item (adding a second one means passing the new total), and `get_page` is how an agent reads a policy or a page, since `navigate` can't read text. Every call shows on the page with a way to stop it. The tools live in `app/components/app/StoreTools.ts` (definitions) and `app/utils/store-tools.ts` (code, loaded on the first call), and the components that offer the others; `llms.txt` describes them to agents too.
@@ -208,17 +210,24 @@ A chat panel that searches the store and fills the cart through the page's tools
 
 ## SEO and markdown for agents
 
-Pages carry canonical and `hreflang` URLs per market, JSON-LD and link-preview tags; the sitemap and `robots.txt` cover every market. Every catalog and content page has a markdown version at its URL plus `.md`, or with `Accept: text/markdown`, listed in `/llms.txt` and rendered whole in `/llms-full.txt`; `/openapi.json` describes them.
+Pages carry canonical and `hreflang` URLs per market, JSON-LD and link-preview tags; a collection listing's later pages keep their number in those URLs (`?page=2`), while a sort or a filter points them to the listing's first page; the sitemap and `robots.txt` cover every market. Every catalog and content page has a markdown version at its URL plus `.md`, or with `Accept: text/markdown`, listed in `/llms.txt` and rendered whole in `/llms-full.txt`; `/openapi.json` describes them.
 
-Set **`NUXT_PUBLIC_SITE_URL`** to the storefront's public URL at build time: canonical, `hreflang`, sitemap and `robots.txt` URLs use it, and without it `llms.txt` and `llms-full.txt` answer 404.
+Set **`NUXT_PUBLIC_SITE_URL`** to the storefront's public URL **when building**: it is read at build time, not when the server runs. It decides:
+
+- the canonical, `og:url` and `hreflang` URLs, which are relative paths without it (and the server logs "I18n `baseUrl` is required to generate valid SEO tag links");
+- the URLs of the sitemaps and of `robots.txt`'s `Sitemap` line, and the markdown pages' `canonical_url` and `Link` header, which take the request's origin without it;
+- whether `llms.txt` and `llms-full.txt` exist: without it they answer 404;
+- the markdown pages' caching: without it they're sent with `Cache-Control: no-cache` and no `CDN-Cache-Control`, so no CDN keeps them.
+
+The quick start's `pnpm build` sets none of this, which is fine on your machine.
 
 ## Consent and analytics
 
-A banner asks visitors to accept or refuse non-essential cookies and stores the choice for six months in a first-party `consent` cookie; the footer's Cookie Preferences link opens it again. The template ships no analytics. To add some, load them from a client plugin once `useConsent().choice` is `accepted` (`app/composables/consent.ts` has an example).
+A banner asks visitors to accept or refuse non-essential cookies and stores the choice for six months in a first-party `consent` cookie; the footer's Cookie Preferences link opens it again. The choice decides whether product pages load Stripe's wallet buttons, and with them the third parties listed under [Wallets](#wallets); checkout loads them whatever the choice. The template ships no analytics. To add some, load them from a client plugin once `useConsent().choice` is `accepted` (`app/composables/consent.ts` has an example).
 
 ## Caching
 
-The home page, catalog and content pages, their markdown versions, `llms.txt`, `llms-full.txt` and `openapi.json` are the same for every visitor: the server renders them without cookies, and the browser loads the cart and the session once the page has hydrated. They are sent with `Cache-Control: public, max-age=120, s-maxage=120` and `CDN-Cache-Control: public, max-age=3600, stale-while-revalidate=86400`, so a CDN that reads `CDN-Cache-Control` keeps them for an hour and refreshes them in the background for up to a day: a change in Medusa shows within about an hour on a page with traffic. Account, cart, search, checkout and discount-link responses send `Cache-Control: no-store`. See `routeRules` in `nuxt.config.ts` and `server/plugins/cache.ts`.
+The home page, catalog and content pages, their markdown versions, `llms.txt`, `llms-full.txt` and `openapi.json` are the same for every visitor (the markdown versions and the `llms` files only with `NUXT_PUBLIC_SITE_URL` set at build, see [SEO](#seo-and-markdown-for-agents)): the server renders them without cookies, and the browser loads the cart and the session once the page has hydrated. They are sent with `Cache-Control: public, max-age=120, s-maxage=120` and `CDN-Cache-Control: public, max-age=3600, stale-while-revalidate=86400`, so a CDN that reads `CDN-Cache-Control` keeps them for an hour and refreshes them in the background for up to a day: a change in Medusa shows within about an hour on a page with traffic. Account, cart, search, checkout and discount-link responses send `Cache-Control: no-store`. See `routeRules` in `nuxt.config.ts` and `server/plugins/cache.ts`.
 
 The server itself caches two things in its memory for an hour: the sitemap's walk of the catalog and `llms-full.txt`. With several instances, each keeps its own copy unless you configure a shared Nitro storage.
 
@@ -237,7 +246,7 @@ The server reads its runtime variables from the environment, not from `.env`. `.
 |---|---|---|
 | `NUXT_PUBLIC_MEDUSA_BACKEND_URL`, `NUXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` | Build and runtime | Required. The markets come from the build's backend |
 | `NUXT_MEDUSA_BACKEND_URL` | Build and runtime | The server's own URL for Medusa, when it differs |
-| `NUXT_PUBLIC_SITE_URL` | Build | Canonical, `hreflang`, sitemap and `llms.txt` URLs |
+| `NUXT_PUBLIC_SITE_URL` | Build | Canonical, `og:url`, `hreflang` and sitemap URLs, `llms.txt` and `llms-full.txt`, and the markdown pages' caching, see [SEO](#seo-and-markdown-for-agents) |
 | `NUXT_IMAGE_DOMAINS` | Build | Other image hosts for the resizer |
 | `IPX_HTTP_BLOCK_PRIVATE_IPS` | Runtime | `true` makes the resizer refuse private addresses, when every image host is public |
 | `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `NUXT_PUBLIC_STRIPE_CAPTURE_METHOD` | Runtime | Stripe |
@@ -279,6 +288,7 @@ What a store owner or integrator should know before going live, by area.
 - The chosen variant is in the URL as option names and values in the market's language (`?Size=M`, `?Taille=M`): a link shared in one language opens the default variant in another, and editing an option's translation changes its links. On a product whose variants don't cover every combination, some variants can't be reached by clicking from another one.
 - A variant on backorder is announced as in stock in JSON-LD and link previews.
 - Product descriptions are rendered as markdown, with raw HTML and unsafe link schemes removed.
+- When a product is deleted and the search index hasn't caught up yet, the listing drops its card while its result count stays the index's number.
 - A reload on a product page shows its default breadcrumb (department, then type) rather than the listing the shopper came from, and a page number past the last page answers 404.
 - Product cards hydrate when they scroll into view: a tap on quick add in the instant before does nothing and has to be repeated.
 
@@ -286,6 +296,7 @@ What a store owner or integrator should know before going live, by area.
 
 - The cart id is kept for 30 days in a `cart_id` cookie the browser can read. Whoever holds a cart id can read and change that cart, as with any Medusa Store API client.
 - Cart changes, like checkout, need JavaScript.
+- A cart line shows the product and its variant's title (like `S / Black`), not option names: Medusa's cart routes return none.
 - Medusa promotion codes are case-sensitive: the storefront tries a code as typed, then in upper case.
 - An unusable code gets one message whatever the reason (unknown, expired, used up, not for this cart): the Store API doesn't tell them apart.
 - A `/discount/<code>` code that can't apply yet (an empty cart, or nothing it takes off) waits in a `discount_code` cookie for 7 days and is tried again when the cart changes. `?redirect=` only accepts a path of the storefront.
@@ -298,26 +309,34 @@ What a store owner or integrator should know before going live, by area.
 - Signing out forgets the cart in that browser. It stays in Medusa, owned by the customer, but signing in again starts from an empty cart.
 - A guest's cart left in a browser, with the email and address typed at checkout, goes to the next customer who signs in there, who sees the address as well as the items: the storefront can't tell that guest from a customer who filled the cart before signing in.
 - A cart left by a session that expired without a sign-out shows its items, and on checkout its email and address, to the next visitor of that browser until someone signs in or out, as a guest's cart does for its 30 days.
+- While Medusa can't yet say whose a cart is (a guest's, or another account's), a signed-in shopper sees an empty cart; it comes back on a later page or on entering checkout, and an item added meanwhile goes into a new cart.
+- After a sign-out in another tab, an open tab empties when it's shown again, but the data its server rendered stays in its page source until it reloads; the link to the tab's last order, which an empty checkout offers, is forgotten only in the tab that signs out.
 - Medusa v2.23.2 transfers a cart to any customer who asks, even one that belongs to another registered customer. The storefront checks ownership itself before a transfer, a payment or an order; another client of the same backend isn't held to that.
 - A guest order placed with an account's email isn't attached to that account, and checkout can't save a new address to the account (the Addresses page does).
 
 **Checkout and payment**
 
-- Only the manual provider and Stripe are implemented.
-- Not verified: a currency without two decimals end to end (the demo has none), a payment method that stays processing such as a bank debit, manual capture on the backend, and calculated shipping prices against a real provider.
+- Only the manual provider and Stripe are implemented. Stripe's card form uses the system font: its frame can't load the store's.
+- A cart opened on checkout under another market's URL moves to that market's region, and its address and shipping option must be set again (the page says so).
+- Not verified: a currency without two decimals end to end (the demo has none), a payment method that stays processing such as a bank debit, manual capture on the backend (`capture: false`), calculated shipping prices against a real provider, and an address outside the region refused by the storefront's own check (Link only offers the region's countries).
 - The return address of a redirect payment keeps the cart id in the address bar and history. Removing the Stripe keys while carts hold Stripe sessions leaves those carts unable to pay another way.
 - The paid state is marked on the cart only once the storefront has shown it: a shopper who closes the tab before leaves no mark there, and anyone with the cart id can set or clear it, like anything else on the cart.
+- A tab left showing a payment received without an order updates when the order is opened in any tab or the page is used again, not on its own.
 - The storefront looks for the webhook's refund for 24 seconds after telling the shopper their order wasn't placed; a later refund shows on their next visit.
 - Wallets: a signed-in customer's wallet order takes the wallet's email; the sheet shows shipping rates before tax while its total includes tax; a discount link's code isn't carried to the product page's wallet cart (automatic promotions apply); a shipping method the wallet set at checkout stays after a cancel, because the Store API can't remove one.
+- A product page reads a paid wallet cart's state once when it loads; a refunded cart's notice keeps the wallet hidden until the shopper chooses "Start a new order". At checkout, the wallet reads the cart again before paying; when that read fails, the payment goes ahead on the cart as last read.
 - Each cancelled wallet press on a product page leaves a cart in Medusa with the variant and the wallet's partial address (country, state, city, postal code); one that failed after Pay also holds the email, full addresses and phone. Nothing in the storefront removes them.
 
 **Agents and the assistant**
 
 - A conversation with a model was never run (see [Shopping assistant](#shopping-assistant)).
 - Tool results and messages are in English whatever the market; store text comes in the market's language. Lists are capped and say when there is more, and `get_page` returns up to 8,000 characters.
-- An agent's Stop control can't be reached while a modal the visitor opened is in front, and can't take back a request already sent.
-- `llms-full.txt` makes about one Store API request per product and listing, once an hour per server process; a catalog that takes over 60 seconds to render gets an error. The sitemap's catalog walk gives up after 30 seconds, and `robots.txt` repeats every rule per market (about 99 KB with 16 markets).
+- An agent's Stop control can't be reached while a modal the visitor opened is in front, comes after the page's content in the tab order (before the consent banner and the assistant's panel), and can't take back a request already sent.
+- With Medusa unreachable, `get_cart` returns the cart as the page last read it, with a warning, and `update_cart` and `proceed_to_checkout` refuse; the other tools that change the cart send their request and report its failure.
+- `llms-full.txt` makes about one Store API request per product and listing, once an hour per server process; a catalog that takes over 60 seconds to render gets an error. The sitemap's catalog walk gives up after 30 seconds, and `robots.txt` repeats every rule per market (about 99 KB with 16 markets). With Medusa unreachable and nothing cached, each market's sitemap answers 500 rather than a partial list.
+- Pages also carry language-only `hreflang` alternates (`en`, `fr`, one per store language) besides the markets', which the sitemap doesn't list.
 - The sentences around the data in markdown pages are in English in every market.
+- The markdown version of a listing's later page (`/collections/all.md?page=2`) gives the first page's URL as its `canonical_url` and in its `Link: rel=canonical` header, while its text says "Page 2 of 2": `nuxt-agent-discovery` builds both from the path alone.
 
 ## Credits
 
