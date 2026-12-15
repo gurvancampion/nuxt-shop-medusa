@@ -331,7 +331,7 @@ export default defineNuxtConfig({
       title: 'Buy for a shopper',
       description: [
         'Carts and checkout happen on the site, in the shopper\'s browser: the markdown pages only read the store.',
-        'An agent in the browser uses the WebMCP tools of the page, or opens the pages like any visitor. Every page but checkout has `search_catalog`, `get_product`, `show_variant`, `browse_store`, `get_page`, `get_cart`, `update_cart` and `proceed_to_checkout`, and some pages their own, like choosing a product\'s options and adding it to the cart.',
+        'An agent in the browser uses the WebMCP tools of the page, or opens the pages like any visitor. Every page but checkout has `search_catalog`, `get_product`, `show_variant`, `browse_store`, `get_page`, `get_cart`, `update_cart`, `proceed_to_checkout`, `navigate`, `set_market` and `list_discounts`, and some pages their own: `filter_products` on listings and search, `select_options` and `add_to_cart` on a product, `apply_discount` with the cart page or the open cart drawer and `save_note` on the cart page, once the cart holds an item, and the address and profile tools in the account.',
         'The shopper reviews the order and pays on the checkout page themselves: `proceed_to_checkout` only opens it, and the checkout page has no tool, so no tool pays or places an order.'
       ].join(' ')
     }],

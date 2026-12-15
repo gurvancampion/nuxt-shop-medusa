@@ -106,6 +106,10 @@ const applyLink = async (event: H3Event, market: Market, typed: string, secure: 
  * code, from a cookie it reads once, see `DISCOUNT_NOTICE_COOKIE`. Never cached: the answer is the visitor's own
  */
 export default defineEventHandler(async (event) => {
+  // A discount link has no markdown version: `/discount/<code>.md` answers the 404 of any other path without one,
+  // instead of applying `<code>.md` to a cart
+  if (getRouterParam(event, 'code')?.endsWith('.md')) throw createError({ status: 404, statusText: 'Page not found' })
+
   setResponseHeader(event, 'cache-control', 'no-store')
 
   const market = event.context.market ?? defaultMarket
