@@ -673,7 +673,25 @@
       "unknown": "Non è stato possibile verificare se il pagamento è andato a buon fine. Non pagare di nuovo per ora: attendi un momento, poi effettua di nuovo l'ordine."
     }
   },
-  "expressCheckout": {},
+  "expressCheckout": {
+    "title": "Pagamento rapido",
+    "or": "oppure",
+    "line": "{title} × {quantity}",
+    "shipping": "Spedizione",
+    "credit": "Credito",
+    "status": {
+      "open": "Completa il pagamento nella finestra del tuo wallet.",
+      "placing": "Pagamento ricevuto. Stiamo inviando il tuo ordine…",
+      "closing": "Stiamo ripristinando il tuo pagamento com'era…"
+    },
+    "errors": {
+      "cart": "Non è stato possibile preparare il tuo ordine. Non ti è stato addebitato nulla. Riprova.",
+      "changed": "Il totale ora è {total}. Non ti è stato addebitato nulla. Chiudi questa finestra e riprova.",
+      "owner": "Non è stato possibile confermare che questo carrello sia tuo. Non ti è stato addebitato nulla.",
+      "session": "Non è stato possibile preparare il pagamento. Non ti è stato addebitato nulla. Riprova.",
+      "paid": "Questo ordine è già pagato. Non ti verrà addebitato di nuovo."
+    }
+  },
   "consent": {
     "title": "Cookie",
     "description": "Usiamo i cookie necessari al funzionamento del negozio, come quello che conserva il tuo carrello. Con il tuo consenso, useremmo anche cookie che ci aiutano a capire come viene usato il negozio. Puoi cambiare la tua scelta in qualsiasi momento da Preferenze cookie, in fondo a ogni pagina.",

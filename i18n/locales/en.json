@@ -673,7 +673,25 @@
       "unknown": "We couldn't check whether your payment went through. Don't pay again yet: wait a moment, then place your order again."
     }
   },
-  "expressCheckout": {},
+  "expressCheckout": {
+    "title": "Express checkout",
+    "or": "or",
+    "line": "{title} × {quantity}",
+    "shipping": "Shipping",
+    "credit": "Store credit",
+    "status": {
+      "open": "Finish paying in your wallet's window.",
+      "placing": "Payment received. Placing your order…",
+      "closing": "Putting your checkout back as it was…"
+    },
+    "errors": {
+      "cart": "Your order couldn't be prepared. You haven't been charged. Please try again.",
+      "changed": "Your total is now {total}. You haven't been charged. Close this window and try again.",
+      "owner": "This cart couldn't be confirmed as yours. You haven't been charged.",
+      "session": "The payment couldn't be prepared. You haven't been charged. Please try again.",
+      "paid": "This order is already paid. You won't be charged again."
+    }
+  },
   "consent": {
     "title": "Cookies",
     "description": "We use the cookies the store needs to work, like the one that keeps your cart. With your consent, we would also use cookies that help us understand how the store is used. You can change your choice at any time from Cookie Preferences, at the bottom of every page.",

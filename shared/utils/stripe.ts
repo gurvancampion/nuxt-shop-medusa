@@ -58,9 +58,9 @@ export const PAID_RETURN_COOKIE = 'checkout_paid'
  * to confirm a payment whose capture method differs from the one Elements was created with. Stripe.js also takes
  * `automatic_async`, which Stripe refused against the provider's `automatic` intents: it's never used.
  *
- * It decides nothing yet: the card form is created from the intent's client secret, so it captures as the intent
- * says, and the setting only makes `nuxt dev` warn when the two differ. Elements created without an intent, like the
- * wallet buttons', take it from here
+ * The card form is created from the intent's client secret, so it captures as the intent says, and the setting only
+ * makes `nuxt dev` warn when the two differ. The wallet buttons' Elements, created before any intent exists, take it
+ * from here: a mismatch makes Stripe refuse their payment at confirm
  */
 export type StripeCaptureMethod = 'automatic' | 'manual'
 

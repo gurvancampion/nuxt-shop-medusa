@@ -673,7 +673,25 @@
       "unknown": "Nous n'avons pas pu vérifier si votre paiement a abouti. Ne payez pas une seconde fois : patientez un instant, puis passez à nouveau votre commande."
     }
   },
-  "expressCheckout": {},
+  "expressCheckout": {
+    "title": "Paiement express",
+    "or": "ou",
+    "line": "{title} × {quantity}",
+    "shipping": "Livraison",
+    "credit": "Avoir",
+    "status": {
+      "open": "Terminez le paiement dans la fenêtre de votre portefeuille.",
+      "placing": "Paiement reçu. Validation de votre commande…",
+      "closing": "Remise en état de votre commande…"
+    },
+    "errors": {
+      "cart": "Votre commande n'a pas pu être préparée. Vous n'avez pas été débité. Veuillez réessayer.",
+      "changed": "Votre total est maintenant de {total}. Vous n'avez pas été débité. Fermez cette fenêtre et réessayez.",
+      "owner": "Ce panier n'a pas pu être confirmé comme le vôtre. Vous n'avez pas été débité.",
+      "session": "Le paiement n'a pas pu être préparé. Vous n'avez pas été débité. Veuillez réessayer.",
+      "paid": "Cette commande est déjà payée. Vous ne serez pas débité une seconde fois."
+    }
+  },
   "consent": {
     "title": "Cookies",
     "description": "Nous utilisons les cookies nécessaires au fonctionnement de la boutique, comme celui qui garde votre panier. Avec votre accord, nous utiliserions aussi des cookies qui nous aident à comprendre comment la boutique est utilisée. Vous pouvez changer d'avis à tout moment depuis Préférences de cookies, en bas de chaque page.",

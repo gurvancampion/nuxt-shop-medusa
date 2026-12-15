@@ -673,7 +673,25 @@
       "unknown": "No hemos podido comprobar si tu pago se ha realizado. No vuelvas a pagar todavía: espera un momento y vuelve a realizar tu pedido."
     }
   },
-  "expressCheckout": {},
+  "expressCheckout": {
+    "title": "Pago exprés",
+    "or": "o",
+    "line": "{title} × {quantity}",
+    "shipping": "Envío",
+    "credit": "Saldo a favor",
+    "status": {
+      "open": "Termina el pago en la ventana de tu billetera.",
+      "placing": "Pago recibido. Realizando tu pedido…",
+      "closing": "Restaurando tu compra como estaba…"
+    },
+    "errors": {
+      "cart": "No se pudo preparar tu pedido. No se te ha cobrado. Inténtalo de nuevo.",
+      "changed": "Tu total ahora es {total}. No se te ha cobrado. Cierra esta ventana e inténtalo de nuevo.",
+      "owner": "No se pudo confirmar que este carrito sea tuyo. No se te ha cobrado.",
+      "session": "No se pudo preparar el pago. No se te ha cobrado. Inténtalo de nuevo.",
+      "paid": "Este pedido ya está pagado. No se te cobrará de nuevo."
+    }
+  },
   "consent": {
     "title": "Cookies",
     "description": "Usamos las cookies que la tienda necesita para funcionar, como la que guarda tu carrito. Con tu consentimiento, también usaríamos cookies que nos ayudan a entender cómo se usa la tienda. Puedes cambiar tu elección en cualquier momento desde Preferencias de cookies, al final de cada página.",

@@ -111,10 +111,10 @@ export default defineNuxtConfig({
         // `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, the key of the same Stripe account as the backend's secret key
         publishableKey: '',
         // How the backend's Stripe provider captures payments, `NUXT_PUBLIC_STRIPE_CAPTURE_METHOD`: `automatic` for its
-        // `capture: true`, as the demo backend sets, or `manual` for `capture: false`, see `stripeCaptureMethod`. It
-        // changes nothing about capture: the card form takes the capture method from the payment intent Medusa creates.
-        // For now it only makes `nuxt dev` warn when the intent's differs; the wallet buttons, whose form exists before
-        // any intent, will create it with this
+        // `capture: true`, as the demo backend sets, or `manual` for `capture: false`, see `stripeCaptureMethod`. The
+        // card form takes the capture method from the payment intent Medusa creates, and `nuxt dev` warns when the
+        // intent's differs; the wallet buttons, whose form exists before any intent, are created with this one, and
+        // Stripe refuses their payment when it doesn't match
         captureMethod: 'automatic'
       },
       assistant: {

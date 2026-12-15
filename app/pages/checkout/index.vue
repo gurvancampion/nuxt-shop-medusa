@@ -30,7 +30,12 @@ const hasLines = computed(() => (current.value?.items?.length ?? 0) > 0)
 
 const requested = computed(() => isCheckoutStep(route.query.step) ? route.query.step : undefined)
 
-const step = computed<CheckoutStepId>(() => {
+// A wallet's sheet is open, or its payment on its way, see `ExpressCheckout`: the steps wait, as they were, while the
+// wallet writes its own address and shipping on the cart, and come back as they were after a cancel
+const walletBusy = ref(false)
+const frozenStep = ref<CheckoutStepId>()
+
+const cartStep = computed<CheckoutStepId>(() => {
   const value = current.value
 
   if (!value) return 'information'
@@ -38,10 +43,26 @@ const step = computed<CheckoutStepId>(() => {
   return requested.value && stepReachable(value, requested.value) ? requested.value : firstOpenStep(value)
 })
 
+const step = computed<CheckoutStepId>(() => frozenStep.value ?? cartStep.value)
+
+watch(walletBusy, (busy) => {
+  frozenStep.value = busy ? cartStep.value : undefined
+})
+
+// The steps can't be used meanwhile, and say so
+const walletAttrs = computed(() => walletBusy.value ? { 'inert': true, 'aria-busy': 'true', 'class': 'opacity-50 transition-opacity' } : {})
+
+// Only with a Stripe key, once the page has hydrated: the buttons are the browser's alone
+const walletShown = ref(false)
+
+onMounted(() => {
+  walletShown.value = backend && !!useStripeSettings().publishableKey
+})
+
 const stateOf = (id: CheckoutStepId) => {
   if (id === step.value) return 'open'
 
-  return current.value && stepReachable(current.value, id) && CHECKOUT_STEPS.indexOf(id) < CHECKOUT_STEPS.indexOf(step.value) ? 'done' : 'locked'
+  return current.value && (frozenStep.value || stepReachable(current.value, id)) && CHECKOUT_STEPS.indexOf(id) < CHECKOUT_STEPS.indexOf(step.value) ? 'done' : 'locked'
 }
 
 /** Opens a step, as a new entry in the history, so the back button returns to the step before */
@@ -228,10 +249,18 @@ if (backend) await loadCheckoutCustomer()
       class="mx-auto grid max-w-290 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-16"
     >
       <div>
-        <!-- Express wallet buttons, which pay for the whole cart with the wallet's contact, address and shipping, go here,
-        before the first step: the cart operations they need are `useCheckout()`'s -->
+        <!-- The wallet buttons, which pay for the whole cart with the wallet's contact, address and shipping, before the
+        first step. They collapse when no wallet is there -->
+        <LazyExpressCheckout
+          v-if="walletShown"
+          placement="checkout"
+          :disabled="placing"
+          @busy="walletBusy = $event"
+        />
+
         <CheckoutStep
           id="information"
+          v-bind="walletAttrs"
           :number="1"
           :title="titles.information"
           :state="stateOf('information')"
@@ -265,6 +294,7 @@ if (backend) await loadCheckoutCustomer()
 
         <CheckoutStep
           id="shipping"
+          v-bind="walletAttrs"
           :number="2"
           :title="titles.shipping"
           :state="stateOf('shipping')"
@@ -284,12 +314,14 @@ if (backend) await loadCheckoutCustomer()
 
         <CheckoutStep
           id="payment"
+          v-bind="walletAttrs"
           :number="3"
           :title="titles.payment"
           :state="stateOf('payment')"
         >
           <CheckoutPayment
-            v-model:placing="placing"
+            :placing="placing || walletBusy"
+            @update:placing="placing = $event"
             @step="go"
           />
         </CheckoutStep>
@@ -300,8 +332,9 @@ if (backend) await loadCheckoutCustomer()
         variant="soft"
         :ui="{ root: 'bg-elevated', body: 'p-6 sm:p-7' }"
         class="lg:sticky lg:top-6"
+        :inert="walletBusy || undefined"
       >
-        <CheckoutSummary :placing="placing" />
+        <CheckoutSummary :placing="placing || walletBusy" />
       </UCard>
     </div>
   </UContainer>
