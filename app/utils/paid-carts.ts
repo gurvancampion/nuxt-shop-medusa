@@ -22,7 +22,12 @@ import { isCartId } from '#shared/cart'
 // provider's id under `PAID_CART_KEY` in the cart's metadata, which every cart request already reads, so another
 // browser or device holding the cart's id treats it as paid too. Medusa only deletes the payment sessions when the
 // total or the currency changes, which a metadata update doesn't, and copies the metadata to the order. Nothing is
-// written for an order placed normally
+// written for an order placed normally.
+//
+// A wallet payment's own cart, from the product page, is recorded with `wallet`: no page leads back to it, so the
+// product page's wallet shows its record in its own place until its order is opened, or the shopper starts a new order,
+// which only sets `dismissed`, see `ExpressCheckout`. The record stays, so its return route still never offers to
+// pay it again
 
 const STORAGE_KEY = 'checkout:paid-carts'
 const RELEASED_KEY = 'checkout:completed-carts'
@@ -42,14 +47,22 @@ export interface PaidCart {
   provider: string
   /** When it was recorded, in milliseconds since the epoch */
   at: number
+  /** A wallet payment's own cart, see `useProductWalletCart` */
+  wallet?: boolean
+  /** The shopper started a new order, and the product page's wallet no longer shows this cart's record */
+  dismissed?: boolean
 }
 
 type PaidCarts = Record<string, PaidCart>
+
+const isFlag = (value: unknown) => value === undefined || typeof value === 'boolean'
 
 const isPaidCart = (value: unknown): value is PaidCart =>
   !!value && typeof value === 'object'
   && typeof (value as PaidCart).provider === 'string'
   && typeof (value as PaidCart).at === 'number'
+  && isFlag((value as PaidCart).wallet)
+  && isFlag((value as PaidCart).dismissed)
 
 const readStorage = (): PaidCarts => {
   try {
@@ -135,19 +148,33 @@ export const usePaidCarts = () => {
     return carts.value[cartId] ?? (marked ? { provider: marked, at: 0 } : undefined)
   }
 
-  /** Records that the cart's payment went through, with the provider that took it. Not for a cart already released */
-  const mark = (cartId: string, provider: string) => {
+  /**
+   * Records that the cart's payment went through, with the provider that took it, and `wallet` for a wallet payment's
+   * own cart. A cart recorded already keeps what its record said. Not for a cart already released
+   */
+  const mark = (cartId: string, provider: string, options: { wallet?: boolean } = {}) => {
     if (!import.meta.client) return
 
     released.value = readReleased()
 
     if (isReleased(cartId)) return
 
-    const next = { ...readStorage(), [cartId]: { provider, at: Date.now() } }
+    const stored = readStorage()
+    const next = { ...stored, [cartId]: { ...stored[cartId], ...(options.wallet ? { wallet: true } : {}), provider, at: Date.now() } }
     const kept = Object.entries(next).sort(([, a], [, b]) => b.at - a.at).slice(0, LIMIT)
 
     carts.value = Object.fromEntries(kept)
     write(STORAGE_KEY, carts.value, !kept.length)
+  }
+
+  /** The product page's wallet stops showing the record of a wallet payment's cart, which stays recorded, see `wallet` */
+  const dismiss = (cartId: string) => {
+    const stored = readStorage()
+
+    if (!import.meta.client || !stored[cartId]) return
+
+    carts.value = { ...stored, [cartId]: { ...stored[cartId], dismissed: true } }
+    write(STORAGE_KEY, carts.value, false)
   }
 
   /** Forgets a cart once its order is opened: the order holds the payment, and the cart is never recorded again */
@@ -186,5 +213,10 @@ export const usePaidCarts = () => {
     }
   }
 
-  return { load, get, mark, release, isReleased, markCart }
+  /** The latest wallet payment's cart recorded without an order, unless the shopper started a new order since */
+  const walletCart = computed(() => Object.entries(carts.value)
+    .filter(([id, record]) => record.wallet && !record.dismissed && !isReleased(id))
+    .sort(([, a], [, b]) => b.at - a.at)[0]?.[0])
+
+  return { load, get, mark, dismiss, release, isReleased, markCart, walletCart }
 }

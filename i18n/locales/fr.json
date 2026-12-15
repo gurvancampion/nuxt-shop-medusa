@@ -624,6 +624,8 @@
     "paid": {
       "received": "Nous avons reçu votre paiement pour ce panier. Passez votre commande pour la finaliser : vous ne serez pas débité une seconde fois.",
       "description": "Ne payez pas de nouveau : contactez-nous avec l'adresse e-mail de votre commande, et nous passerons votre commande ou vous rembourserons. Si vous commencez un nouveau panier en attendant, ce sera une nouvelle commande, payée à part.",
+      "refundedTitle": "Votre commande n'a pas été passée, et votre paiement a été remboursé",
+      "refunded": "Nous n'avons pas pu passer votre commande, votre paiement a donc été remboursé en totalité. Le remboursement peut mettre quelques jours à apparaître sur votre relevé.",
       "newCart": "Commencer un nouveau panier"
     },
     "summary": {
@@ -646,7 +648,7 @@
       "failed": "Votre paiement n'a pas abouti",
       "declined": "Le paiement a été refusé ou annulé. Vous n'avez pas été débité.",
       "unpaid": "Ce panier n'a aucun paiement à finaliser.",
-      "contact": "Si vous avez été débité, ne payez pas une seconde fois : contactez-nous, nous passerons votre commande ou vous rembourserons.",
+      "contact": "Si vous avez été débité, ne payez pas une seconde fois : contactez-nous avec votre adresse e-mail, et nous vous dirons ce qu'il en est de votre paiement.",
       "unknown": "Nous n'avons pas pu confirmer votre paiement pour le moment",
       "unknownDescription": "Ne payez pas une seconde fois : vérifiez à nouveau dans un instant.",
       "missing": "Ce paiement est introuvable",
@@ -673,7 +675,33 @@
       "unknown": "Nous n'avons pas pu vérifier si votre paiement a abouti. Ne payez pas une seconde fois : patientez un instant, puis passez à nouveau votre commande."
     }
   },
-  "expressCheckout": {},
+  "expressCheckout": {
+    "title": "Paiement express",
+    "or": "ou",
+    "line": "{title} × {quantity}",
+    "shipping": "Livraison",
+    "credit": "Avoir",
+    "status": {
+      "open": "Terminez le paiement dans la fenêtre de votre portefeuille.",
+      "placing": "Paiement reçu. Validation de votre commande…",
+      "closing": "Remise en état de votre commande…"
+    },
+    "errors": {
+      "cart": "Votre commande n'a pas pu être préparée. Vous n'avez pas été débité. Veuillez réessayer.",
+      "changed": "Votre total est maintenant de {total}. Vous n'avez pas été débité. Fermez cette fenêtre et réessayez.",
+      "owner": "Ce panier n'a pas pu être confirmé comme le vôtre. Vous n'avez pas été débité.",
+      "session": "Le paiement n'a pas pu être préparé. Vous n'avez pas été débité. Veuillez réessayer.",
+      "paid": "Ce panier a déjà été payé. Vous n'avez pas été débité une seconde fois."
+    },
+    "paid": {
+      "title": "Votre dernier paiement a abouti, mais sa commande n'est pas encore passée",
+      "description": "Ne la payez pas une seconde fois : voyez où elle en est. Une nouvelle commande ici est payée à part.",
+      "refundedTitle": "Votre dernière commande n'a pas été passée, et son paiement a été remboursé",
+      "refunded": "Le remboursement peut mettre quelques jours à apparaître sur votre relevé.",
+      "status": "Voir où elle en est",
+      "newOrder": "Commencer une nouvelle commande"
+    }
+  },
   "consent": {
     "title": "Cookies",
     "description": "Nous utilisons les cookies nécessaires au fonctionnement de la boutique, comme celui qui garde votre panier. Avec votre accord, nous utiliserions aussi des cookies qui nous aident à comprendre comment la boutique est utilisée. Vous pouvez changer d'avis à tout moment depuis Préférences de cookies, en bas de chaque page.",

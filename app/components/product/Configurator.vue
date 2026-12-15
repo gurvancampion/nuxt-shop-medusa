@@ -146,6 +146,34 @@ const add = async ({ quiet = false } = {}): Promise<CartResult | undefined> => {
 
 const submit = () => add()
 
+// The wallet buttons, in the product page's buy panel only, not in the options modal: a press buys the chosen variant
+// and quantity on a cart of its own, see `ExpressCheckout`. Rendered once the page has hydrated, so the server's HTML
+// stays the same for every visitor, only with a Stripe key, and only once the visitor accepted cookies: Stripe's script
+// sets its own fraud-prevention cookies as it loads, which a product page that's only being looked at doesn't need,
+// unlike checkout's payment step
+const consent = useConsent()
+const mounted = ref(false)
+
+onMounted(() => {
+  mounted.value = true
+})
+
+const walletShown = computed(() => mounted.value && !props.compact && consent.choice.value === 'accepted' && !!useStripeSettings().publishableKey)
+
+const walletChoice = computed(() => {
+  const chosen = variant.value
+
+  if (!chosen?.price || !addable.value) return null
+
+  return {
+    variantId: chosen.id,
+    quantity: quantity.value,
+    title: [props.product.title, ...selection.value].join(', '),
+    total: chosen.price.amount * quantity.value,
+    currency: chosen.price.currencyCode
+  }
+})
+
 const { locale } = useI18n()
 const route = useRoute()
 
@@ -321,6 +349,12 @@ useAgentTool(defineAgentTool({
             class="shrink-0 text-xl font-medium text-highlighted"
           />
         </div>
+
+        <LazyExpressCheckout
+          v-if="walletShown"
+          placement="product"
+          :choice="walletChoice"
+        />
 
         <div class="flex items-center gap-2">
           <label

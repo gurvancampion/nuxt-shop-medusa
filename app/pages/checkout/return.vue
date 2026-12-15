@@ -42,12 +42,15 @@ const cartId: string | undefined = isCartId(route.query.cart_id) ? route.query.c
  * - `unknown`: Medusa couldn't be asked, or didn't say: checking again is safe
  * - `missing`: no cart with that id, or no id
  * - `paid`: the payment went through and the order wasn't placed: never pay again, the store places the order or
- *   refunds the payment. This browser recorded the payment, or Medusa's session says it, see `usePaidCarts`
+ *   refunds the payment. This browser recorded the payment, or Medusa's session says it, see `usePaidCarts`. Or Medusa
+ *   refunded it already, see `refunded`
  */
 type ReturnState = 'completing' | 'placed' | 'pending' | 'failed' | 'error' | 'unknown' | 'missing' | 'paid'
 
 const state = ref<ReturnState>(cartId && hasBackend(nuxtApp) ? 'completing' : 'missing')
 const message = ref('')
+/** The paid cart's payment was refunded, see `isRefunded`: read with the paid state, then a few times while it shows */
+const refunded = ref(false)
 const alert = useTemplateRef<{ $el: HTMLElement }>('alert')
 
 // A cart id that can't be one is answered like an unknown cart, without asking Medusa, and without Nuxt's error page,
@@ -56,6 +59,13 @@ if (import.meta.server && state.value === 'missing') setResponseStatus(useReques
 
 /** Whether the cart paid for is the visitor's cart, rather than a wallet payment's own: checkout then pays it again */
 const isVisitorCart = () => !!cartId && (cart.cart.value?.id === cartId || readBrowserCookie(CART_COOKIE) === cartId)
+
+/** The page is gone, like after the shopper left it: no more reads for a refund */
+let disposed = false
+
+onScopeDispose(() => {
+  disposed = true
+})
 
 /** How long to wait for a payment's confirmation before saying it's on its way, see `pending` */
 const PENDING_TRIES = 4
@@ -111,7 +121,18 @@ const complete = async () => {
       // The record goes on the cart too, for another browser holding it, see `markCart`
       paidCarts.markCart(cartId, paid.provider)
 
-      return show('paid')
+      refunded.value = await readRefunded(medusa, cartId)
+
+      await show('paid')
+
+      // Stripe's webhook may still be on its way, and Medusa refunds the payment when it can't place the order either
+      if (!refunded.value && await waitForRefund(() => readRefunded(medusa, cartId), () => !disposed && state.value === 'paid')) {
+        refunded.value = true
+
+        await show('paid')
+      }
+
+      return
     }
 
     switch (failure) {
@@ -183,7 +204,9 @@ const alerts = computed(() => ({
   error: { color: 'error' as const, icon: 'i-lucide-circle-alert', title: t('checkout.errors.title'), description: `${message.value} ${t('checkout.return.contact')}` },
   unknown: { color: 'warning' as const, icon: 'i-lucide-circle-help', title: t('checkout.return.unknown'), description: t('checkout.return.unknownDescription') },
   missing: { color: 'warning' as const, icon: 'i-lucide-search-x', title: t('checkout.return.missing'), description: t('checkout.return.missingDescription') },
-  paid: { color: 'error' as const, icon: 'i-lucide-circle-alert', title: t('checkout.errors.paidTitle'), description: t('checkout.paid.description') }
+  paid: refunded.value
+    ? { color: 'error' as const, icon: 'i-lucide-circle-alert', title: t('checkout.paid.refundedTitle'), description: t('checkout.paid.refunded') }
+    : { color: 'error' as const, icon: 'i-lucide-circle-alert', title: t('checkout.errors.paidTitle'), description: t('checkout.paid.description') }
 }))
 
 // Checkout needs JavaScript, and says so without it, see `app/pages/checkout/index.vue`

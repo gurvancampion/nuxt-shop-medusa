@@ -624,6 +624,8 @@
     "paid": {
       "received": "Abbiamo ricevuto il pagamento per questo carrello. Effettua l'ordine per completarlo: non ti verrà addebitato di nuovo.",
       "description": "Non pagare di nuovo: contattaci con l'indirizzo email del tuo ordine ed effettueremo l'ordine o rimborseremo il pagamento. Se nel frattempo inizi un nuovo carrello, sarà un nuovo ordine, pagato a parte.",
+      "refundedTitle": "L'ordine non è stato effettuato e il pagamento è stato rimborsato",
+      "refunded": "Non siamo riusciti a effettuare l'ordine, quindi il pagamento è stato rimborsato per intero. Possono volerci alcuni giorni prima che il rimborso compaia nel tuo estratto conto.",
       "newCart": "Inizia un nuovo carrello"
     },
     "summary": {
@@ -646,7 +648,7 @@
       "failed": "Il pagamento non è stato completato",
       "declined": "Il pagamento è stato rifiutato o annullato. Non ti è stato addebitato nulla.",
       "unpaid": "Questo carrello non ha alcun pagamento da completare.",
-      "contact": "Se ti è stato addebitato qualcosa, non pagare di nuovo: contattaci ed effettueremo l'ordine o rimborseremo il pagamento.",
+      "contact": "Se ti è stato addebitato qualcosa, non pagare di nuovo: contattaci con il tuo indirizzo email e ti diremo cosa è successo al tuo pagamento.",
       "unknown": "Non è stato possibile confermare il pagamento in questo momento",
       "unknownDescription": "Non pagare di nuovo per ora: verifica di nuovo tra un momento.",
       "missing": "Pagamento non trovato",
@@ -673,7 +675,33 @@
       "unknown": "Non è stato possibile verificare se il pagamento è andato a buon fine. Non pagare di nuovo per ora: attendi un momento, poi effettua di nuovo l'ordine."
     }
   },
-  "expressCheckout": {},
+  "expressCheckout": {
+    "title": "Pagamento rapido",
+    "or": "oppure",
+    "line": "{title} × {quantity}",
+    "shipping": "Spedizione",
+    "credit": "Credito",
+    "status": {
+      "open": "Completa il pagamento nella finestra del tuo wallet.",
+      "placing": "Pagamento ricevuto. Stiamo inviando il tuo ordine…",
+      "closing": "Stiamo ripristinando il tuo pagamento com'era…"
+    },
+    "errors": {
+      "cart": "Non è stato possibile preparare il tuo ordine. Non ti è stato addebitato nulla. Riprova.",
+      "changed": "Il totale ora è {total}. Non ti è stato addebitato nulla. Chiudi questa finestra e riprova.",
+      "owner": "Non è stato possibile confermare che questo carrello sia tuo. Non ti è stato addebitato nulla.",
+      "session": "Non è stato possibile preparare il pagamento. Non ti è stato addebitato nulla. Riprova.",
+      "paid": "Questo carrello è già stato pagato. Non ti è stato addebitato nulla di nuovo."
+    },
+    "paid": {
+      "title": "Il tuo ultimo pagamento è andato a buon fine, ma l'ordine non è stato ancora effettuato",
+      "description": "Non pagarlo di nuovo: controlla a che punto è. Un nuovo ordine qui viene pagato a parte.",
+      "refundedTitle": "Il tuo ultimo ordine non è stato effettuato e il pagamento è stato rimborsato",
+      "refunded": "Possono volerci alcuni giorni prima che il rimborso compaia nel tuo estratto conto.",
+      "status": "Vedi a che punto è",
+      "newOrder": "Inizia un nuovo ordine"
+    }
+  },
   "consent": {
     "title": "Cookie",
     "description": "Usiamo i cookie necessari al funzionamento del negozio, come quello che conserva il tuo carrello. Con il tuo consenso, useremmo anche cookie che ci aiutano a capire come viene usato il negozio. Puoi cambiare la tua scelta in qualsiasi momento da Preferenze cookie, in fondo a ogni pagina.",

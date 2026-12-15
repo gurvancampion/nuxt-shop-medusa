@@ -624,6 +624,8 @@
     "paid": {
       "received": "Hemos recibido tu pago para este carrito. Realiza tu pedido para terminarlo: no se te volverá a cobrar.",
       "description": "No vuelvas a pagar: contáctanos con el correo electrónico de tu pedido y realizaremos tu pedido o te reembolsaremos el pago. Si mientras tanto empiezas un carrito nuevo, será un pedido nuevo, pagado aparte.",
+      "refundedTitle": "Tu pedido no se ha realizado y se te ha reembolsado el pago",
+      "refunded": "No hemos podido realizar tu pedido, así que se te ha reembolsado el pago completo. Puede tardar unos días en aparecer en tu extracto.",
       "newCart": "Empezar un carrito nuevo"
     },
     "summary": {
@@ -646,7 +648,7 @@
       "failed": "Tu pago no se ha completado",
       "declined": "El pago se ha rechazado o cancelado. No se te ha cobrado nada.",
       "unpaid": "Este carrito no tiene ningún pago que completar.",
-      "contact": "Si se te ha cobrado, no vuelvas a pagar: contáctanos y realizaremos tu pedido o te reembolsaremos el pago.",
+      "contact": "Si se te ha cobrado, no vuelvas a pagar: contáctanos con tu correo electrónico y te diremos qué ha pasado con tu pago.",
       "unknown": "No hemos podido confirmar tu pago por ahora",
       "unknownDescription": "No vuelvas a pagar todavía: compruébalo de nuevo en un momento.",
       "missing": "No se ha encontrado este pago",
@@ -673,7 +675,33 @@
       "unknown": "No hemos podido comprobar si tu pago se ha realizado. No vuelvas a pagar todavía: espera un momento y vuelve a realizar tu pedido."
     }
   },
-  "expressCheckout": {},
+  "expressCheckout": {
+    "title": "Pago exprés",
+    "or": "o",
+    "line": "{title} × {quantity}",
+    "shipping": "Envío",
+    "credit": "Saldo a favor",
+    "status": {
+      "open": "Termina el pago en la ventana de tu billetera.",
+      "placing": "Pago recibido. Realizando tu pedido…",
+      "closing": "Restaurando tu compra como estaba…"
+    },
+    "errors": {
+      "cart": "No se pudo preparar tu pedido. No se te ha cobrado. Inténtalo de nuevo.",
+      "changed": "Tu total ahora es {total}. No se te ha cobrado. Cierra esta ventana e inténtalo de nuevo.",
+      "owner": "No se pudo confirmar que este carrito sea tuyo. No se te ha cobrado.",
+      "session": "No se pudo preparar el pago. No se te ha cobrado. Inténtalo de nuevo.",
+      "paid": "Este carrito ya se ha pagado. No se te ha vuelto a cobrar."
+    },
+    "paid": {
+      "title": "Tu último pago se ha realizado, pero su pedido aún no",
+      "description": "No lo vuelvas a pagar: consulta en qué punto está. Un pedido nuevo aquí se paga aparte.",
+      "refundedTitle": "Tu último pedido no se ha realizado y se te ha reembolsado su pago",
+      "refunded": "Puede tardar unos días en aparecer en tu extracto.",
+      "status": "Ver en qué punto está",
+      "newOrder": "Empezar un pedido nuevo"
+    }
+  },
   "consent": {
     "title": "Cookies",
     "description": "Usamos las cookies que la tienda necesita para funcionar, como la que guarda tu carrito. Con tu consentimiento, también usaríamos cookies que nos ayudan a entender cómo se usa la tienda. Puedes cambiar tu elección en cualquier momento desde Preferencias de cookies, al final de cada página.",

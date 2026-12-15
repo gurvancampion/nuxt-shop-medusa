@@ -3,8 +3,10 @@ import type { Stripe, StripeElementLocale } from '@stripe/stripe-js'
 // Stripe in the browser: its settings, and Stripe.js, loaded once and only when a payment needs it. Stripe.js is
 // Stripe's script from `js.stripe.com`, which Stripe requires to be loaded from there rather than bundled. It runs
 // Stripe's fraud checks while the shopper pays, and sets the cookies Stripe needs for them, which Stripe counts as
-// strictly necessary for the payment: it isn't analytics, so it doesn't wait for cookie consent, see `useConsent`.
-// It never loads on a page that takes no payment, nor without a publishable key
+// strictly necessary for the payment: it isn't analytics, so checkout doesn't wait for cookie consent, see
+// `useConsent`. A product page, where the wallet buttons sit but nobody is paying yet, loads it only once the visitor
+// accepted cookies, see `ProductConfigurator`. It never loads on a page that takes no payment, nor without a
+// publishable key
 
 /** Stripe's settings, from the public runtime config: see `stripe` in `nuxt.config.ts` */
 export const useStripeSettings = () => {

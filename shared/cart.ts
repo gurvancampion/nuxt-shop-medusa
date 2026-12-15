@@ -116,7 +116,9 @@ const ADDRESS_FIELDS = ['first_name', 'last_name', 'company', 'address_1', 'addr
  * - Each shipping method's option, name and amount, for the shipping step
  * - The payment collection and its sessions: checkout starts a session once the address and the shipping are set, and
  *   a new one when Medusa deleted it after a change to the total or the currency. A session's `data` is what its
- *   provider's component needs in the browser, like a card payment's client secret, also after a reload
+ *   provider's component needs in the browser, like a card payment's client secret, also after a reload. The collection
+ *   whole, `payment_collection.*`: Medusa leaves its amounts out when they're named one by one, and the captured and
+ *   refunded amounts say whether a paid cart's payment was refunded, see `isRefunded`
  */
 export const CHECKOUT_CART_FIELDS = [
   CART_FIELDS,
@@ -127,9 +129,7 @@ export const CHECKOUT_CART_FIELDS = [
   'shipping_methods.name',
   'shipping_methods.amount',
   'shipping_methods.is_tax_inclusive',
-  'payment_collection.id',
-  'payment_collection.amount',
-  'payment_collection.currency_code',
+  'payment_collection.*',
   'payment_collection.payment_sessions.id',
   'payment_collection.payment_sessions.provider_id',
   'payment_collection.payment_sessions.status',

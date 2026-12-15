@@ -161,6 +161,11 @@ The provider sends Stripe API version `2026-11-18.endive` (`apiVersion` in `medu
 
 Without webhooks, payments still work: the storefront completes the cart itself, and a shopper who closed the tab finds the payment received when they come back to checkout, without paying again. A deployed store adds a webhook endpoint for these events in the Stripe dashboard instead.
 
+A payment can go through and its order still fail, like when the last item sold out meanwhile. What happens to the money depends on the webhook (Medusa v2.23.2, `compensatePaymentIfNeededStep`):
+
+- With webhooks, Medusa gets the payment from the event, captures it, and completes the cart again. When that fails too, it refunds the payment in full, a few seconds after the shopper paid. The storefront reads the refund on the cart and tells the shopper. Medusa then tries to start a new payment session for the cart with the old one's data, which Stripe refuses ("You may only specify one of these parameters: allowed_payment_method_types, automatic_payment_methods"), and logs "Error was thrown trying to refund payment" even though the refund went through. The cart is left without a session.
+- Without webhooks, nothing refunds the payment: a failure of the storefront's own completion comes before Medusa authorizes the payment, so Medusa has no payment to refund. The money stays captured in Stripe with no order, and the storefront tells the shopper not to pay again and to contact the store. The cart keeps its session, so completing it again once the cause is gone, like the item back in stock, places the order with that payment. Otherwise the store refunds it from the Stripe dashboard.
+
 Removing the keys turns the provider off on the next start; the regions keep it in their list, and the storefront no longer offers it. A cart that already has a Stripe payment session can't pay with the manual provider then: Medusa can't delete a session whose provider is gone, so that shopper needs a new cart. Removing Stripe from a region in the admin lasts only until the next start while the keys are set.
 
 ## How the seed works
