@@ -692,6 +692,14 @@
       "owner": "Ce panier n'a pas pu être confirmé comme le vôtre. Vous n'avez pas été débité.",
       "session": "Le paiement n'a pas pu être préparé. Vous n'avez pas été débité. Veuillez réessayer.",
       "paid": "Ce panier a déjà été payé. Vous n'avez pas été débité une seconde fois."
+    },
+    "paid": {
+      "title": "Votre dernier paiement a abouti, mais sa commande n'est pas encore passée",
+      "description": "Ne la payez pas une seconde fois : voyez où elle en est. Une nouvelle commande ici est payée à part.",
+      "refundedTitle": "Votre dernière commande n'a pas été passée, et son paiement a été remboursé",
+      "refunded": "Le remboursement peut mettre quelques jours à apparaître sur votre relevé.",
+      "status": "Voir où elle en est",
+      "newOrder": "Commencer une nouvelle commande"
     }
   },
   "consent": {

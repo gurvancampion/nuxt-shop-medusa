@@ -692,6 +692,14 @@
       "owner": "No se pudo confirmar que este carrito sea tuyo. No se te ha cobrado.",
       "session": "No se pudo preparar el pago. No se te ha cobrado. Inténtalo de nuevo.",
       "paid": "Este carrito ya se ha pagado. No se te ha vuelto a cobrar."
+    },
+    "paid": {
+      "title": "Tu último pago se ha realizado, pero su pedido aún no",
+      "description": "No lo vuelvas a pagar: consulta en qué punto está. Un pedido nuevo aquí se paga aparte.",
+      "refundedTitle": "Tu último pedido no se ha realizado y se te ha reembolsado su pago",
+      "refunded": "Puede tardar unos días en aparecer en tu extracto.",
+      "status": "Ver en qué punto está",
+      "newOrder": "Empezar un pedido nuevo"
     }
   },
   "consent": {

@@ -692,6 +692,14 @@
       "owner": "Dieser Warenkorb konnte nicht als Ihrer bestätigt werden. Ihnen wurde nichts berechnet.",
       "session": "Die Zahlung konnte nicht vorbereitet werden. Ihnen wurde nichts berechnet. Bitte versuchen Sie es erneut.",
       "paid": "Dieser Warenkorb wurde bereits bezahlt. Ihnen wurde nichts erneut berechnet."
+    },
+    "paid": {
+      "title": "Ihre letzte Zahlung ist durchgegangen, aber die Bestellung wurde noch nicht aufgegeben",
+      "description": "Zahlen Sie sie nicht noch einmal: Sehen Sie nach, wie es um sie steht. Eine neue Bestellung hier wird separat bezahlt.",
+      "refundedTitle": "Ihre letzte Bestellung wurde nicht aufgegeben, und ihre Zahlung wurde erstattet",
+      "refunded": "Es kann einige Tage dauern, bis die Erstattung auf Ihrem Kontoauszug erscheint.",
+      "status": "Stand ansehen",
+      "newOrder": "Neue Bestellung beginnen"
     }
   },
   "consent": {

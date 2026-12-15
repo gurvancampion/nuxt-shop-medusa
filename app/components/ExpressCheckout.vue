@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HttpTypes } from '@medusajs/types'
 import type { StripeElements, StripeExpressCheckoutElement } from '@stripe/stripe-js'
+import type { Cart } from '#shared/cart'
 
 import { markets } from '#markets'
 
@@ -13,7 +14,13 @@ import { markets } from '#markets'
  * `useStripeSettings`. It loads Stripe.js only when the cart's region has Medusa's Stripe provider and there is
  * something to pay, then mounts the element hidden: the area shows once Stripe reports a wallet this browser has, and
  * stays collapsed otherwise, like without any wallet, with Stripe's script blocked, or when it fails to load. Nothing
- * of it is in the server's HTML, so a cached product page stays the same for everyone
+ * of it is in the server's HTML, so a cached product page stays the same for everyone.
+ *
+ * On the product page, while this browser holds a wallet payment's cart paid without an order, see `usePaidCarts`, the
+ * area says so instead, with a link to that cart's return route, and no button opens a sheet: a shopper who doesn't
+ * know the last payment went through would pay a second time. Once its order is opened, by the shopper or found placed
+ * by Stripe's webhook, or once the shopper starts a new order, the buttons come back. The cart is read once on the
+ * page, only for a browser that holds such a record
  */
 const props = defineProps<{
   /** The product page's buy panel, or checkout's first step */
@@ -98,8 +105,26 @@ watch(() => wallet.state.value, (state, before) => {
   }, 100)
 })
 
+const paidCarts = usePaidCarts()
+const localePath = useLocalePath()
+
+/** On the product page, a wallet payment's cart paid without an order, see `usePaidCarts().walletCart` */
+const waiting = computed(() => props.placement === 'product' ? paidCarts.walletCart.value : undefined)
+/** Medusa refunded its payment, see `isRefunded` */
+const waitingRefunded = ref(false)
+
+/** Its order was placed meanwhile, like by Stripe's webhook: the record goes. Otherwise whether it was refunded */
+const checkWaiting = async (cartId: string) => {
+  const { cart: read } = await medusa.store.cart.retrieve(cartId, { fields: 'id,completed_at,payment_collection.*' }).catch(() => ({ cart: undefined }))
+
+  if (waiting.value !== cartId) return
+  if (read?.completed_at) return paidCarts.release(cartId)
+
+  waitingRefunded.value = isRefunded(read as Cart | undefined)
+}
+
 /** Something to pay now: the buttons hide otherwise, but a sheet already open stays */
-const payable = computed(() => !!source.preview() && source.payable() && !props.disabled)
+const payable = computed(() => !!source.preview() && source.payable() && !props.disabled && !waiting.value)
 
 /** Stripe reported a wallet this browser can pay with */
 const available = ref(false)
@@ -142,7 +167,7 @@ const mount = async () => {
   const region = regionId.value
   const preview = source.preview()
 
-  if (element || mounting || !region || !preview || !settings.publishableKey) return
+  if (element || mounting || waiting.value || !region || !preview || !settings.publishableKey) return
 
   let start: { amount: number, currency: string }
 
@@ -199,13 +224,19 @@ const mount = async () => {
 }
 
 const idle = useWhenIdle()
-const paidCarts = usePaidCarts()
 
 onMounted(() => {
   // A cart this browser saw paid is never offered a payment again, see `usePaidCarts`
   paidCarts.load()
 
-  // Once the page is idle, and again once there's something to pay and a region, like another variant chosen
+  watch(waiting, (cartId) => {
+    waitingRefunded.value = false
+
+    if (cartId) checkWaiting(cartId)
+  }, { immediate: true })
+
+  // Once the page is idle, and again once there's something to pay and a region, like another variant chosen, or the
+  // last wallet payment's order placed
   watch([idle, payable, regionId], ([ready]) => {
     if (ready) mount()
   }, { immediate: true })
@@ -246,8 +277,22 @@ const status = computed(() => {
 </script>
 
 <template>
+  <UAlert
+    v-if="waiting"
+    color="warning"
+    variant="subtle"
+    icon="i-lucide-circle-alert"
+    :title="$t(waitingRefunded ? 'expressCheckout.paid.refundedTitle' : 'expressCheckout.paid.title')"
+    :description="$t(waitingRefunded ? 'expressCheckout.paid.refunded' : 'expressCheckout.paid.description')"
+    :actions="[
+      { label: $t('expressCheckout.paid.status'), color: 'neutral', variant: 'outline', to: localePath({ path: '/checkout/return', query: { cart_id: waiting } }) },
+      { label: $t('expressCheckout.paid.newOrder'), color: 'neutral', variant: 'link', onClick: () => paidCarts.dismiss(waiting!) }
+    ]"
+    class="mb-3"
+  />
+
   <section
-    v-show="shown"
+    v-show="shown && !waiting"
     :aria-labelledby="placement === 'checkout' ? 'express-checkout-title' : undefined"
     :aria-label="placement === 'product' ? $t('expressCheckout.title') : undefined"
     :class="placement === 'checkout' ? 'mb-10 flex flex-col gap-4' : 'mb-3'"

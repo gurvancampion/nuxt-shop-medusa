@@ -67,6 +67,8 @@ export interface WalletPreview {
  * request asks for `fields`, at least `CHECKOUT_CART_FIELDS`
  */
 export interface WalletCartSource {
+  /** A cart of the wallet's own, rather than the visitor's: a payment without an order is recorded so, see `usePaidCarts` */
+  own: boolean
   /** What the element shows while no sheet is open. Nothing while there is nothing to pay: the buttons hide then */
   preview: () => WalletPreview | undefined
   /** Whether a press may open the sheet now, checked at once, without a request: a press refused opens nothing */
@@ -335,7 +337,7 @@ export const useExpressCheckout = (source: WalletCartSource, options: {
    * isn't placed sends the shopper to the return route, which tries again and otherwise shows the paid state
    */
   const place = async (cartId: string, secret: string) => {
-    paidCarts.mark(cartId, WALLET_PROVIDER)
+    paidCarts.mark(cartId, WALLET_PROVIDER, { wallet: source.own })
     state.value = 'placing'
 
     let outcome = await checkout.complete(cartId)
@@ -569,6 +571,7 @@ export const useProductWalletCart = (choice: () => { variantId: string, quantity
   const { store } = useAppConfig()
 
   return {
+    own: true,
     preview: () => {
       const chosen = choice()
 
@@ -619,6 +622,7 @@ export const useVisitorWalletCart = (labels: () => { item: (item: HttpTypes.Stor
   const addressKey = (address?: HttpTypes.StoreCartAddress | null) => JSON.stringify(addressBody(address))
 
   return {
+    own: false,
     preview: () => {
       const cart = cartStore.cart.value
 

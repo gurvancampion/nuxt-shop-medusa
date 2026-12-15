@@ -692,6 +692,14 @@
       "owner": "This cart couldn't be confirmed as yours. You haven't been charged.",
       "session": "The payment couldn't be prepared. You haven't been charged. Please try again.",
       "paid": "This cart was paid for already. You haven't been charged again."
+    },
+    "paid": {
+      "title": "Your last payment went through, but its order wasn't placed yet",
+      "description": "Don't pay for it again: see where it stands. A new order here is paid on its own.",
+      "refundedTitle": "Your last order wasn't placed, and its payment was refunded",
+      "refunded": "It can take a few days to show on your statement.",
+      "status": "See where it stands",
+      "newOrder": "Start a new order"
     }
   },
   "consent": {

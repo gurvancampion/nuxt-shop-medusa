@@ -692,6 +692,14 @@
       "owner": "Non è stato possibile confermare che questo carrello sia tuo. Non ti è stato addebitato nulla.",
       "session": "Non è stato possibile preparare il pagamento. Non ti è stato addebitato nulla. Riprova.",
       "paid": "Questo carrello è già stato pagato. Non ti è stato addebitato nulla di nuovo."
+    },
+    "paid": {
+      "title": "Il tuo ultimo pagamento è andato a buon fine, ma l'ordine non è stato ancora effettuato",
+      "description": "Non pagarlo di nuovo: controlla a che punto è. Un nuovo ordine qui viene pagato a parte.",
+      "refundedTitle": "Il tuo ultimo ordine non è stato effettuato e il pagamento è stato rimborsato",
+      "refunded": "Possono volerci alcuni giorni prima che il rimborso compaia nel tuo estratto conto.",
+      "status": "Vedi a che punto è",
+      "newOrder": "Inizia un nuovo ordine"
     }
   },
   "consent": {
