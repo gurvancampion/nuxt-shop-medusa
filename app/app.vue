@@ -7,7 +7,9 @@ const { t, localeProperties } = useI18n()
 
 const { dir } = useLocale()
 
-const localeHead = useLocaleHead({ lang: false, dir: false })
+// A listing's later pages are pages of their own for search engines: their canonical and `hreflang` URLs keep `page`,
+// and their filters and sort still point to the unfiltered listing
+const localeHead = useLocaleHead({ lang: false, dir: false, seo: { canonicalQueries: ['page'] } })
 
 // Checkout's pages, also a URL under it that no page matches, see `isCheckoutPath`
 const onCheckout = computed(() => !!route.meta.checkout || isCheckoutPath(route.path))
