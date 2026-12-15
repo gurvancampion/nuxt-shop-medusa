@@ -3,6 +3,8 @@ import type { HttpTypes } from '@medusajs/types'
 import type { StripeElements, StripeExpressCheckoutElement } from '@stripe/stripe-js'
 import type { Cart } from '#shared/cart'
 
+import { cartFailure } from '#shared/cart'
+
 import { markets } from '#markets'
 
 /**
@@ -113,12 +115,18 @@ const waiting = computed(() => props.placement === 'product' ? paidCarts.walletC
 /** Medusa refunded its payment, see `isRefunded` */
 const waitingRefunded = ref(false)
 
-/** Its order was placed meanwhile, like by Stripe's webhook: the record goes. Otherwise whether it was refunded */
+/**
+ * Its order was placed meanwhile, like by Stripe's webhook: the record goes. Medusa has no such cart, a 404: the notice
+ * goes, the record stays, dismissed, so its return route still never offers to pay it. Otherwise whether it was
+ * refunded. A read that fails another way, like offline or a 5xx, keeps the notice
+ */
 const checkWaiting = async (cartId: string) => {
-  const { cart: read } = await medusa.store.cart.retrieve(cartId, { fields: 'id,completed_at,payment_collection.*' }).catch(() => ({ cart: undefined }))
+  const { cart: read, missing } = await medusa.store.cart.retrieve(cartId, { fields: 'id,completed_at,payment_collection.*' })
+    .then(({ cart }) => ({ cart, missing: false }), (error: unknown) => ({ cart: undefined, missing: cartFailure(error) === 'missing' }))
 
   if (waiting.value !== cartId) return
   if (read?.completed_at) return paidCarts.release(cartId)
+  if (missing) return paidCarts.dismiss(cartId)
 
   waitingRefunded.value = isRefunded(read as Cart | undefined)
 }

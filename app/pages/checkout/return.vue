@@ -60,6 +60,13 @@ if (import.meta.server && state.value === 'missing') setResponseStatus(useReques
 /** Whether the cart paid for is the visitor's cart, rather than a wallet payment's own: checkout then pays it again */
 const isVisitorCart = () => !!cartId && (cart.cart.value?.id === cartId || readBrowserCookie(CART_COOKIE) === cartId)
 
+/** The page is gone, like after the shopper left it: no more reads for a refund */
+let disposed = false
+
+onScopeDispose(() => {
+  disposed = true
+})
+
 /** How long to wait for a payment's confirmation before saying it's on its way, see `pending` */
 const PENDING_TRIES = 4
 const PENDING_DELAY = 3000
@@ -119,7 +126,7 @@ const complete = async () => {
       await show('paid')
 
       // Stripe's webhook may still be on its way, and Medusa refunds the payment when it can't place the order either
-      if (!refunded.value && await waitForRefund(() => readRefunded(medusa, cartId), () => state.value === 'paid')) {
+      if (!refunded.value && await waitForRefund(() => readRefunded(medusa, cartId), () => !disposed && state.value === 'paid')) {
         refunded.value = true
 
         await show('paid')

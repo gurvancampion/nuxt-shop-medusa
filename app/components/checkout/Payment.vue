@@ -256,6 +256,13 @@ const placed = (cartId: string, orderId?: string) => {
  * Stripe's webhook gets to the payment a few seconds later, and Medusa refunds it when it can't place the order either:
  * the cart is read again meanwhile, and the step's alert then says the payment was refunded, see `waitForRefund`
  */
+/** The step is gone, like after the shopper left checkout: no more reads for a refund, see `failPaid` */
+let disposed = false
+
+onScopeDispose(() => {
+  disposed = true
+})
+
 const failPaid = async (failure: CompletionFailure) => {
   if (paidSession.value) {
     // `owner` here is a cart Medusa couldn't tell is theirs: one that's someone else's is gone, see `paidElsewhere`
@@ -268,7 +275,7 @@ const failPaid = async (failure: CompletionFailure) => {
       await cart.refresh()
 
       return isRefunded(cart.cart.value)
-    }, () => !!error.value?.paid && cart.cart.value?.id === cartId)
+    }, () => !disposed && !!error.value?.paid && cart.cart.value?.id === cartId)
 
     if (!refundedNow) return
 

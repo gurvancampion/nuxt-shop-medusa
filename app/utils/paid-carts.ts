@@ -55,10 +55,14 @@ export interface PaidCart {
 
 type PaidCarts = Record<string, PaidCart>
 
+const isFlag = (value: unknown) => value === undefined || typeof value === 'boolean'
+
 const isPaidCart = (value: unknown): value is PaidCart =>
   !!value && typeof value === 'object'
   && typeof (value as PaidCart).provider === 'string'
   && typeof (value as PaidCart).at === 'number'
+  && isFlag((value as PaidCart).wallet)
+  && isFlag((value as PaidCart).dismissed)
 
 const readStorage = (): PaidCarts => {
   try {

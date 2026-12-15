@@ -695,7 +695,7 @@
     },
     "paid": {
       "title": "Ihre letzte Zahlung ist durchgegangen, aber die Bestellung wurde noch nicht aufgegeben",
-      "description": "Zahlen Sie sie nicht noch einmal: Sehen Sie nach, wie es um sie steht. Eine neue Bestellung hier wird separat bezahlt.",
+      "description": "Bezahlen Sie diese Bestellung nicht noch einmal, sondern sehen Sie nach, wie es um sie steht. Eine neue Bestellung hier wird separat bezahlt.",
       "refundedTitle": "Ihre letzte Bestellung wurde nicht aufgegeben, und ihre Zahlung wurde erstattet",
       "refunded": "Es kann einige Tage dauern, bis die Erstattung auf Ihrem Kontoauszug erscheint.",
       "status": "Stand ansehen",
