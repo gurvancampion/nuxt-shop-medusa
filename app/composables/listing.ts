@@ -12,13 +12,6 @@ export const skipPageCache = () => {
 }
 
 /**
- * The page of a collection listing its canonical, `og:url` and `hreflang` URLs keep, see `app.vue`, with the path it was
- * rendered for. Set by `useListing`, only for a later page of the listing in its default order without filters, the
- * page it rendered: any other `page` in the URL, and any other page of the store, gets the URL without a query
- */
-export const useCanonicalPage = () => useState<{ path: string, page: number } | undefined>('canonical-page', () => undefined)
-
-/**
  * A listing page's products in the page's market: the page in the URL, with its sort and filters, and the pages loaded
  * below or above it, see `useLoadMore`, with the counts of its filter values. The URL's query is part of the data's
  * key, so each sort, filter and page is loaded once and a navigation that fails can't leave the products of the previous
