@@ -271,13 +271,14 @@ const info = computed(() => [
   <div v-if="product">
     <!-- The buy panel stays pinned beside the page while the gallery, the details and the recommendations scroll -->
     <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:grid-rows-[auto_auto_1fr]">
-      <!-- A row above the photos on smaller screens, laid over the top of the gallery on desktop -->
+      <!-- A row above the photos on smaller screens, laid over the top of the gallery on desktop. A trail longer than a
+      phone's width shortens its labels rather than widening the page -->
       <UBreadcrumb
         :items="breadcrumb"
         color="neutral"
         separator-icon="i-lucide-slash"
         class="flex h-14 items-center px-6 lg:z-10 lg:col-start-1 lg:row-start-1 lg:self-start"
-        :ui="{ link: 'lg:text-default' }"
+        :ui="{ list: 'min-w-0', link: 'lg:text-default' }"
       />
 
       <ProductGallery
