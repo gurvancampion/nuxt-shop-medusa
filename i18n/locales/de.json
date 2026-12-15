@@ -7,6 +7,7 @@
     "links": {
       "github": "GitHub",
       "original": "Original-Template",
+      "earlier": "Nuxt-Shopify-Modul",
       "allProducts": "Alle Produkte",
       "blogs": "Blogs",
       "search": "Suche"
@@ -130,8 +131,7 @@
       "close": "Kundenmenü schließen"
     },
     "signIn": {
-      "title": "Melden Sie sich in Ihrem Konto an",
-      "action": "Anmelden"
+      "title": "Melden Sie sich in Ihrem Konto an"
     },
     "profile": {
       "title": "Profil",
@@ -195,12 +195,10 @@
     "toast": {
       "error": {
         "get": "Ihr Konto konnte nicht geladen werden.",
-        "login": "Die Anmeldung ist fehlgeschlagen.",
         "tryAgain": "Bitte versuchen Sie es erneut."
       }
     },
     "cancel": "Abbrechen",
-    "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
     "addresses": {
       "title": "Adressen",
       "description": "Verwalten Sie die in Ihrem Konto gespeicherten Adressen",
@@ -256,7 +254,6 @@
   "product": {
     "add": "In den Warenkorb",
     "choose": "Optionen auswählen",
-    "selectOptions": "Optionen wählen",
     "quantity": "Menge",
     "options": {
       "title": "Optionen auswählen",
@@ -374,7 +371,6 @@
     "description": "Geschichten und Neuigkeiten aus unserem Shop.",
     "empty": "Es wurden noch keine Blogs veröffentlicht.",
     "articles": "Keine Artikel | {count} Artikel | {count} Artikel",
-    "articlesMore": "{count}+ Artikel",
     "noArticles": "Es wurden noch keine Artikel veröffentlicht.",
     "read": "Lesen",
     "readLabel": "Lesen: {title}"
@@ -712,9 +708,5 @@
     "refuse": "Ablehnen",
     "accept": "Akzeptieren",
     "close": "Cookie-Einstellungen schließen"
-  },
-  "placeholder": {
-    "title": "Demnächst verfügbar",
-    "description": "Diese Seite wird gerade auf Medusa portiert und ist bald wieder da."
   }
 }

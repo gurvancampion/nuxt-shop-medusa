@@ -11,6 +11,17 @@ const { store: { shopName } } = useAppConfig()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
+// The footer hydrates once it scrolls into view, see `layouts/default.vue`, which can be after a navigation the server
+// render didn't see. Its links show no active state until it's mounted, so the hydration finds the server's classes,
+// then the current page's
+const mounted = ref(false)
+
+onMounted(() => {
+  mounted.value = true
+})
+
+const active = computed(() => mounted.value ? undefined : false)
+
 const country = computed(() => {
   const active = countries.value.find(country => country.active)
 
@@ -20,9 +31,9 @@ const country = computed(() => {
 const columns = computed<FooterColumn[]>(() => [{
   label: t('footer.shop'),
   children: [
-    { label: t('footer.links.allProducts'), to: localePath('/collections/all') },
-    { label: t('footer.links.blogs'), to: localePath('/blogs') },
-    { label: t('footer.links.search'), to: localePath('/search') }
+    { label: t('footer.links.allProducts'), to: localePath('/collections/all'), active: active.value },
+    { label: t('footer.links.blogs'), to: localePath('/blogs'), active: active.value },
+    { label: t('footer.links.search'), to: localePath('/search'), active: active.value }
   ]
 }, {
   label: t('footer.resources'),
@@ -30,13 +41,14 @@ const columns = computed<FooterColumn[]>(() => [{
     { label: t('footer.links.github'), to: 'https://github.com/gurvancampion/nuxt-shop-medusa', target: '_blank' },
     { label: 'Nuxt UI', to: 'https://ui.nuxt.com', target: '_blank' },
     { label: 'Medusa', to: 'https://medusajs.com', target: '_blank' },
-    // The template this one is based on
-    { label: t('footer.links.original'), to: 'https://github.com/nuxt-ui-templates/shop', target: '_blank' }
+    // The template this one is based on, and the earlier work it started in
+    { label: t('footer.links.original'), to: 'https://github.com/nuxt-ui-templates/shop', target: '_blank' },
+    { label: t('footer.links.earlier'), to: 'https://github.com/nuxt-modules/shopify', target: '_blank' }
   ]
 }, {
   label: t('footer.policies'),
   children: [
-    ...(menu.value ?? []).map(item => ({ label: item.label, to: item.to })),
+    ...(menu.value ?? []).map(item => ({ label: item.label, to: item.to, active: active.value })),
     { label: t('footer.cookies'), onClick: consent.open }
   ]
 }])

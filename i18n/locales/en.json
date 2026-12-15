@@ -7,6 +7,7 @@
     "links": {
       "github": "GitHub",
       "original": "Original template",
+      "earlier": "Nuxt Shopify module",
       "allProducts": "All products",
       "blogs": "Blogs",
       "search": "Search"
@@ -130,8 +131,7 @@
       "close": "Close account menu"
     },
     "signIn": {
-      "title": "Sign in or create account",
-      "action": "Sign in"
+      "title": "Sign in or create account"
     },
     "profile": {
       "title": "Profile",
@@ -195,12 +195,10 @@
     "toast": {
       "error": {
         "get": "Could not load your account.",
-        "login": "Could not sign you in.",
         "tryAgain": "Please try again."
       }
     },
     "cancel": "Cancel",
-    "invalidEmail": "Enter a valid email address",
     "addresses": {
       "title": "Addresses",
       "description": "Manage the addresses saved to your account",
@@ -256,7 +254,6 @@
   "product": {
     "add": "Add to Cart",
     "choose": "Choose Options",
-    "selectOptions": "Select options",
     "quantity": "Quantity",
     "options": {
       "title": "Choose Options",
@@ -374,7 +371,6 @@
     "description": "Stories and news from our store.",
     "empty": "No blogs have been published yet.",
     "articles": "No articles | {count} article | {count} articles",
-    "articlesMore": "{count}+ articles",
     "noArticles": "No articles have been published yet.",
     "read": "Read",
     "readLabel": "Read: {title}"
@@ -712,9 +708,5 @@
     "refuse": "Decline",
     "accept": "Accept",
     "close": "Close cookie preferences"
-  },
-  "placeholder": {
-    "title": "Coming soon",
-    "description": "This page is being ported to Medusa and will be back soon."
   }
 }
