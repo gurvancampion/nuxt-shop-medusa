@@ -55,8 +55,10 @@ To try a production build instead of `pnpm dev`:
 
 ```bash
 pnpm build
-node .output/server/index.mjs
+node --env-file-if-exists=.env .output/server/index.mjs
 ```
+
+The built server doesn't read `.env` by itself (only `pnpm dev` and `pnpm build` do): `--env-file-if-exists` passes it the runtime variables, like Stripe's publishable key below.
 
 ### Try card and wallet payment
 
@@ -71,7 +73,7 @@ STRIPE_WEBHOOK_SECRET=whsec_...   # printed by `stripe listen`, see api/README.m
 NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
-Then recreate the backend (`docker compose up -d --force-recreate medusa`), forward Stripe's webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli) as [`api/README.md`](api/README.md#stripe) shows, and restart the storefront. Checkout then offers Stripe's card form next to the test payment, and [Link](https://docs.stripe.com/payments/link) shows as a wallet button on product pages (after accepting cookies) and at the start of checkout, with the code `000000` in test mode. Stripe's [test cards](https://docs.stripe.com/testing) include ones that ask for authentication or are declined.
+Then recreate the backend (`docker compose up -d --force-recreate medusa`), forward Stripe's webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli) as [`api/README.md`](api/README.md#stripe) shows, and restart the storefront (`pnpm dev`, or the production server with `.env` as above). Checkout then offers Stripe's card form next to the test payment, and [Link](https://docs.stripe.com/payments/link) shows as a wallet button on product pages (after accepting cookies) and at the start of checkout, with the code `000000` in test mode. Stripe's [test cards](https://docs.stripe.com/testing) include ones that ask for authentication or are declined.
 
 ## Connect your own Medusa
 
@@ -188,7 +190,8 @@ app: {
 | Every page but checkout | `search_catalog`, `get_product`, `show_variant`, `browse_store`, `get_page`, `get_cart`, `update_cart`, `proceed_to_checkout`, `navigate`, `set_market`, `list_discounts` |
 | Listings and search | `filter_products` |
 | Product page | `select_options`, `add_to_cart` |
-| Cart page, once it holds an item | `apply_discount`, `save_note` |
+| Cart page, once the cart holds an item | `apply_discount`, `save_note` |
+| Cart drawer, while open with an item | `apply_discount` |
 | Account | `edit_profile`, `save_profile` on the profile; `new_address`, `edit_address`, `save_address` and Nuxt's `list_targets` on the addresses |
 | Checkout | None |
 
@@ -228,7 +231,7 @@ pnpm build                       # with the backend variables and NUXT_PUBLIC_SI
 node .output/server/index.mjs    # PORT and HOST choose where it listens, 3000 by default
 ```
 
-`.output` is self-contained: copy it to a server or a container image with Node.js and run it. Any host that runs Node works; Nuxt's [deployment documentation](https://nuxt.com/docs/getting-started/deployment) covers others.
+The server reads its runtime variables from the environment, not from `.env`. `.output` is self-contained: copy it to a server or a container image with Node.js and run it. Any host that runs Node works; Nuxt's [deployment documentation](https://nuxt.com/docs/getting-started/deployment) covers others.
 
 | Variable | Read at | |
 |---|---|---|
