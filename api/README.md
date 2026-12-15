@@ -159,7 +159,7 @@ stripe listen --forward-to localhost:9000/hooks/payment/stripe_stripe \
 
 The provider sends Stripe API version `2026-11-18.endive` (`apiVersion` in `medusa-config.ts`), the version its bundled Stripe SDK (`stripe` 23.3.0) is generated for, rather than its own default, `2024-04-10`, about which Stripe logs "You are using an outdated API version" on every call. A card payment, a 3-D Secure one, a Bancontact redirect, a refused card and a payment completed by the webhook after the tab closed were checked with it. When upgrading `@medusajs/payment-stripe`, check the Stripe SDK it brings and those payments again before changing it.
 
-Without webhooks, payments still work: the storefront completes the cart itself, and a shopper who closed the tab finds the payment received when they come back to checkout, without paying again. A deployed store adds a webhook endpoint for these events in the Stripe dashboard instead.
+Without webhooks, card payments still work: the storefront completes the cart itself, and a shopper who closed the tab finds the payment received when they come back to checkout, without paying again. A deployed store adds a webhook endpoint for these events in the Stripe dashboard instead, and needs one once the wallet buttons are on: a wallet payment from a product page whose tab closes before the order is placed is only completed by the webhook (see the root README's "Checkout and payment").
 
 A payment can go through and its order still fail, like when the last item sold out meanwhile. What happens to the money depends on the webhook (Medusa v2.23.2, `compensatePaymentIfNeededStep`):
 
