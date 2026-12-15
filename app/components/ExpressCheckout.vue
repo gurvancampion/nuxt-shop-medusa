@@ -59,16 +59,43 @@ const busy = computed(() => wallet.state.value !== 'idle')
 
 watch(busy, value => emit('busy', value))
 
-// The sheet closed without an order, like after a cancel: the focus Stripe leaves on the page goes back to the button
-// that opened it, as with any dialog. A moment later, once Stripe has taken its sheet down
+/** Stripe's frames outside the button, like its sheet's, which keep the focus for a while after the sheet closed */
+const onStripeFrame = (active: Element) =>
+  active instanceof HTMLIFrameElement && !container.value?.contains(active) && /\.stripe\.(com|network)\//.test(active.src)
+
+let returning: ReturnType<typeof setInterval> | undefined
+
+const stopReturning = () => {
+  clearInterval(returning)
+  returning = undefined
+}
+
+// The sheet closed without an order, like after a cancel: the focus goes back to the button that opened it, as with
+// any dialog. Stripe takes its sheet down in its own time, its hidden frame holding the focus for a second or more, so
+// this waits for the focus to leave Stripe's frames, up to a few seconds, then puts it on the button. Unless the
+// shopper put it somewhere else meanwhile, like with a click or Tab: that wins
 watch(() => wallet.state.value, (state, before) => {
+  stopReturning()
+
   if (state !== 'idle' || !before || before === 'idle') return
 
-  setTimeout(() => {
-    if (document.activeElement && document.activeElement !== document.body) return
+  const started = Date.now()
 
-    container.value?.querySelector('iframe')?.focus()
-  }, 300)
+  returning = setInterval(() => {
+    const button = container.value?.querySelector('iframe')
+    const active = document.activeElement
+
+    if (!button || active === button) return stopReturning()
+
+    const leftBehind = !active || active === document.body
+
+    if (!leftBehind && active && !onStripeFrame(active)) return stopReturning()
+
+    if (leftBehind || Date.now() - started > 3000) {
+      button.focus()
+      stopReturning()
+    }
+  }, 100)
 })
 
 /** Something to pay now: the buttons hide otherwise, but a sheet already open stays */
@@ -196,6 +223,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   destroyed = true
+  stopReturning()
   destroy()
 })
 
