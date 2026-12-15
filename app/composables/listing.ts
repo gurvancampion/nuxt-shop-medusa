@@ -12,6 +12,13 @@ export const skipPageCache = () => {
 }
 
 /**
+ * The page of a collection listing its canonical, `og:url` and `hreflang` URLs keep, see `app.vue`, with the path it was
+ * rendered for. Set by `useListing`, only for a later page of the listing in its default order without filters, the
+ * page it rendered: any other `page` in the URL, and any other page of the store, gets the URL without a query
+ */
+export const useCanonicalPage = () => useState<{ path: string, page: number } | undefined>('canonical-page', () => undefined)
+
+/**
  * A listing page's products in the page's market: the page in the URL, with its sort and filters, and the pages loaded
  * below or above it, see `useLoadMore`, with the counts of its filter values. The URL's query is part of the data's
  * key, so each sort, filter and page is loaded once and a navigation that fails can't leave the products of the previous
@@ -42,6 +49,7 @@ export const useListing = async (options: {
   const { store } = useAppConfig()
   const { t } = useI18n()
   const route = useRoute()
+  const canonicalPage = useCanonicalPage()
 
   // A navigation in the browser loads its data after setup, so the 404 is built from what setup took, for the URL of
   // the data
@@ -109,9 +117,36 @@ export const useListing = async (options: {
   const { data: catalog } = useCatalog({ enabled: listing })
   const tags = useProductTags({ enabled: listing })
 
+  // A later page of a collection listing is a page of its own for search engines, so its URLs for them keep its
+  // number. A sort or a filter shows the same products as the listing, so its URLs are the listing's first page. Search
+  // results aren't for search engines, see `robots`. Read from what was rendered, so it can't disagree with the page
+  const renderedPage = () => {
+    const listing = data.value?.listing
+
+    if (options.search || !listing || listing.page < 2 || listing.page > listing.pageCount) return
+
+    const dataSearch = data.value!.dataSearch
+
+    if (parseListingParams(dataSearch, options.sorts).sort !== options.sorts[0]) return
+    if (appliedFilterGroups(parseListingFilters(dataSearch)).length) return
+
+    return listing.page
+  }
+
+  const setCanonicalPage = () => {
+    const page = renderedPage()
+
+    canonicalPage.value = page ? { path: route.path, page } : undefined
+  }
+
+  // In the browser, each new page or sort as it loads. The server sets it once, below, its watchers don't run again
+  watch(data, setCanonicalPage)
+
   await Promise.all([asyncData, tags])
 
   if (error.value) throw toFatalError(error.value)
+
+  setCanonicalPage()
 
   // Without the tags' labels, the tag filter is missing: shown, not cached
   if (tags.error.value) skipPageCache()
