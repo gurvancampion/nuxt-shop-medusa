@@ -59,6 +59,18 @@ const busy = computed(() => wallet.state.value !== 'idle')
 
 watch(busy, value => emit('busy', value))
 
+// The sheet closed without an order, like after a cancel: the focus Stripe leaves on the page goes back to the button
+// that opened it, as with any dialog. A moment later, once Stripe has taken its sheet down
+watch(() => wallet.state.value, (state, before) => {
+  if (state !== 'idle' || !before || before === 'idle') return
+
+  setTimeout(() => {
+    if (document.activeElement && document.activeElement !== document.body) return
+
+    container.value?.querySelector('iframe')?.focus()
+  }, 300)
+})
+
 /** Something to pay now: the buttons hide otherwise, but a sheet already open stays */
 const payable = computed(() => !!source.preview() && source.payable() && !props.disabled)
 
