@@ -157,13 +157,15 @@ const busy = computed(() => !!setting.value || continuing.value)
       :actions="[{ label: $t('checkout.errors.links.information'), color: 'neutral', variant: 'outline', onClick: () => emit('address') }]"
     />
 
+    <!-- Named on the radio group itself: a legend would only name the fieldset inside it. Each option is named by its
+      label, its name, price and delivery time -->
     <URadioGroup
       v-else
       :model-value="selected"
       :items="items"
-      :legend="$t('checkout.shipping.legend')"
+      :aria-label="$t('checkout.shipping.legend')"
       variant="card"
-      :ui="{ legend: 'sr-only', fieldset: 'gap-3', wrapper: 'w-full', item: 'p-4' }"
+      :ui="{ fieldset: 'gap-3', wrapper: 'w-full', item: 'p-4' }"
       @update:model-value="choose(String($event))"
     >
       <template #label="{ item }">

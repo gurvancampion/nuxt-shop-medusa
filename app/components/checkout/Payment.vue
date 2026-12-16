@@ -524,13 +524,14 @@ const startNewCart = async () => {
     />
 
     <template v-else>
+      <!-- Named on the radio group itself, like the shipping options: a legend would only name the fieldset inside it -->
       <URadioGroup
         v-model="providerId"
         :items="providerItems"
-        :legend="$t('checkout.payment.legend')"
+        :aria-label="$t('checkout.payment.legend')"
         variant="card"
         :disabled="placing"
-        :ui="{ legend: 'sr-only', fieldset: 'gap-3', wrapper: 'w-full', item: 'p-4' }"
+        :ui="{ fieldset: 'gap-3', wrapper: 'w-full', item: 'p-4' }"
       >
         <template #label="{ item }">
           <span class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">

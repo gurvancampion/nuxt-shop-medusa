@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FormError, FormInputEvents, FormSubmitEvent } from '@nuxt/ui'
+import type { FormError, FormInputEvents, FormSubmitEvent, SelectProps } from '@nuxt/ui'
 
 import * as z from 'zod'
 
@@ -308,9 +308,11 @@ defineExpose({
         name="country_code"
         required
       >
+        <!-- The list it opens is named like the field, see `CheckoutSavedAddress` -->
         <USelect
           v-model="fields.country_code.value"
           :items="countryItems"
+          :content="{ 'aria-label': $t('account.addresses.fields.country') } as SelectProps['content']"
           :autocomplete="autocomplete('country')"
           class="w-full"
           @update:model-value="address.province = null"
