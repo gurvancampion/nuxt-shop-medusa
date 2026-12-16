@@ -424,6 +424,14 @@ const getListing = async (event: H3Event, route: AgentRoute, handle: string, typ
 
   try {
     const read = await readListing(event, route, resolved?.scope, COLLECTION_SORTS)
+    const { params, filters, listing } = read
+
+    // A later page in the default order without filters keeps its number in its canonical URL, like the page, see
+    // `useListing`. Only the twin of this request's own URL has a page other than the first, see `twinQuery`
+    if (listing.page >= 2 && listing.page <= listing.pageCount && params.sort === COLLECTION_SORTS[0] && !hasListingFilters(filters)) {
+      event.context.twinCanonicalPage = listing.page
+    }
+
     const title = all ? message('collection.allProducts.title') : [type?.title, entry?.title].filter(Boolean).join(' | ')
     const description = all ? message('collection.allProducts.description') : entry?.description
 

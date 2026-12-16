@@ -336,7 +336,7 @@ What a store owner or integrator should know before going live, by area.
 - `llms-full.txt` makes about one Store API request per product and listing, once an hour per server process; a catalog that takes over 60 seconds to render gets an error. The sitemap's catalog walk gives up after 30 seconds, and `robots.txt` repeats every rule per market (about 99 KB with 16 markets). With Medusa unreachable and nothing cached, each market's sitemap answers 500 rather than a partial list.
 - Pages also carry language-only `hreflang` alternates (`en`, `fr`, one per store language) besides the markets', which the sitemap doesn't list.
 - The sentences around the data in markdown pages are in English in every market.
-- The markdown version of a listing's later page (`/collections/all.md?page=2`) gives the first page's URL as its `canonical_url` and in its `Link: rel=canonical` header, while its text says "Page 2 of 2": `nuxt-agent-discovery` builds both from the path alone.
+- With Nitro's Vercel preset, which wasn't tried, `nuxt-agent-discovery` also adds each markdown page's `Link: rel=canonical` header from a route rule for its path, so a listing's later page (`/collections/all.md?page=2`) may carry the first page's URL there besides its own. Its `canonical_url`, and the header on the Node server, give the later page, see `server/plugins/twin-canonical.ts`.
 
 ## Credits
 

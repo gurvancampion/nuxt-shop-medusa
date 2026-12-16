@@ -57,6 +57,11 @@ declare module 'h3' {
       /** Aborts the request's backend reads when the whole response is given up */
       signal?: AbortSignal
     }
+    /**
+     * The page of a collection listing its markdown version rendered, when its canonical URL keeps it: a later page in
+     * the listing's default order without filters, see `server/plugins/twin-canonical.ts`
+     */
+    twinCanonicalPage?: number
   }
 }
 
