@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { SelectProps } from '@nuxt/ui'
+
 /**
  * A signed-in customer's saved addresses, above one of checkout's address forms, see the `shipping-address` and
  * `billing-address` slots of `CheckoutInformation`. Only those in a country of the cart's region are offered. Picking
@@ -76,9 +78,12 @@ watch(usable, preselect)
       v-if="usable.length"
       :label="$t('checkoutAccount.saved.label')"
     >
+      <!-- The list it opens is named like the field, which a listbox needs and Nuxt UI's select doesn't give it. The
+        content's other attributes reach the listbox, though its type doesn't list them -->
       <USelect
         v-model="selected"
         :items="items"
+        :content="{ 'aria-label': $t('checkoutAccount.saved.label') } as SelectProps['content']"
         :ui="{ itemLabel: 'whitespace-normal' }"
         class="w-full"
       />

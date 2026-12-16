@@ -272,13 +272,14 @@ const info = computed(() => [
     <!-- The buy panel stays pinned beside the page while the gallery, the details and the recommendations scroll -->
     <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_460px] lg:grid-rows-[auto_auto_1fr]">
       <!-- A row above the photos on smaller screens, laid over the top of the gallery on desktop. A trail longer than a
-      phone's width shortens its labels rather than widening the page -->
+      phone's width wraps onto a second line, every label whole, rather than shortening its labels or widening the page:
+      the product starts the next line, cut only within a word longer than the screen -->
       <UBreadcrumb
         :items="breadcrumb"
         color="neutral"
         separator-icon="i-lucide-slash"
-        class="flex h-14 items-center px-6 lg:z-10 lg:col-start-1 lg:row-start-1 lg:self-start"
-        :ui="{ list: 'min-w-0', link: 'lg:text-default' }"
+        class="flex min-h-14 items-center px-6 py-3 lg:z-10 lg:col-start-1 lg:row-start-1 lg:self-start"
+        :ui="{ list: 'min-w-0 flex-wrap gap-y-1', link: 'lg:text-default', linkLabel: 'overflow-visible whitespace-normal wrap-break-word' }"
       />
 
       <ProductGallery
