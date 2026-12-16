@@ -33,8 +33,13 @@ let loading: { key: string, stripe: Promise<Stripe> } | undefined
 export const loadStripeClient = (publishableKey: string): Promise<Stripe> => {
   if (loading?.key === publishableKey) return loading.stripe
 
+  // With test keys, Stripe.js shows its sandbox assistant, a "stripe" button fixed to the bottom-right corner of every
+  // page that loads it, where it covers and takes the clicks of the cart drawer's Checkout button, the buy panel's Add
+  // to Cart and, on a phone, the consent banner's Accept and Place order. It's a tool for testing an integration that
+  // live mode never shows: turned off with Stripe's documented option, so test mode shows the store as shoppers will
+  // see it. See https://docs.stripe.com/sdks/stripejs-testing-assistant
   const stripe = import('@stripe/stripe-js/pure')
-    .then(({ loadStripe }) => loadStripe(publishableKey))
+    .then(({ loadStripe }) => loadStripe(publishableKey, { developerTools: { assistant: { enabled: false } } }))
     .then((stripe) => {
       if (!stripe) throw new Error('Stripe.js is not available')
 
